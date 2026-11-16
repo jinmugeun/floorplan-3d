@@ -226,6 +226,51 @@
       "sha256": "a969066d5e3e2dac56fb36083ee8692566d8bfb0dacd6c961f7a56edb8813872",
       "packedAt": "2026-10-13T09:22:40.695Z"
     },
+    "fryer-ultrasonic-stand": {
+      "id": "fryer-ultrasonic-stand",
+      "bytes": 112796,
+      "tris": 9410,
+      "textures": [
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        },
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        877,
+        480,
+        1465
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        0.9995,
+        0.9997
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": null,
+        "license": "자체 생성물",
+        "author": "실측 치수 형상(받침·기둥·팔·주름관·진동자·트레이) + 실물 사진 6장 중 제어함 정면·진동자 질감(생성 모델 없이 직접 제작) — 3dtodomyen"
+      },
+      "sha256": "6cfdc024aea5e665ddd95ffb877342c8511a7636500ffaf03e9b53eb4a6381ac",
+      "packedAt": "2026-11-16T08:12:05.036Z"
+    },
     "k-202210055017379": {
       "id": "k-202210055017379",
       "bytes": 331144,

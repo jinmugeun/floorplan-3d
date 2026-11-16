@@ -43,6 +43,7 @@ const KEPT_PRICES = {
   'fan-exhaust-700': 2600000, 'fan-supply-filter': 3100000, 'fan-wall-500': 380000,
   'ventcap-100': 35000, 'ventcap-150': 45000,
   'aq-enclosure': 0,   // 단가 미정(2026-10-26 — 사용자 확인 대기)
+  'fryer-ultrasonic-stand': 0,   // 단가 미정(2026-11-16)
 };
 // 이름은 그대로 PRICES다 — 읽는 쪽(견적서·테스트)이 바뀌지 않는다.
 export const PRICES = { ...KEPT_PRICES, ...KITCHEN_PRICES, ...LEGACY_PRICES, ...DRAWING_PRICES };
@@ -86,6 +87,11 @@ const KEPT_BASE = [
   //   깊이 1.5: 정면 볼트 머리 3 mm를 양쪽 1.5로 나눠 몸체 깊이 217을 지킨다(가운데가 1.5 mm 뒤로 가 벽에 묻힌다 — 눈에 안 띄는 값)
   // · 스테인리스 몸체 + 어두운 관측창(사용자 선택 — 렌더 비교) · 아랫면 1,200(호흡선 1.2~1.5 m에 함체 가운데 1,355가 든다) · DXF 평면 블록 AQ_BOX_PLAN(equipVocab.js).
   P('aq-enclosure', '공기질 함체', 'AQ-EN510', V, '공기질', [510, 217, 310], 'wall', 'box', { shape: 'enclosure', asset: 'aq-enclosure', assetOverhang: [28, 1.5, 0], zDefault: 1200, tags: '공기질 함체 공기질함체 측정 센서 모니터링 미세먼지 이산화탄소 CO2 벽부' }),
+  // 조리 › 부침기 — 초음파 튀김봉(2026-11-16 · Zerone 초음파 튀김기 스탠드 · 사용자 실물 사진 6장 + 줄자 실측): 바퀴 달린 스탠드에 제어함·트레이를 달고,
+  // ㄱ자 팔 끝 주름관에 진동자를 매달아 튀김기 기름에 담근다. 모델(public/models/fryer-ultrasonic-stand.glb)은 치수로 지은 형상 + 제어함 정면·진동자만 사진 질감.
+  // · size = 모델 전체 범위: 가로 877(받침 왼쪽 끝 ~ 팔 끝 — 기둥이 가운데가 아니다) · 깊이 480(받침 다섯 발) · 높이 1,465(팔 꼭대기 · 실측 ①)
+  // · 제어함 26 × 37 × 17 cm · 아랫면 69.5 cm(트레이가 제어함 위에 얹힌 사진으로 계산 — 사용자 동의) · 팔 62 cm · 진동자 26 cm
+  P('fryer-ultrasonic-stand', '초음파 튀김봉', 'UF-ST1465', '조리', '부침기', [877, 480, 1465], 'floor', 'box', { asset: 'fryer-ultrasonic-stand', color: '#3a3f46', tags: '초음파 튀김봉 튀김기 튀김 기름 산패 오일 스탠드 이동식 Zerone 제로원' }),
 ];
 // 도면 기구(DXF 가져오기의 일반 상자)는 남기되 숨긴다 — 사람이 라이브러리에서 고를 물건이 아니다(가져온 기구가 서는 자리).
 const KEPT = [...KEPT_BASE, ...DRAWING_PRODUCTS.map(p => ({ ...p, hidden: true }))];

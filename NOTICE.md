@@ -12,6 +12,7 @@ Idol 생성 모델(작가 칸에 Idol)은 제품 사진(배경 지우기 BiRefNe
 | chair-office | 사무용 의자 | https://polyhaven.com/a/GreenChair_01 | Kirill Sannikov | CC0-1.0 (https://polyhaven.com/license) |
 | desk-student | 학생 책상 | https://polyhaven.com/a/SchoolDesk_01 | Ethan Place | CC0-1.0 (https://polyhaven.com/license) |
 | dining-6 | 6인 식탁 | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | CC0-1.0 (https://polyhaven.com/license) |
+| fryer-ultrasonic-stand | 초음파 튀김봉 | — | 실측 치수 형상(받침·기둥·팔·주름관·진동자·트레이) + 실물 사진 6장 중 제어함 정면·진동자 질감(생성 모델 없이 직접 제작) — 3dtodomyen | 자체 생성물 |
 | k-202210055017379 | 곡물받침대(스텐) | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055017379_1664929939331.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |
 | k-202210055019220 | 잔반 회수통(이중잔반통) | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055019220_1664939728224.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |
 | k-202211225284092 | 높은 인덕션렌지 2구 | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/11/22/202211225284092_1669103541278.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |

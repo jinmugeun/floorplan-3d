@@ -18,7 +18,8 @@ const GENERATED = ['range-gas-3', 'sink-single'];                              /
 // 신상중 구입 제품(2026-11-06 · 계획 20): link-picks.mjs가 고르기 표(tools/assets/picks/sinsang.json)대로 축별 포장한 생성 모델(Idol · 일부 TRELLIS.2 재포장).
 const SINSANG = Object.keys(kitchenAssets);
 // 실물 사진으로 만든 모델(2026-11-13 · 공기질 함체): 사용자가 찍은 사진 6장 → Pixal3D 멀티뷰 형상 + 사진 질감. 사진이 우리 것이라 출처 URL이 없다.
-const OWN_PHOTO = ['aq-enclosure'];
+// 초음파 튀김봉(2026-11-16): 사용자 사진 6장 + 줄자 실측 → 치수 형상 + 제어함 정면·진동자 사진 질감.
+const OWN_PHOTO = ['aq-enclosure', 'fryer-ultrasonic-stand'];
 const ALL = [...SEEDS, ...GENERATED, ...SINSANG, ...OWN_PHOTO].sort();
 
 describe('시드 에셋(계획 15 Task C)', () => {

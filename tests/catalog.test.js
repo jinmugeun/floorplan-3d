@@ -13,10 +13,10 @@ describe('제품 카탈로그', () => {
     expect(CATEGORIES.find(c => c.name === '후드·환기').subs).toContain('상업용주방후드');
   });
 
-  test('남는 기존 제품은 22종(문 6 · 창 3 · 기둥 2 · 개구부 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 도면 기구)이고 도면 기구만 숨김이다', () => {
+  test('남는 기존 제품은 23종(문 6 · 창 3 · 기둥 2 · 개구부 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 초음파 튀김봉 · 도면 기구)이고 도면 기구만 숨김이다', () => {
     expect(KEPT_IDS).toEqual(['door-swing-900', 'door-swing-1000', 'door-double-1800', 'door-slide-1500', 'door-slide-900', 'door-pocket-900',
       'window-slide-1200', 'window-slide-1800', 'window-fix-600', 'column-square', 'column-round', 'opening-pass',
-      'diffuser-650', 'diffuser-650-350', 'diffuser-500-350', 'fan-exhaust-700', 'fan-supply-filter', 'fan-wall-500', 'ventcap-100', 'ventcap-150', 'aq-enclosure', 'equip-generic']);
+      'diffuser-650', 'diffuser-650-350', 'diffuser-500-350', 'fan-exhaust-700', 'fan-supply-filter', 'fan-wall-500', 'ventcap-100', 'ventcap-150', 'aq-enclosure', 'fryer-ultrasonic-stand', 'equip-generic']);
     expect(KEPT_IDS.filter(id => productById(id).hidden)).toEqual(['equip-generic']);
     expect(productById('door-swing-900')).toMatchObject({ category: '건축 요소', sub: '문' });
     expect(productById('fan-wall-500')).toMatchObject({ category: '후드·환기', sub: '팬' });
@@ -29,6 +29,15 @@ describe('제품 카탈로그', () => {
     expect(isListed(productById('aq-enclosure'))).toBe(true);
     expect(searchProducts('공기질함체').map(p => p.id)).toContain('aq-enclosure');
     expect(searchProducts('AQ-EN510').map(p => p.id)).toEqual(['aq-enclosure']);
+  });
+
+  // 2026-11-16: 사용자가 찍은 사진 6장 + 줄자 실측으로 만든 초음파 튀김봉(Zerone 스탠드) — 바닥에 서는 제품 · 크기 = 모델 전체 범위.
+  test('초음파 튀김봉(fryer-ultrasonic-stand): 조리 › 부침기 · 바닥 · 877 × 480 × 1,465 · 실물 모델 · 검색된다', () => {
+    expect(productById('fryer-ultrasonic-stand')).toMatchObject({ name: '초음파 튀김봉', code: 'UF-ST1465', category: '조리', sub: '부침기', size: [877, 480, 1465],
+      attach: 'floor', asset: 'fryer-ultrasonic-stand', kind: 'product', price: 0 });
+    expect(isListed(productById('fryer-ultrasonic-stand'))).toBe(true);
+    expect(searchProducts('튀김봉').map(p => p.id)).toContain('fryer-ultrasonic-stand');
+    expect(productsIn('조리', '부침기').map(p => p.id)).toContain('fryer-ultrasonic-stand');
   });
 
   // 2026-10-12 · 계획 13 Task 2: DXF 가져오기가 카탈로그로 맞추지 못한 기구가 서는 일반 상자(크기·이름은 아이템이 도면 값으로 덮는다).
