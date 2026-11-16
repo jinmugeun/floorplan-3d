@@ -824,7 +824,7 @@ test('1인칭에서는 안내 배너와 [나가기] 버튼이 상주한다', () 
   ui.set({ mode: 'fp' });
   const banner = root.querySelector('#banner');
   expect(banner.hidden).toBe(false);
-  expect(banner.textContent).toContain('1인칭 — WASD 이동 · 드래그로 둘러보기 · [Esc] 나가기');
+  expect(banner.textContent).toContain('1인칭 — WASD 이동 · 마우스로 둘러보기 · [V] 화각 · [Esc] 커서 풀기 · 한 번 더 누르면 나가기');
   const exit = banner.querySelector('#btnExitFp');
   expect(exit.textContent).toBe('나가기');
   exit.click();

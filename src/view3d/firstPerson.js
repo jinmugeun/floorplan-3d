@@ -11,6 +11,10 @@ export const LOCK_TIMEOUT_MS = 300;   // 이 시간 안에 락이 잡히지 않�
 export const LOOK_DEG_PER_PX = 0.25;  // 드래그 감도
 export const PITCH_LIMIT = 89;        // 위아래 시선 한계(°)
 export const MOVE_MPS = 2;            // 걷는 속도(m/s) — 예전 fpStep의 v = 2 * dt와 같은 값이다
+// 2026-11-16 "1인칭 조작 개선": Esc는 커서만 푼다(1인칭에 남는다). 락이 걸려 있었거나 막 풀린 직후(브라우저가 Esc로 락을 풀면서
+// 같은 키를 페이지에도 줄 수 있다)의 Esc는 나가기가 아니다 — 그다음 Esc가 나가기다. 커서가 풀린 동안 제자리 클릭이면 다시 잠근다.
+export const ESC_GRACE_MS = 250;
+export const CLICK_PX = 4;            // 이보다 덜 움직였으면 끌기가 아니라 클릭(다시 잠그기)
 
 // code(또는 key) → [축, 방향]. 방향키도 이동이다(감사 §8 ②의 "Q/E/W/A/S/D·방향키").
 export const MOVE_KEYS = {
@@ -41,9 +45,10 @@ export function lookNext({ yaw = 0, pitch = 0 } = {}, dx = 0, dy = 0, { deg = LO
   };
 }
 
-export function createFirstPerson({ dom = null, controls = null, camera = () => null, requestRender = () => {}, onFallback = () => {}, timeout = LOCK_TIMEOUT_MS } = {}) {
+// onFallback(on, why): why = 'error'(락을 못 잡음) · 'released'(잡혀 있던 락을 Esc 등으로 풂) · 'locked'(다시 잠김).
+export function createFirstPerson({ dom = null, controls = null, camera = () => null, requestRender = () => {}, onFallback = () => {}, timeout = LOCK_TIMEOUT_MS, now = () => globalThis.performance?.now?.() ?? Date.now() } = {}) {
   const keys = new Set();
-  let active = false, fallback = false, timer = 0, lastT = 0, look = { yaw: 0, pitch: 0 }, drag = null, reqId = 0;
+  let active = false, fallback = false, timer = 0, lastT = 0, look = { yaw: 0, pitch: 0 }, drag = null, dragFrom = null, reqId = 0, wasLocked = false, releasedAt = -Infinity;
   const doc = () => dom?.ownerDocument ?? document;   // PLC와 같은 문서·창을 본다(주입된 캔버스 기준)
   const win = () => doc().defaultView ?? window;
   const typing = el => ['INPUT', 'SELECT', 'TEXTAREA'].includes(el?.tagName);
@@ -57,11 +62,18 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
     c.rotation.set(RAD(look.pitch), RAD(-look.yaw), 0);
     requestRender();
   };
-  const goFallback = () => {
+  // 락이 돌려 놓은 시선을 우리 각도로 읽어 온다: 그대로 applyLook하면 락 전의 각도로 화면이 튄다(Esc로 풀었을 때).
+  const syncLook = () => {
+    const c = camera();
+    if (!c?.getWorldDirection || !c.position?.constructor) return;
+    const d = c.getWorldDirection(new c.position.constructor());
+    look = { yaw: (((Math.atan2(d.x, -d.z) * 180) / Math.PI) + 360) % 360, pitch: clamp((Math.asin(clamp(d.y, -1, 1)) * 180) / Math.PI, -PITCH_LIMIT, PITCH_LIMIT) };
+  };
+  const goFallback = (why = 'error') => {
     if (!active || fallback) return;
     fallback = true;
-    applyLook();                                     // 락이 잡아 두었을 수 있는 회전을 우리 각도로 맞춘다
-    onFallback(true);
+    syncLook(); applyLook();                         // 락이 잡아 두었던 시선 그대로 이어서 끌어 둘러본다
+    onFallback(true, why);
   };
   const clearTimer = () => { if (timer) { clearTimeout(timer); timer = 0; } };
 
@@ -91,11 +103,16 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
     doc().removeEventListener('pointerlockchange', onLateLock);
     if (!active) controls?.unlock?.();
   };
-  const onLockChange = () => { if (!active) return; clearTimer(); if (!isLocked()) goFallback(); };
+  const onLockChange = () => {
+    if (!active) return;
+    clearTimer();
+    if (isLocked()) { wasLocked = true; if (fallback) { fallback = false; onFallback(false, 'locked'); } return; }
+    if (wasLocked) { wasLocked = false; releasedAt = now(); goFallback('released'); } else goFallback('error');
+  };
   // 락이 없을 때만 드래그로 둘러본다(락이 걸려 있으면 PointerLockControls가 이미 마우스를 받는다).
   const onDown = ev => {
     if (!active || !fallback || ev.button !== 0) return;
-    drag = [ev.clientX, ev.clientY];
+    drag = [ev.clientX, ev.clientY]; dragFrom = drag;
     dom?.setPointerCapture?.(ev.pointerId);
   };
   const onMove = ev => {
@@ -106,8 +123,10 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
   };
   const onUp = ev => {
     if (!drag) return;
-    drag = null;
+    const click = ev.type === 'pointerup' && Math.hypot(ev.clientX - dragFrom[0], ev.clientY - dragFrom[1]) <= CLICK_PX;
+    drag = null; dragFrom = null;
     if (dom?.hasPointerCapture?.(ev.pointerId)) dom.releasePointerCapture?.(ev.pointerId);
+    if (click) requestLock();                        // 제자리 클릭 = 다시 마우스로 둘러보기(잠기면 onLockChange가 fallback을 끈다)
   };
 
   return {
@@ -150,7 +169,7 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
       dom?.removeEventListener('pointerdown', onDown);
       dom?.removeEventListener('pointermove', onMove);
       for (const t of DRAG_END) dom?.removeEventListener(t, onUp);
-      keys.clear(); drag = null; active = false;
+      keys.clear(); drag = null; dragFrom = null; active = false; wasLocked = false; releasedAt = -Infinity;
       reqId++;                                         // 진행 중인 락 요청을 무효화한다(늦은 거부 → 폴백 없음)
       controls?.unlock?.();                            // 락이 없을 때의 exitPointerLock()은 no-op다
       d.addEventListener('pointerlockchange', onLateLock);   // 그래도 잡히면 곧바로 풀어 준다
@@ -158,6 +177,8 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
     },
     isActive: () => active,
     isFallback: () => fallback,
+    // 이 Esc가 "커서 풀기"에 쓰였는가(true면 나가지 않는다): 지금 잠겨 있거나 막 풀렸다.
+    escapeConsumed: () => active && (isLocked() || now() - releasedAt < ESC_GRACE_MS),
     getLook: () => ({ ...look }),
   };
 }

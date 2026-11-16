@@ -8,6 +8,7 @@ import { segmentForMeshData } from '../geom/ducts.js';
 import { toast } from '../ui/toast.js';
 import { materialById } from '../materials/catalog.js';
 import { MATERIAL_APPLIED } from '../ui/messages.js';
+import { attachRightClickMenu } from '../ui/rightClick.js';
 
 // 레이캐스트로 고를 수 있는 면 메시 이름(build.js가 붙인다).
 export const FACE_NAMES = new Set(['wall', 'wallFace', 'wallRegion', 'floor', 'ceiling', 'wallTop']);
@@ -108,14 +109,15 @@ export function createFacePicker({ renderer, getCamera, scene, getGroup, store, 
 
   renderer.domElement.addEventListener('pointerdown', onDown);
   renderer.domElement.addEventListener('pointerup', onUp);
-  renderer.domElement.addEventListener('contextmenu', onMenu);
+  // 오른쪽 끌기(궤도 이동)를 놓을 때 메뉴가 뜨지 않게 — 제자리 오른쪽 클릭에만 연다(ui/rightClick.js · 2026-11-16).
+  const offMenu = attachRightClickMenu(renderer.domElement, onMenu);
 
   return {
     hitAt,
     destroy() {
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointerup', onUp);
-      renderer.domElement.removeEventListener('contextmenu', onMenu);
+      offMenu();
     },
   };
 }

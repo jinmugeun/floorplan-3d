@@ -33,7 +33,7 @@ test('자동 저장 시각은 시·분을 0으로 채운다', () => {
 });
 
 test('1인칭 안내 문구는 §15.1이 정한 글자 그대로다', () => {
-  expect(FP_BANNER).toBe('1인칭 — WASD 이동 · 드래그로 둘러보기 · [Esc] 나가기');
+  expect(FP_BANNER).toBe('1인칭 — WASD 이동 · 마우스로 둘러보기 · [V] 화각 · [Esc] 커서 풀기 · 한 번 더 누르면 나가기');
   expect(FP_EXIT).toBe('나가기');
   expect(FP_NO_LOCK).toBe('마우스 잠금을 쓸 수 없어 드래그로 둘러봅니다');
 });

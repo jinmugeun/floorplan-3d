@@ -377,7 +377,7 @@ describe('면 피커와 실물 그룹·다른 피커', () => {
     a.items.add(box);
     const ev = a.rightClick();
     expect(a.menu).toHaveLength(0);
-    expect(ev.defaultPrevented).toBe(false);               // 아이템 피커가 자기 메뉴를 연다
+    expect(ev.defaultPrevented).toBe(true);                // 브라우저 기본 메뉴는 늘 막는다(ui/rightClick.js) — 아이템 메뉴는 아이템 피커가 자기 판정으로 연다
   });
 
   // 리뷰 I-1: 마감재 적용 모드에서는 아이템을 겨루지 않는다 — 광선 위 어디든(클릭한 면보다 **뒤**여도)

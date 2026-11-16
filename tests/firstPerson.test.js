@@ -2,7 +2,7 @@
 // §15.1: 포인터 락이 거부되는 환경에서도 1인칭을 쓸 수 있어야 한다(감사 §8).
 // three를 끌어오지 않고 controls·camera를 주입해 상태 기계만 본다.
 import { describe, test, expect, vi } from 'vitest';
-import { createFirstPerson, moveDelta, lookNext, keyCodeOf, MOVE_KEYS, LOCK_TIMEOUT_MS, LOOK_DEG_PER_PX, PITCH_LIMIT, MOVE_MPS } from '../src/view3d/firstPerson.js';
+import { createFirstPerson, moveDelta, lookNext, keyCodeOf, MOVE_KEYS, LOCK_TIMEOUT_MS, LOOK_DEG_PER_PX, PITCH_LIMIT, MOVE_MPS, ESC_GRACE_MS } from '../src/view3d/firstPerson.js';
 
 function fakeControls({ lockable = true } = {}) {
   const c = {
@@ -247,5 +247,56 @@ describe('락 요청의 거부와 취소', () => {
     expect(a.fp.isFallback()).toBe(false);
     expect(a.falls).toEqual([]);
     a.fp.exit();
+  });
+});
+
+// 2026-11-16 사용자 선택 "1인칭 조작 개선": Esc는 커서만 풀고(1인칭에 남는다) 한 번 더 누르면 나간다.
+// 커서가 풀린 동안은 끌어서 둘러보고, 제자리 클릭이면 다시 마우스로 둘러보기(포인터 락)를 건다 — 게임·가상 투어의 관례.
+describe('Esc로 커서만 풀기', () => {
+  const setupWhy = ({ now = () => 0 } = {}) => {
+    const dom = document.createElement('div'); document.body.appendChild(dom);
+    const controls = fakeControls({ lockable: true }), camera = fakeCamera(), falls = [];
+    const fp = createFirstPerson({ dom, controls, camera: () => camera, onFallback: (on, why) => falls.push([on, why]), now });
+    return { dom, controls, camera, falls, fp };
+  };
+  const release = c => { c.isLocked = false; document.dispatchEvent(new Event('pointerlockchange')); };
+
+  test('잡혀 있던 락이 풀리면 1인칭에 남아 끌어서 둘러보기로 내려가고 이유를 released로 알린다', () => {
+    const a = setupWhy();
+    a.fp.enter(); expect(a.controls.isLocked).toBe(true);
+    release(a.controls);
+    expect(a.fp.isActive()).toBe(true);
+    expect(a.fp.isFallback()).toBe(true);
+    expect(a.falls).toEqual([[true, 'released']]);
+    a.fp.exit();
+  });
+  test('커서가 풀린 뒤 제자리 클릭은 락을 다시 걸고, 끌기는 둘러보기만 한다', () => {
+    const a = setupWhy();
+    a.fp.enter(); release(a.controls);
+    const locks = a.controls.locks;
+    pointer(a.dom, 'pointerdown', 10, 10); pointer(a.dom, 'pointermove', 90, 10); pointer(a.dom, 'pointerup', 90, 10);
+    expect(a.controls.locks).toBe(locks);              // 끌기는 둘러보기
+    expect(a.fp.getLook().yaw).not.toBe(0);
+    pointer(a.dom, 'pointerdown', 50, 50); pointer(a.dom, 'pointerup', 52, 50);
+    expect(a.controls.locks).toBe(locks + 1);          // 제자리 클릭 = 다시 잠그기
+    expect(a.fp.isFallback()).toBe(false);
+    expect(a.falls.at(-1)).toEqual([false, 'locked']);
+    a.fp.exit();
+  });
+  test('Esc 판정: 락이 걸려 있거나 막 풀렸으면(ESC_GRACE_MS) 나가기가 아니고, 그 뒤의 Esc는 나가기다', () => {
+    let t = 1000; const a = setupWhy({ now: () => t });
+    a.fp.enter(); expect(a.fp.escapeConsumed()).toBe(true);
+    release(a.controls);
+    t += ESC_GRACE_MS - 50; expect(a.fp.escapeConsumed()).toBe(true);
+    t += 100; expect(a.fp.escapeConsumed()).toBe(false);
+    a.fp.exit();
+  });
+  test('처음부터 락을 못 잡은 환경(error)은 Esc가 곧바로 나가기다', () => {
+    const dom = document.createElement('div'); document.body.appendChild(dom);
+    const falls = [], fp = createFirstPerson({ dom, controls: fakeControls({ lockable: false }), camera: () => fakeCamera(), onFallback: (on, why) => falls.push([on, why]) });
+    fp.enter();
+    expect(falls).toEqual([[true, 'error']]);
+    expect(fp.escapeConsumed()).toBe(false);
+    fp.exit();
   });
 });

@@ -24,6 +24,7 @@ import { applyMaterial } from './state/materialOps.js';
 import { createLayersPanel } from './ui/layersPanel.js';
 import { createAirflowPanel } from './ui/airflowPanel.js';
 import { createKeyHandler, setTable } from './ui/keymap.js';
+import { openScreenCalib } from './ui/screenCalib.js';
 import { buildTable, effectiveKeymap, loadOverrides } from './ui/keyBindings.js';
 import { createPropsPanel } from './ui/propsPanel.js';
 import { openRelativeMoveDialog, openArrayDialog } from './ui/itemDialogs.js';
@@ -46,12 +47,12 @@ import { serializeProject, downloadText, startAutosave, loadAutosave, filenameFo
 import { createFileActions } from './app/fileActions.js';
 import { createDxfActions } from './app/dxfActions.js';
 import { stickyTools } from './ui/prefs.js';
-import { FP_NO_LOCK, SAVED_MANUAL, PASTE_RESULT, COPIED, COPIED_N, REPLACE_NONE, REPLACE_DONE, MATERIAL_REPLACED, STRUCTURES_SHOWN, PLAN_LOCKED } from './ui/messages.js';
+import { FP_NO_LOCK, FP_RELEASED, SAVED_MANUAL, PASTE_RESULT, COPIED, COPIED_N, REPLACE_NONE, REPLACE_DONE, MATERIAL_REPLACED, STRUCTURES_SHOWN, PLAN_LOCKED } from './ui/messages.js';
 
 const store = createStore(createEmptyProject());
 const ui = createUiState();
 let layersPanel = null;   // 아래에서 만든다: 레일 탭을 열 때 선택 행을 보여 주려면 핸들이 필요하다(§17.6(3))
-const shell = createShell(document.getElementById('app'), { store, ui, onGizmoMode: m => view3d.setGizmoMode(m), onMinimapResize: () => minimap?.requestRender(), onOpenKeymap: () => openSettingsDialog({ store, tab: 'keys' }), onExitFp: () => setMode('iso'), onToolChange: () => view.requestRender(), onPanelShow: name => { if (name === 'layers') layersPanel?.reveal(); }, onLabelDensity: () => view3d.refreshLabels(), onFirstRoom: () => setTool('room') });
+const shell = createShell(document.getElementById('app'), { store, ui, onGizmoMode: m => view3d.setGizmoMode(m), onMinimapResize: () => minimap?.requestRender(), onOpenKeymap: () => openSettingsDialog({ store, tab: 'keys' }), onExitFp: () => setMode('iso'), onToolChange: () => view.requestRender(), onPanelShow: name => { if (name === 'layers') layersPanel?.reveal(); }, onLabelDensity: () => view3d.refreshLabels(), onFirstRoom: () => setTool('room'), onFpPrefs: () => view3d.refreshFp(), onFpCalib: () => openScreenCalib({ onSave: () => view3d.refreshFp() }) });
 const viewPreset = document.getElementById('viewPreset'); // 하단 바의 2D 투영 선택(view3d가 상태를 되돌려 준다)
 let minimap = null; // view보다 먼저 선언한다(onCameraChange가 닫아서 읽는다)
 let dnd = null;     // 같은 이유로 여기서 선언한다(드래그 옵션이 닫아서 읽는다 — 배선은 startPlace 다음에 만든다)
@@ -100,7 +101,7 @@ const itemActions = {
 const surfaceActions = {
   toPlanView: () => setMode('2d'),
 };
-const view3d = createView3D(shell.els.view3d, store, ui, { onExitFp: () => ui.set({ mode: 'iso' }), onFpFallback: on => { if (on) shell.toast(FP_NO_LOCK); }, openMenu: (x, y, items) => menu.open(x, y, items), itemActions, surfaceActions, onOrthoView: name => { if (viewPreset) viewPreset.value = name ?? ''; shell.setOrtho(name); } }); // 투영 뷰에서는 기즈모가 없으므로 버튼도 함께 숨긴다
+const view3d = createView3D(shell.els.view3d, store, ui, { onFpFallback: (on, why) => { if (on) shell.toast(why === 'released' ? FP_RELEASED : FP_NO_LOCK); }, openMenu: (x, y, items) => menu.open(x, y, items), itemActions, surfaceActions, onOrthoView: name => { if (viewPreset) viewPreset.value = name ?? ''; shell.setOrtho(name); } }); // 투영 뷰에서는 기즈모가 없으므로 버튼도 함께 숨긴다
 minimap = createMinimap(shell.els.minimap, store, ui, { view2d: view, view3d });
 view3d.controls.addEventListener('change', () => minimap.requestRender()); // 3D 궤도 드래그도 미니맵을 다시 그린다
 // 교체 대상이 그 사이 지워졌을 수 있다: 실제로 바꾼 개수를 세어 토스트를 띄운다.
@@ -260,7 +261,9 @@ files.wireDrop(document.getElementById('canvasWrap'));
 setTable(buildTable(effectiveKeymap(loadOverrides()))); // 저장된 단축키 재지정을 적용한다
 const menuActions = createMenuActions({ store, ui, view, menu, canvas: canvas2d });
 window.addEventListener('keydown', createKeyHandler({ store, ui, view, setTool, setMode, openBackground: () => openBackgroundDialog({ store }), deleteSelection, deleteOrTool, save: () => document.getElementById('btnSave').click(), selectAll, openSettings, zoomIn: () => zoom(1.25), zoomOut: () => zoom(1 / 1.25), fit: fitView, cancelReplace, itemActions, contextMenu: () => menuActions.openSelectionMenu(),
-  undo: undoAction, redo: redoAction,
+  undo: undoAction, redo: redoAction, fpFov: () => { const msg = view3d.cycleFpFov(); if (msg) shell.toast(msg); },
+  fpEscape: () => { if (!view3d.fpEscapeConsumed()) setMode('iso'); },   // 커서가 잠겨 있었거나 막 풀렸으면 풀기만 — 다음 Esc가 나가기
+
 }));
 setTool('select'); view.fit(); minimap.fit(500);
 if (import.meta.env.DEV) window.__app = { store, ui, view, view3d, actions: project.actions, dirty }; // 브라우저 검증용, 개발 빌드에서만

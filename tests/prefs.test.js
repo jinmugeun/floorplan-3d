@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // §14.7: "그린 뒤 도구 유지"는 브라우저에만 남는다(프로젝트 파일은 바이트 하나도 늘지 않는다).
 import { test, expect, beforeEach } from 'vitest';
-import { STICKY_TOOLS_KEY, stickyTools, setStickyTools, DUCT_SYSTEM_KEY, lastDuctSystem, setLastDuctSystem, LABEL_DENSITY_KEY, labelDensity, setLabelDensity } from '../src/ui/prefs.js';
+import { STICKY_TOOLS_KEY, stickyTools, setStickyTools, DUCT_SYSTEM_KEY, lastDuctSystem, setLastDuctSystem, LABEL_DENSITY_KEY, labelDensity, setLabelDensity,
+  FP_EYE_KEY, FP_FOV_KEY, FP_VIEW_DIST_KEY, SCREEN_PITCH_KEY, fpEye, setFpEye, fpFov, setFpFov, fpViewDist, setFpViewDist, screenPitch, setScreenPitch } from '../src/ui/prefs.js';
 import { DUCT_NO_SYSTEM } from '../src/ui/messages.js';
 
 beforeEach(() => localStorage.clear());
@@ -118,4 +119,22 @@ test('kvp.labelDensity의 기본값은 auto이고 세 값만 받는다', () => {
   const get = localStorage.getItem;
   localStorage.getItem = () => { throw new Error('막힘'); };
   try { expect(labelDensity()).toBe('auto'); } finally { localStorage.getItem = get; }
+});
+
+// 1인칭 실제 규격(2026-11-16): 눈높이·화각 단계·보는 거리·화소 간격은 브라우저 설정이다(프로젝트 파일 무변경).
+test('1인칭 설정 4가지: 기본값 · 저장 · 범위 자르기 · 망가진 값', () => {
+  expect([FP_EYE_KEY, FP_FOV_KEY, FP_VIEW_DIST_KEY, SCREEN_PITCH_KEY]).toEqual(['kvp.fpEye', 'kvp.fpFov', 'kvp.fpViewDist', 'kvp.screenPitch']);
+  expect(fpEye()).toBe(1600); expect(fpFov()).toBe('natural'); expect(fpViewDist()).toBe(600); expect(screenPitch()).toBe(null);
+  setFpEye(1712.4); expect(localStorage.getItem(FP_EYE_KEY)).toBe('1712'); expect(fpEye()).toBe(1712);
+  setFpEye(9000); expect(fpEye()).toBe(2000);
+  setFpFov('true'); expect(fpFov()).toBe('true'); setFpFov('zzz'); expect(fpFov()).toBe('natural');
+  setFpViewDist(100); expect(fpViewDist()).toBe(300);
+  setScreenPitch(0.277); expect(screenPitch()).toBe(0.277); setScreenPitch(7); expect(screenPitch()).toBe(0.277);
+  localStorage.setItem(FP_EYE_KEY, 'abc'); expect(fpEye()).toBe(1600);
+});
+test('1인칭 설정은 저장이 막혀도 기본값으로 답한다', () => {
+  const get = localStorage.getItem, set = localStorage.setItem;
+  localStorage.getItem = () => { throw new Error('막힘'); }; localStorage.setItem = () => { throw new Error('막힘'); };
+  try { expect(fpEye()).toBe(1600); expect(fpFov()).toBe('natural'); expect(screenPitch()).toBe(null); expect(() => setFpEye(1700)).not.toThrow(); }
+  finally { localStorage.getItem = get; localStorage.setItem = set; }
 });

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { V2_OPTIONS, V3_OPTIONS, DISPLAY_MODES, PERF_MODES, LABEL_DENSITY, viewPopoverHtml, cameraPopoverHtml, sunPopoverHtml } from '../src/ui/viewOptions.js';
+import { V2_OPTIONS, V3_OPTIONS, DISPLAY_MODES, PERF_MODES, LABEL_DENSITY, viewPopoverHtml, cameraPopoverHtml, sunPopoverHtml, fpSectionHtml } from '../src/ui/viewOptions.js';
 import { DEFAULT_VIEW } from '../src/state/schema.js';
 
 test('option lists cover every schema flag with Korean labels', () => {
@@ -81,4 +81,18 @@ test('3D 보기 팝오버에 라벨 밀도 3단이 있다', () => {
   expect(html).toContain('aria-label="라벨 밀도"');
   for (const [, label] of LABEL_DENSITY) expect(html).toContain(`>${label}</option>`);
   expect(viewPopoverHtml(view, '2d')).not.toContain('data-pref="labelDensity"');
+});
+
+// 1인칭 실제 규격(2026-11-16 · 스펙 §3.7): 브라우저 설정(data-pref)이라 값을 주입해 본다.
+test('3D 보기 팝오버에 1인칭 묶음(눈높이 · 화각 · 보는 거리 · 모니터 맞추기)이 있고 2D에는 없다', () => {
+  const fp = { eye: 1700, fov: 'true', dist: 650, calibrated: false };
+  const three = viewPopoverHtml(DEFAULT_VIEW, 'iso', { density: 'auto', fp });
+  expect(three).toContain('<h4>1인칭</h4>');
+  expect(three).toContain('data-pref="fpEye"'); expect(three).toContain('value="1700"');
+  expect(three).toContain('<option value="true" selected>실제 크기</option>');
+  expect(three).toContain('<option value="natural" >자연스럽게 45°</option>');
+  expect(three).toContain('data-pref="fpViewDist"'); expect(three).toContain('value="650"');
+  expect(three).toContain('data-fp-calib'); expect(three).toContain('미보정');
+  expect(fpSectionHtml({ ...fp, calibrated: true })).toContain('맞춤 완료');
+  expect(viewPopoverHtml(DEFAULT_VIEW, '2d', { fp })).not.toContain('data-pref="fpEye"');
 });

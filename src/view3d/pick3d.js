@@ -3,7 +3,7 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { activeFloor } from '../state/schema.js';
 import { updateItem } from '../state/floorOps.js';
 import { DEG, RAD, normDeg } from '../geom/items.js';
-import { itemMenuItems } from '../ui/itemMenu.js';
+import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu } from '../ui/rightClick.js';
 // 입면 프레이밍의 정본은 geom/elevation.js 한 곳이다(리뷰 M-7): 시방서가 그리는 바닥선·천장선이
 // 이 카메라와 같은 값을 써야 자리가 맞는다. 인쇄물 포매터(io/specSheet.js)가 아니라 geom/에 두어
 // 3D 카메라가 카탈로그·풍량까지 딸린 모듈에 의존하지 않는다(view3d → geom은 이미 여는 방향이다).
@@ -181,7 +181,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   };
   renderer.domElement.addEventListener('pointerdown', onDown);
   renderer.domElement.addEventListener('pointerup', onUp);
-  renderer.domElement.addEventListener('contextmenu', onMenu);
+  const offMenu = attachRightClickMenu(renderer.domElement, onMenu);   // 제자리 오른쪽 클릭에만(끌기 = 궤도 이동 · ui/rightClick.js)
   window.addEventListener('keydown', onKey, true);   // 캡처: keymap보다 먼저 본다(destroy에서 해제한다)
 
   gizmo.addEventListener('dragging-changed', e => {
@@ -253,7 +253,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     destroy() {
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointerup', onUp);
-      renderer.domElement.removeEventListener('contextmenu', onMenu);
+      offMenu();
       window.removeEventListener('keydown', onKey, true);
       disposeGizmo(gizmo, scene);
       scene.remove(proxy);

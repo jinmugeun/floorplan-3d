@@ -34,6 +34,7 @@ export const KEYMAP = [
   { group: '선택', label: '선택 메뉴 열기', keys: ['Shift+F10', 'ContextMenu'], action: null },
   { group: '일인칭', label: '이동', keys: ['W A S D'], action: null },
   { group: '일인칭', label: '높이', keys: ['Q E'], action: null },
+  { group: '일인칭', label: '화각 바꾸기(넓게 · 자연스럽게 · 실제 크기)', keys: ['V'], action: 'fp:fov' },
   { group: '제품', label: '이동 10mm / 100mm', keys: ['방향키', 'Shift+방향키'], action: null },
   { group: '제품', label: '90° 회전', keys: ['Q'], action: null },
   { group: '제품', label: '스냅 임시 해제', keys: ['Ctrl+드래그'], action: null },
@@ -55,7 +56,7 @@ let table = TABLE;
 export const getTable = () => table;
 export const setTable = map => { table = map instanceof Map && map.size ? map : TABLE; };
 // 1인칭에서 허용하는 동작(WASD로 걷는 동안 도구·삭제가 끼어들지 않게)
-export const FP_ALLOWED = new Set(['escape', 'mode:2d', 'mode:plan', 'mode:iso', 'mode:fp']);
+export const FP_ALLOWED = new Set(['escape', 'mode:2d', 'mode:plan', 'mode:iso', 'mode:fp', 'fp:fov']);
 export const PREVENT = new Set(['undo', 'redo', 'save', 'selectAll', 'settings']);
 
 // 아이템 조합키. 선택이 없으면(붙여넣기만 예외) 브라우저에 맡긴다.
@@ -94,13 +95,15 @@ export function tokenOf(ev) {
 
 // undo·redo를 주입받는 이유(§16.4): 층을 가로지르는 되돌리기는 결과를 알려야 하고(감사 §30),
 // 그 판정은 배선(main.js)이 store 전후를 비교해서만 할 수 있다. 기본값은 예전 동작 그대로다.
-export function createKeyHandler({ store, ui, view, setTool, setMode, openBackground, deleteSelection, deleteOrTool = () => setTool('delete'), save = null, selectAll = () => {}, openSettings = () => {}, zoomIn = () => {}, zoomOut = () => {}, fit = () => {}, cancelReplace = () => {}, itemActions = {}, contextMenu = () => false, undo = () => store.undo(), redo = () => store.redo() }) {
+export function createKeyHandler({ store, ui, view, setTool, setMode, openBackground, deleteSelection, deleteOrTool = () => setTool('delete'), save = null, selectAll = () => {}, openSettings = () => {}, zoomIn = () => {}, zoomOut = () => {}, fit = () => {}, cancelReplace = () => {}, itemActions = {}, contextMenu = () => false, undo = () => store.undo(), redo = () => store.redo(), fpFov = () => {}, fpEscape = () => setMode('iso') }) {
   const run = action => {
+    if (action === 'fp:fov') { if (ui.get().mode === 'fp') fpFov(); return; }   // 1인칭 밖의 V는 아무 일도 하지 않는다
     if (action === 'escape') {
       const u = ui.get();
       // 1인칭에서는 [Esc]가 "나가기"다(§15.1). 선택·도구는 건드리지 않는다: 1인칭에 들어가기 전
       // 상태로 돌아가는 것이 기대한 일이고, 감사 §8 ③에서는 이것이 유일한 탈출 수단이 된다.
-      if (u.mode === 'fp') { setMode('iso'); return; }
+      // 2026-11-16: 커서가 잠겨 있었으면 풀기만 하고 남는다 — 그 판정은 배선(fpEscape → view3d)이 한다.
+      if (u.mode === 'fp') { fpEscape(); return; }
       if (u.fpPick || u.soloRoom || u.selection || u.splitWall || u.matPick) ui.set({ fpPick: false, soloRoom: null, selection: null, splitWall: false, matPick: null });
       setTool('select'); return;
     }

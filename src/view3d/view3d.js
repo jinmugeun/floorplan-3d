@@ -9,7 +9,7 @@ import { cameraDistance, fitDistance, shotPosition, canReframeShot } from './fit
 import { sunPosition, nightFactor } from './sun.js'; import { installOutline, outlineEnabled } from './outlinePass.js';
 import { applyPerfMode } from './perfMode.js';
 import { headingDeg, toWorldXY } from './camera.js';
-import { createFirstPerson } from './firstPerson.js';
+import { createFirstPerson } from './firstPerson.js'; import { createFpMode } from './fpMode.js';
 import { orthoViewParams, createItemPicker, createDragLatch } from './pick3d.js';
 import { createFacePicker } from './facePick.js';
 import { createBodyDrag } from './bodyDrag.js';
@@ -19,7 +19,7 @@ import { labelDensity } from '../ui/prefs.js';
 import { createRebuildGate, shaderPrewarm } from './rebuildGate.js';
 import { warmShaders } from './shaderWarm.js'; import { enableAssets, onAssetsReady, setEnvMap } from './itemAssets.js'; import { createEnvMap } from './envMap.js';
 
-export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFallback = () => {}, openMenu = () => {}, itemActions = {}, surfaceActions = {}, onOrthoView = () => {} } = {}) {
+export function createView3D(container, store, ui, { onFpFallback = () => {}, openMenu = () => {}, itemActions = {}, surfaceActions = {}, onOrthoView = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; installOutline(renderer, { enabled: () => outlineEnabled(store.get().view) });   // 윤곽선 = renderer.render를 감싼 후처리(계획 17 Task 6 — 화면·1인칭·투영·렌더샷이 같은 render 줄로 탄다)
   container.appendChild(renderer.domElement); enableAssets(); let envMap = null; try { envMap = createEnvMap(renderer); setEnvMap(envMap); } catch (e) { console.warn(`환경 맵 생략: ${e?.message ?? e}`); }   // 실사 에셋은 3D가 있을 때만 받는다(계획 15 Task B — 그 전에는 requestAsset이 no-op) · 환경 맵은 에셋 재질만(envMap.js · 계획 15b — 금속 생성 모델이 검게 보이지 않게)
@@ -29,6 +29,7 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
   let camera = persp;
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.1; controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.zoomToCursor = true;   // 휠 확대는 커서가 가리키는 곳으로 다가간다(2026-11-16 사용자 선택 — 전에는 화면 가운데(궤도 중심)로만 다가갔다)
   // three r155+ 물리 광량 단위. 급식실 룩(계획 17 Task 6 · 시안 proto.html steel): 반구광 바닥색을 회색으로 · 보조광 하나 · 옅은 그림자(intensity 0.5).
   const hemi = new THREE.HemisphereLight(0xffffff, 0xb9bcc2, 1.2); scene.add(hemi); const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-6, 6, 3); scene.add(fill);
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-12, 30, -18); sun.castShadow = true; sun.shadow.normalBias = 0.03; sun.shadow.intensity = 0.5; scene.add(sun);   // 그림자 여드름(줄무늬) 방지 — 텍셀 ≈ 2 cm(512² · ±5 m) · 계획 15 최종 리뷰 D-m6
@@ -40,16 +41,14 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
   // 보류했던 리빌드 뒤 첫 프레임은 라벨을 먼저 잰다(cullFirst): 라벨 컬링은 120 ms 디바운스라 그 사이 첫 프레임에 라벨이 전부 겹쳐 보였다(전에는 숨은 컬링이 해 두었다).
   const gate = createRebuildGate({ isVisible: () => alive && ui.get().mode !== '2d', signature: () => sceneSignature(store.get()), rebuild, render: () => { cullFirst = true; requestRender(); },
     warmup: () => alive && warmShaders(renderer, scene, ov.camera() ?? camera, store.get().view), prewarm: shaderPrewarm(renderer, scene, () => ov.camera() ?? camera) }); const offAssets = onAssetsReady(() => { gate.invalidate(); requestRender(); });   // 에셋 도착은 서명 밖의 사유 + 보이는 동안 invalidate는 짓기만 한다(사전 검토 I-3)
-  const fp = new PointerLockControls(camera, renderer.domElement);
-  // 브라우저가 Esc로 포인터 락을 풀면 ISO로 돌아간다. setMode가 먼저 mode를 바꾼 경우(1/2/3 키)는 여기서 아무것도 하지 않는다.
-  fp.addEventListener('unlock', () => { if (!alive || mode !== 'fp') return; setMode('iso'); onExitFp(); });
-  // 1인칭 조작은 firstPerson.js 한 곳에 있다(§15.1): 락이 거부돼도 드래그로 둘러보고 WASD로 걷는다.
-  // requestRender는 아래에서 함수 선언으로 만들어지므로 이 콜백이 실제로 도는 시점에는 이미 있다.
+  const fp = new PointerLockControls(camera, renderer.domElement);   // 2026-11-16: Esc로 락이 풀려도 나가지 않는다 — 커서만 풀고 끌어 둘러보기(firstPerson.js · 한 번 더 Esc = 나가기)
+  // 1인칭 조작은 firstPerson.js(§15.1 — 락이 거부돼도 드래그로 둘러보고 WASD로 걷는다), 보기(눈높이·화각·정보 상자·이름표)는 fpMode.js다. requestRender는 아래 함수 선언이라 콜백이 돌 때는 이미 있다.
   const fpCtl = createFirstPerson({
     dom: renderer.domElement, controls: fp, camera: () => camera,
     requestRender: () => requestRender(),
-    onFallback: on => onFpFallback(on),
+    onFallback: (on, why) => onFpFallback(on, why),
   });
+  const fpMode = createFpMode({ container, store, getCamera: () => camera, getGroup: () => group, isActive: () => mode === 'fp', requestRender: () => requestRender() });
   // size는 두 변(mm)이다: fitDistance가 정사각 근사 대신 실제 직사각형 bbox로 거리를 잡는다.
   // 계산과 빈 층 기본값의 정본은 geom/elevation.planBounds 하나다(리뷰 I-5: 전에는 두 벌이었고 기본값만 달랐다 — depth 6000 vs 8000).
   const bounds = () => planBounds(activeFloor(store.get()).walls);
@@ -73,13 +72,13 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
   const facePicker = createFacePicker({ renderer, getCamera: () => ov.camera() ?? camera, scene, getGroup: () => group, store, ui, openMenu, surfaceActions, getMode: () => mode, requestRender, dragLatch });
   // 몸체 드래그(바닥 위 이동)와 벽 부착 제품의 슬라이드 핸들. 기즈모와 같은 빗장·트랜잭션 계약을 쓴다.
   bodyDrag = createBodyDrag({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, controls, requestRender, dragLatch, getMode: () => mode, isOrtho: () => ov.isActive(), onEnd: () => reattachPicker() });
-  function rebuild() { if (group) { scene.remove(group); disposeGroup(group); } group = buildFloorGroup(activeFloor(store.get()), store.get().view); scene.add(group); if (mode === 'fp') group?.children.forEach(mm => { if (mm.name === 'ceiling') mm.visible = true; }); reattachPicker(); scheduleLabelCull(); }
+  function rebuild() { if (group) { scene.remove(group); disposeGroup(group); } group = buildFloorGroup(activeFloor(store.get()), store.get().view); scene.add(group); if (mode === 'fp') fpMode.prepGroup(group); reattachPicker(); scheduleLabelCull(); }
   function resize() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
     renderer.setSize(w, h);
     persp.aspect = w / h; persp.updateProjectionMatrix();
     if (camera === ortho) frustum();
-    ov.resize();     // 2D 투영의 절두체는 화면 비율을 따른다
+    ov.resize(); fpMode.resize();     // 2D 투영의 절두체는 화면 비율을, 1인칭 '실제 크기' 화각은 창 높이를 따른다
     scheduleLabelCull();
   }
   // 직교 카메라의 절두체를 원근 카메라와 같은 화각으로 맞춘다(전환 때 크기가 튀지 않게).
@@ -210,14 +209,14 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
       setProjection('perspective'); // 1인칭은 원근 카메라 전용(PointerLockControls가 persp에 묶여 있다)
       store.dispatch(d => { d.view.projection = 'perspective'; }, { record: false });
       controls.enabled = false; const at = opts.at ?? center();
-      camera.position.copy(toThree([at[0], at[1], 1500])); camera.lookAt(toThree([at[0], at[1] - 1000, 1500]));
+      fpMode.enter(at);   // 눈높이(방 바닥 + 1600) · 1인칭 화각 · 이름표 숨김 · 정보 상자
       reattachPicker(); // 1인칭에는 기즈모가 없다: 아이템을 고른 채 들어오면 여기서 떼어 낸다(보이지 않는 편집 방지)
       fpCtl.enter();   // 락을 걸어 보고, 실패하면 드래그로 둘러보는 1인칭으로 내려간다(§15.1)
-      group?.children.forEach(mm => { if (mm.name === 'ceiling') mm.visible = true; }); showAllWalls();
+      showAllWalls();
       requestRender(); return;
     }
     controls.enabled = true;
-    fpCtl.exit();   // 리스너·키 집합·포인터 락을 한 곳에서 정리한다(1/2/3 키로 떠나는 경로 포함)
+    fpCtl.exit(); fpMode.exit();   // 리스너·키 집합·포인터 락을 한 곳에서 정리한다(1/2/3 키로 떠나는 경로 포함) · 정보 상자를 닫고 이름표를 되돌린다
     group?.children.forEach(mm => { if (mm.name === 'ceiling') mm.visible = false; });
     controls.minPolarAngle = 0;
     controls.maxPolarAngle = m === 'plan' ? 0.05 : Math.PI / 2 - 0.02;
@@ -245,7 +244,7 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
     if (cullFirst) { cullFirst = false; cullNow(); }   // raf를 비우기 전이다: cullNow의 requestRender가 프레임을 하나 더 걸지 않게. 이때는 setMode가 카메라·크기를 이미 잡았다
     raf = 0; if (!alive) return;
     if (mode === 'fp') {
-      fpCtl.step(t); showAllWalls(); renderer.render(scene, ov.camera() ?? camera);
+      fpCtl.step(t); showAllWalls(); renderer.render(scene, ov.camera() ?? camera); fpMode.update(t);
       if (fpMoved(camera)) scheduleLabelCull();   // 1인칭에도 'change'가 없다: 걸음이 멈춘 뒤 한 번 잰다
       requestRender(); return;
     }
@@ -292,8 +291,8 @@ export function createView3D(container, store, ui, { onExitFp = () => {}, onFpFa
   });
   const ro = new ResizeObserver(() => { resize(); requestRender(); }); ro.observe(container);
   gate.onStoreChange(); resize(); setMode('iso'); applyViewSettings();   // 앱은 2D로 시작한다: 첫 빌드도 3D가 처음 보일 때로 미룬다
-  return { renderer, scene, controls, setMode, getMode: () => mode, setProjection, applyCameraPreset, applySun, getCamera: () => camera, zoomBy, fit, renderImage: gate.fresh(renderImage), ensureFresh: gate.ensureFresh, getCameraInfo, setTarget, requestRender,
+  return { renderer, scene, controls, setMode, getMode: () => mode, setProjection, applyCameraPreset, applySun, getCamera: () => camera, zoomBy, fit, renderImage: gate.fresh(renderImage), ensureFresh: gate.ensureFresh, getCameraInfo, setTarget, requestRender, cycleFpFov: () => fpMode.cycleFov(), refreshFp: () => fpMode.refresh(), fpEscapeConsumed: () => fpCtl.escapeConsumed(),
     // 라벨 밀도는 kvp라 sceneSignature에 없다(§17.10). '끔' 진입·이탈만 다시 짓고 나머지는 다시 센다(I-2).
     refreshLabels() { const d = labelDensity(), kind = labelRefreshKind(lastDensity, d); lastDensity = d; if (kind === 'rebuild') gate.invalidate(); else scheduleLabelCull(); requestRender(); },
-    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, setGizmoMode: m => picker.setGizmoMode(m), getGizmoMode: () => picker.getGizmoMode(), capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
+    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, setGizmoMode: m => picker.setGizmoMode(m), getGizmoMode: () => picker.getGizmoMode(), capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fpMode.destroy(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
 }

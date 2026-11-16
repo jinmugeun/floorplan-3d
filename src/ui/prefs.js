@@ -2,6 +2,7 @@
 // 패널 폭(layout.js)·미니맵 높이(shell.js)·즐겨찾기(libraryPanel.js)와 같은 성격이고,
 // 사람마다·브라우저마다 다른 작업 습관을 담는다. 저장이 막힌 브라우저에서도 죽지 않는다.
 import { HEIGHT_RANGE } from '../io/dxf/params.js';
+import { clampEye, clampViewDist, validPitch, FOV_STEPS, FOV_DEFAULT, EYE_DEFAULT, VIEW_DIST_DEFAULT } from '../util/fpScale.js';
 
 export const STICKY_TOOLS_KEY = 'kvp.stickyTools';
 
@@ -68,3 +69,16 @@ export function setDxfHeight(mm) {
   if (!Number.isFinite(n) || n < DXF_HEIGHT_RANGE[0] || n > DXF_HEIGHT_RANGE[1]) return;
   try { localStorage.setItem(DXF_HEIGHT_KEY, String(Math.round(n))); } catch { /* 저장 불가 */ }
 }
+
+// 1인칭 눈높이·화각 단계·보는 거리·화소 간격(2026-11-16 · 1인칭 실제 규격). 사람·모니터마다 다른 값이라 프로젝트 파일에는 남기지 않는다.
+export const FP_EYE_KEY = 'kvp.fpEye', FP_FOV_KEY = 'kvp.fpFov', FP_VIEW_DIST_KEY = 'kvp.fpViewDist', SCREEN_PITCH_KEY = 'kvp.screenPitch';
+const readRaw = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const writeRaw = (key, v) => { try { localStorage.setItem(key, String(v)); } catch { /* 저장 불가 */ } };
+export const fpEye = () => clampEye(readRaw(FP_EYE_KEY) ?? EYE_DEFAULT);
+export const setFpEye = mm => writeRaw(FP_EYE_KEY, Math.round(clampEye(mm)));
+export const fpFov = () => { const v = readRaw(FP_FOV_KEY); return FOV_STEPS.includes(v) ? v : FOV_DEFAULT; };
+export const setFpFov = s => writeRaw(FP_FOV_KEY, FOV_STEPS.includes(s) ? s : FOV_DEFAULT);
+export const fpViewDist = () => clampViewDist(readRaw(FP_VIEW_DIST_KEY) ?? VIEW_DIST_DEFAULT);
+export const setFpViewDist = mm => writeRaw(FP_VIEW_DIST_KEY, Math.round(clampViewDist(mm)));
+export const screenPitch = () => validPitch(readRaw(SCREEN_PITCH_KEY));
+export const setScreenPitch = mm => { if (validPitch(mm)) writeRaw(SCREEN_PITCH_KEY, validPitch(mm)); };

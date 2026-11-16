@@ -218,22 +218,23 @@ test('right click asks the tool for items and opens the given menu', () => {
   v.destroy();
 });
 
-test('right click does not start panning when the tool has a context menu', () => {
+// 2026-11-16(사용자 "오른쪽 클릭 꾹 누르고 움직이면 화면이 이동하는데 메뉴가 뜬다"): 오른쪽 끌기 = 화면 이동, 제자리 오른쪽 클릭 = 메뉴.
+// 메뉴가 있는 도구(선택·배치·기둥)에서도 같다 — 전에는 그 도구에서 오른쪽 끌기가 아무 일도 하지 않고 놓을 때 메뉴만 떴다(3D와 달랐다).
+test('right drag pans and opens no menu even when the tool has a context menu; a right click in place opens it', () => {
   const store = createStore(createEmptyProject());
   const canvas = makeCanvas();
-  const v = createView2D(canvas, store, createUiState(), { menu: { open() {}, close() {}, isOpen: () => false } });
+  const opened = [];
+  const v = createView2D(canvas, store, createUiState(), { menu: { open: (x, y, items) => opened.push(items.length), close() {}, isOpen: () => false } });
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 });
   const base = { name: 't', opts: {}, onPointerDown() {}, onPointerMove() {}, onPointerUp() {}, onKey: () => false, draw() {}, cancel() {} };
   v.setTool({ ...base, onContextMenu: () => [{ label: 'A', onSelect() {} }] });
   const before = { ...v.camera };
-  canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 400, clientY: 300, button: 2, bubbles: true }));
-  canvas.dispatchEvent(new MouseEvent('pointermove', { clientX: 500, clientY: 360, bubbles: true }));
-  expect(v.camera).toEqual(before); // 우클릭은 메뉴 전용
-  canvas.dispatchEvent(new MouseEvent('pointerup', { clientX: 500, clientY: 360, bubbles: true }));
-  v.setTool({ ...base }); // 우클릭 메뉴가 없는 도구는 예전처럼 패닝한다
-  canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 400, clientY: 300, button: 2, bubbles: true }));
-  canvas.dispatchEvent(new MouseEvent('pointermove', { clientX: 500, clientY: 360, bubbles: true }));
+  const fire = (type, x, y) => canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 2, bubbles: true, cancelable: true }));
+  fire('pointerdown', 400, 300); fire('pointermove', 500, 360); fire('pointerup', 500, 360); fire('contextmenu', 500, 360);   // Windows 순서
   expect(v.camera.cx).not.toBe(before.cx);
+  expect(opened).toEqual([]);
+  fire('pointerdown', 300, 200); fire('pointerup', 300, 200); fire('contextmenu', 300, 200);
+  expect(opened).toEqual([1]);
   v.destroy();
 });
 

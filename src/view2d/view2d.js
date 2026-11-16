@@ -1,4 +1,5 @@
 import { activeFloor } from '../state/schema.js';
+import { attachRightClickMenu } from '../ui/rightClick.js';
 import { endpoints } from '../geom/walls.js';
 import { roomInnerPolygon, pointInPolygon } from '../geom/rooms.js';
 import { fmtLen, fmtArea } from '../util/units.js';   // api로 도구·라벨에 넘긴다
@@ -191,7 +192,8 @@ export function createView2D(canvas, store, ui, { readonly = false, labels = tru
   let pressed = false; // pointerdown 이후 onUp이 한 번만 실행되도록(pointerup 뒤에 lostpointercapture가 또 온다)
   const onDown = ev => {
     if (readonly) { if (onPick && ev.button === 0) { picking = true; canvas.setPointerCapture?.(ev.pointerId); onPick(toWorld(pos(ev))); } return; }
-    if (ev.button === 2 && tool?.onContextMenu) return; // 우클릭 메뉴가 있는 도구에서는 오른쪽 버튼이 패닝을 시작하지 않는다
+    // 오른쪽 버튼은 어느 도구에서나 끌면 화면 이동, 제자리에서 놓으면 그 도구의 메뉴다(3D와 같은 규칙 · ui/rightClick.js · 2026-11-16).
+    // 전에는 메뉴가 있는 도구(선택·배치·기둥)에서 오른쪽 끌기가 아무 일도 하지 않고 놓을 때 메뉴만 떴다.
     pressed = true;
     canvas.setPointerCapture?.(ev.pointerId); // 캔버스 밖에서 놓아도 pointerup/pointercancel을 받는다
     if (ev.button === 1 || ev.button === 2 || (ev.button === 0 && !tool)) { panning = { s: pos(ev), cx: camera.cx, cy: camera.cy }; return; }
@@ -243,7 +245,7 @@ export function createView2D(canvas, store, ui, { readonly = false, labels = tru
   if (onDrop) { canvas.addEventListener('dragover', onDragOverEv); canvas.addEventListener('drop', onDropEv); canvas.addEventListener('dragleave', onDragLeaveEv); }
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, onUp);
-  canvas.addEventListener('wheel', onWheel, { passive: false }); canvas.addEventListener('contextmenu', onMenu);
+  canvas.addEventListener('wheel', onWheel, { passive: false }); const offMenu = attachRightClickMenu(canvas, onMenu);
   const unsubs = [store.subscribe(() => { if (readonly) fit(500); else requestRender(); }), ui.subscribe(requestRender)];
   const onResize = () => requestRender(); window.addEventListener('resize', onResize);
   // 옵션 바·배너 행이 생기고 사라지면 캔버스 높이만 바뀐다(window resize가 오지 않는다 — §12.1).
@@ -254,7 +256,7 @@ export function createView2D(canvas, store, ui, { readonly = false, labels = tru
     get showUnit() { return !!store.get().settings?.showUnit; },
     get tool() { return tool; },
     setTool(t) { tool?.cancel?.(); tool = t; requestRender(); },
-    destroy() { unsubs.forEach(u => u()); if (raf) { cancelAnimationFrame(raf); raf = 0; } if (bgCache.img) bgCache.img.onload = null; ro?.disconnect(); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, onUp); canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', onMenu); canvas.removeEventListener('dragover', onDragOverEv); canvas.removeEventListener('drop', onDropEv); canvas.removeEventListener('dragleave', onDragLeaveEv); } };
+    destroy() { unsubs.forEach(u => u()); if (raf) { cancelAnimationFrame(raf); raf = 0; } if (bgCache.img) bgCache.img.onload = null; ro?.disconnect(); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, onUp); canvas.removeEventListener('wheel', onWheel); offMenu(); canvas.removeEventListener('dragover', onDragOverEv); canvas.removeEventListener('drop', onDropEv); canvas.removeEventListener('dragleave', onDragLeaveEv); } };
   requestRender();
   return api;
 }

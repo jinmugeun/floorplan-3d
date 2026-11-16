@@ -451,3 +451,26 @@ test('선택 메뉴 열기는 표시 전용 KEYMAP 행이다', () => {
   expect(TABLE.has('shift+f10')).toBe(false);
   expect(TABLE.has('contextmenu')).toBe(false);
 });
+
+// 1인칭 실제 규격(2026-11-16 · 스펙 §3.6): [V]는 1인칭에서만 화각 단계를 돌린다(포인터 락 중에도 — FP_ALLOWED).
+test('1인칭에서 [V]는 화각 단계를 돌리고, 1인칭 밖에서는 아무것도 하지 않는다', () => {
+  expect(KEYMAP.find(e => e.action === 'fp:fov')?.keys).toEqual(['V']);
+  expect(FP_ALLOWED.has('fp:fov')).toBe(true);
+  const store = createStore(createEmptyProject()), ui = createUiState(); let n = 0;
+  const h = createKeyHandler({ store, ui, view: { tool: null, requestRender() {} }, setTool: vi.fn(), setMode: vi.fn(), openBackground: vi.fn(), deleteSelection: vi.fn(), fpFov: () => { n++; } });
+  ui.set({ mode: 'fp' }); h({ key: 'v', target: document.body, preventDefault() {} });
+  expect(n).toBe(1);
+  ui.set({ mode: '2d' }); h({ key: 'v', target: document.body, preventDefault() {} });
+  expect(n).toBe(1);
+});
+
+// 2026-11-16 "1인칭 조작 개선": 1인칭의 Esc는 배선(fpEscape)이 정한다 — 커서가 잠겨 있었으면 풀기만, 아니면 나가기.
+test('1인칭의 Esc는 fpEscape로 가고, 주입하지 않으면 예전처럼 나간다', () => {
+  const store = createStore(createEmptyProject()), ui = createUiState(), modes = []; let esc = 0;
+  const base = { store, ui, view: { tool: null, requestRender() {} }, setTool: vi.fn(), setMode: m => modes.push(m), openBackground: vi.fn(), deleteSelection: vi.fn() };
+  ui.set({ mode: 'fp' });
+  createKeyHandler({ ...base, fpEscape: () => { esc++; } })({ key: 'Escape', target: document.body, preventDefault() {} });
+  expect([esc, modes]).toEqual([1, []]);
+  createKeyHandler(base)({ key: 'Escape', target: document.body, preventDefault() {} });
+  expect(modes).toEqual(['iso']);
+});

@@ -441,6 +441,8 @@ describe('view3d 배선', () => {
       capture: true,                           // fileActions.js:38 — 3D 모드에서만 부르지만(2D면 capture2D) 같은 문을 지난다
       getCameraInfo: false, setTarget: false, setGizmoMode: false, refreshLabels: false,   // refreshLabels는 안에서 gate.invalidate
       getMode: false, setMode: false, clearOrthoView: false, setOrthoView: false, controls: false,
+      cycleFpFov: false, refreshFp: false,     // 2026-11-16 1인칭 실제 규격: 1인칭(3D가 보이는 동안)에서만 카메라·정보 상자를 만진다 — 밖에서는 no-op
+      fpEscapeConsumed: false,                 // 2026-11-16 1인칭 조작: 포인터 락 상태만 읽는다(씬 그룹은 안 본다)
     };
     expect([...used].sort()).toEqual(Object.keys(CONSUMERS).sort());
     for (const [k, reads] of Object.entries(CONSUMERS)) if (reads) expect(v3).toMatch(new RegExp(`${k}: gate\\.fresh\\(`));

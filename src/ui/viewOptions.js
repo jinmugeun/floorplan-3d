@@ -1,5 +1,6 @@
 // 보기 옵션 목록과 팝오버 HTML. 라벨 문구는 오늘의집 표기를 그대로 쓴다.
-import { labelDensity } from './prefs.js';
+import { labelDensity, fpEye, fpFov, fpViewDist, screenPitch } from './prefs.js';
+import { FOV_STEPS, FOV_LABEL, FOV_DEG, EYE_RANGE, VIEW_DIST_RANGE } from '../util/fpScale.js';
 export const V2_OPTIONS = [
   ['grid', '격자'], ['guides', '보조선'], ['floorItems', '지면 가구'], ['wallItems', '벽면 가구'], ['ceilingItems', '천장 가구'],
   ['structures', '건축/자재'], ['productCode', '제품 코드'], ['roomName', '공간 이름'], ['roomArea', '공간 면적'],
@@ -22,14 +23,26 @@ export const LABEL_DENSITY = [['all', '모두'], ['auto', '자동'], ['off', '�
 const cb = (attr, key, label, on) => `<label class="pop-row"><input type="checkbox" ${attr}="${key}" ${on ? 'checked' : ''}> ${label}</label>`;
 const sel = (path, options, value, label = '') => `<select data-view="${path}"${label ? ` aria-label="${label}"` : ''}>${options.map(([v, l]) => `<option value="${v}" ${value === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
-// density는 주입으로 받는다(기본값은 저장된 값): 이 파일은 문자열만 만들고 localStorage를 모른다.
-export function viewPopoverHtml(view, mode, { density = labelDensity() } = {}) {
+// 1인칭 보기 설정(2026-11-16 · 스펙 §3.7). 라벨 밀도처럼 브라우저 설정이라 data-pref다(shellPopovers가 kvp에 쓴다).
+const fpPrefs = () => ({ eye: fpEye(), fov: fpFov(), dist: fpViewDist(), calibrated: !!screenPitch() });
+export function fpSectionHtml({ eye, fov, dist, calibrated } = fpPrefs()) {
+  const opt = s => `<option value="${s}" ${fov === s ? 'selected' : ''}>${FOV_LABEL[s]}${FOV_DEG[s] ? ` ${FOV_DEG[s]}°` : ''}</option>`;
+  return `<h4>1인칭</h4>
+    <div class="pop-row"><span>눈높이</span><input type="number" data-pref="fpEye" min="${EYE_RANGE[0]}" max="${EYE_RANGE[1]}" step="10" value="${eye}" aria-label="1인칭 눈높이(mm)"> mm</div>
+    <div class="pop-row"><span>화각 [V]</span><select data-pref="fpFov" aria-label="1인칭 화각">${FOV_STEPS.map(opt).join('')}</select></div>
+    <div class="pop-row"><span>보는 거리</span><input type="number" data-pref="fpViewDist" min="${VIEW_DIST_RANGE[0]}" max="${VIEW_DIST_RANGE[1]}" step="10" value="${dist}" aria-label="화면까지 거리(mm)"> mm</div>
+    <div class="pop-row"><button type="button" data-fp-calib>모니터 맞추기</button><span class="hint">${calibrated ? '맞춤 완료' : '미보정 — 실제 크기가 어림값'}</span></div>`;
+}
+
+// density·fp는 주입으로 받는다(기본값은 저장된 값): 이 파일은 문자열만 만들고 localStorage를 모른다.
+export function viewPopoverHtml(view, mode, { density = labelDensity(), fp = fpPrefs() } = {}) {
   if (mode === '2d') return `<h4>보기 모드</h4>${V2_OPTIONS.map(([k, l]) => cb('data-v2', k, l, view.v2[k])).join('')}`;
   return `<h4>보기 모드</h4>${V3_OPTIONS.map(([k, l]) => cb('data-v3', k, l, view.v3[k])).join('')}
     ${cb('data-view', 'cutaway', '벽 컷어웨이', view.cutaway)}
     <h4>디스플레이 모드</h4><div class="pop-row">${sel('display', DISPLAY_MODES, view.display, '디스플레이 모드')}</div>
     ${cb('data-view', 'hiddenLine', '은선 색상', view.hiddenLine)}
     <h4>라벨 밀도</h4><div class="pop-row"><select data-pref="labelDensity" aria-label="라벨 밀도">${LABEL_DENSITY.map(([v, l]) => `<option value="${v}" ${density === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${fpSectionHtml(fp)}
     <h4>성능 모드</h4><div class="pop-row">${sel('perfMode', PERF_MODES, view.perfMode, '성능 모드')}</div>
     <p class="hint">그림자·윤곽선·라벨을 끄고 픽셀 비율을 1로</p>`;
 }

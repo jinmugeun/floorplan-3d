@@ -3,7 +3,7 @@
 // 한 곳에 모이는 규칙 셋: ① 팝오버는 한 번에 하나만 열린다 ② 같은 버튼을 다시 누르면 닫힌다
 // ③ 보기 옵션 변경은 되돌릴 단계가 아니다({ record: false }).
 import { createPopover } from './popover.js';
-import { labelDensity, setLabelDensity } from './prefs.js';
+import { labelDensity, setLabelDensity, setFpEye, setFpFov, setFpViewDist } from './prefs.js';
 import { viewPopoverHtml, cameraPopoverHtml, sunPopoverHtml } from './viewOptions.js';
 import { helpHtml } from './helpPopover.js';
 
@@ -13,7 +13,8 @@ const setPath = (o, path, v) => { const ks = path.split('.'); let t = o; for (co
 // onOpen: 다른 팝업(하단 바 더보기)을 닫아 달라는 신호다 — 셸이 그 배선을 갖고 있다.
 // onLabelDensity: 라벨 밀도는 프로젝트가 아니라 브라우저 설정이라 store.dispatch가 아니라
 // kvp에 쓴다(§17.10) — 씬을 다시 짓는 것은 배선(main.js)의 일이므로 콜백으로 알린다.
-export function createShellPopovers(root, { store, ui, onOpenKeymap = () => {}, onOpen = () => {}, onLabelDensity = () => {} }) {
+// onFpPrefs · onFpCalib(2026-11-16): 1인칭 설정을 바꾼 뒤 카메라를 다시 잡고, 모니터 맞추기 창을 연다(둘 다 배선 몫).
+export function createShellPopovers(root, { store, ui, onOpenKeymap = () => {}, onOpen = () => {}, onLabelDensity = () => {}, onFpPrefs = () => {}, onFpCalib = () => {} }) {
   const q = s => root.querySelector(s);
   const pop = createPopover(root);
   let popKind = null;
@@ -37,6 +38,9 @@ export function createShellPopovers(root, { store, ui, onOpenKeymap = () => {}, 
     const el = ev.target;
     // 라벨 밀도만 스토어가 아니라 로컬 설정이다(§17.10(2)). select는 한 번의 선택에 input → change를
     // 연달아 쏘므로 값이 **실제로 바뀔 때만** 통과시킨다(리뷰 I-1): 한 번 고르면 씬도 한 번만 다시 센다.
+    // 1인칭 설정(2026-11-16)도 로컬 설정이다. 숫자 칸은 다 쓴 뒤(change)에만 받는다: 1600을 치는 동안 1·16이 1000으로 잘려 카메라가 튀지 않게.
+    const fpSet = { fpEye: setFpEye, fpFov: setFpFov, fpViewDist: setFpViewDist }[el?.dataset?.pref];
+    if (fpSet) { if (el.type === 'number' && ev.type !== 'change') return; fpSet(el.type === 'number' ? Number(el.value) : el.value); onFpPrefs(); if (el.type === 'number') refresh(); return; }
     if (el?.dataset?.pref === 'labelDensity') { if (el.value !== labelDensity()) { setLabelDensity(el.value); onLabelDensity(el.value); } return; }
     if (!el || (!el.dataset.v2 && !el.dataset.v3 && !el.dataset.view)) return;
     const value = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? Number(el.value) : el.value;
@@ -50,6 +54,7 @@ export function createShellPopovers(root, { store, ui, onOpenKeymap = () => {}, 
   function onPopoverClick(ev) {
     // 도움말 팝오버의 "단축키 표 열기": 닫고 설정의 단축키 탭을 연다(같은 내용을 두 곳에 적지 않는다).
     if (ev.target?.dataset?.help === 'keymap') { pop.close(); onOpenKeymap(); return; }
+    if (ev.target?.dataset?.fpCalib !== undefined) { pop.close(); onFpCalib(); return; }
     const spec = ev.target?.dataset?.preset;
     if (!spec) return;
     const [key, value] = spec.split(':');

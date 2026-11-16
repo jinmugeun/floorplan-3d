@@ -41,7 +41,9 @@ export const savedAuto = (date = new Date()) => {
 };
 
 // 1인칭(§15.1) — 락이 있든 없든 같은 안내가 상주하고, [나가기] 버튼과 [Esc]가 늘 ISO로 되돌린다.
-export const FP_BANNER = '1인칭 — WASD 이동 · 드래그로 둘러보기 · [Esc] 나가기';
+export const FP_BANNER = '1인칭 — WASD 이동 · 마우스로 둘러보기 · [V] 화각 · [Esc] 커서 풀기 · 한 번 더 누르면 나가기';
+// 2026-11-16: Esc로 커서만 풀었을 때(1인칭에 남는다).
+export const FP_RELEASED = '커서를 풀었습니다 — 끌어서 둘러보고, 화면을 클릭하면 다시 마우스로 둘러봅니다. [Esc]를 한 번 더 누르면 나갑니다';
 export const FP_EXIT = '나가기';
 // 포인터 락이 거부된 환경(감사 §8 ①)에서 한 번 알린다: 고장이 아니라 조작 방식이 다르다.
 export const FP_NO_LOCK = '마우스 잠금을 쓸 수 없어 드래그로 둘러봅니다';

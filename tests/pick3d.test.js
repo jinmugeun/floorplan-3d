@@ -283,7 +283,8 @@ describe('3D 아이템 피커', () => {
     expect(a.ui.get().selection).toEqual({ type: 'item', id });
     const menuEv = new MouseEvent('contextmenu', { button: 2, clientX: 10, clientY: 10, cancelable: true });
     a.domElement.dispatchEvent(menuEv);
-    expect(menuEv.defaultPrevented).toBe(false);
+    expect(a.ui.get().selection).toEqual({ type: 'item', id });   // 메뉴도 선택도 없다
+    expect(menuEv.defaultPrevented).toBe(true);    // 2026-11-16 ui/rightClick.js: 캔버스에서는 브라우저 기본 메뉴(뒤로·새로고침)를 늘 막는다
   });
 
   test('destroy가 던지지 않고 기즈모와 프록시를 씬에서 뺀다', () => {
@@ -344,7 +345,7 @@ describe('마감재 적용 모드의 아이템 피커', () => {
     a.ui.set({ matPick: { assignment: { id: 'wood-oak', offset: [0, 0], angle: 0 } } });
     const ev = a.rightClick();
     expect(a.menu).toHaveLength(0);
-    expect(ev.defaultPrevented).toBe(false);       // 면 피커가 쓰도록 이벤트를 막지도 않는다
+    expect(ev.defaultPrevented).toBe(true);        // 브라우저 기본 메뉴는 늘 막는다(ui/rightClick.js) — 면 피커는 defaultPrevented를 보지 않고 자기 판정으로 연다
   });
 });
 
