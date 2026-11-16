@@ -3,8 +3,8 @@
   "products": {
     "aq-enclosure": {
       "id": "aq-enclosure",
-      "bytes": 231560,
-      "tris": 92,
+      "bytes": 235808,
+      "tris": 502,
       "textures": [
         {
           "w": 2048,
@@ -30,7 +30,7 @@
       "rawFit": [
         1,
         0.9011,
-        0.9011
+        0.9135
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -41,10 +41,10 @@
         "kind": "generated",
         "url": null,
         "license": "자체 생성물",
-        "author": "도면 치수 상자 + 실물 사진 6장 질감(생성 모델 없이 직접 제작) — 3dtodomyen"
+        "author": "도면 치수 상자 + 창·센서·경첩·잠금쇠·볼트 형상 + 실물 사진 6장 질감(생성 모델 없이 직접 제작) — 3dtodomyen"
       },
-      "sha256": "e8d3c36dc70cce1d5f2b0777f387f2df7204f13d9fed27c6c6c9e24f21342639",
-      "packedAt": "2026-11-13T09:09:14.238Z"
+      "sha256": "e75fa85c42b2df59e0e2b185c19c7ab2373751002a46b665d8ac43da1514c49d",
+      "packedAt": "2026-11-16T01:56:04.332Z"
     },
     "chair-dining": {
       "id": "chair-dining",
