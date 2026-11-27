@@ -55,7 +55,8 @@ describe('시드 에셋(계획 15 Task C)', () => {
       expect(e.size, id).toEqual(productById(id).size);
       if (GENERATED.includes(id)) expect(e.source, id).toEqual({ kind: 'generated', url: expect.stringMatching(/^https:\/\/www\.s2b\.kr\//), license: '자체 생성물', author: expect.stringMatching(/TRELLIS/) });
       else if (SINSANG.includes(id)) {
-        expect(e.source, id).toEqual({ kind: 'generated', url: expect.stringMatching(/^https:\/\//), license: '자체 생성물', author: expect.stringMatching(/Idol|TRELLIS/) });
+        // 2026-11-26 밤: ② 부품 조립(사진을 보고 부품표 → 코드 조립)도 같은 표로 연결 · 사용자가 준 사진(제조사 그림 캡처)은 URL 대신 그 표시
+        expect(e.source, id).toEqual({ kind: 'generated', url: expect.stringMatching(/^https?:\/\/|^사용자 제공 사진/), license: '자체 생성물', author: expect.stringMatching(/Idol|TRELLIS|부품 조립/) });
         expect(e.fit, id).toEqual([1, 1, 1]);                                     // 축별 포장(명세 D3)
         expect(e.rawFit.every(f => f > 0 && f <= 1.02), id).toBe(true);
       } else if (OWN_PHOTO.includes(id)) {
@@ -87,10 +88,13 @@ describe('시드 에셋(계획 15 Task C)', () => {
   });
 });
 
-test('신상중 구입 제품 모델(계획 20): 고르기 표에서 모델이 있는 제품 = kitchenAssets = 카탈로그 asset · 사진 문제 5종은 모델 없음', () => {
+test('신상중 구입 제품 모델(계획 20): 고르기 표에서 모델이 있는 제품 = kitchenAssets = 카탈로그 asset · 표에서 model false인 제품은 모델 없음', () => {
   const picks = JSON.parse(readFileSync(at('tools/assets/picks/sinsang.json'), 'utf8'));
   const withModel = Object.keys(picks).filter(k => !k.startsWith('_') && picks[k].model !== false).sort();
   expect([...SINSANG].sort()).toEqual(withModel);
   for (const id of SINSANG) expect(productById(id)?.asset, id).toBe(id);
-  for (const id of ['k-25258484', 'k-202506112657041', 'k-202506102633690', 'k-22795829', 'k-25100596']) expect(productById(id).asset, id).toBeUndefined();
+  // 2026-11-26 밤: 예전 '사진 문제 5종'은 새 사진·부품 조립으로 모델이 생겼다 — 남은 model false(사용자가 형상을 고른 발판소독기·식탁)는 여전히 모델 없음
+  const noModel = Object.keys(picks).filter(k => !k.startsWith('_') && picks[k].model === false);
+  expect(noModel.length).toBeGreaterThan(0);
+  for (const id of noModel) expect(productById(id).asset, id).toBeUndefined();
 });

@@ -1,113 +1,160 @@
 {
   "_설명": "신상중 구입 제품 → 생성 모델 고르기 표(계획 20 · 명세 D1). src = 앱 루트 기준 원본 GLB(git 밖) · from = up-s1(업스케일 시드 46) | up-s2(시드 1046) | orig(원본 사진) | trellis | reuse · model false = 지금 형상 유지(why). 고친 뒤 node tools/assets/link-picks.mjs.",
   "k-202210055017379": {
-    "src": "tools/assets/incoming/exp/upi-svr-202210055017379-s2-matb.glb",
-    "from": "up-s2",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k202210055017379-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055017379_1664929939331.jpg",
-    "verdict": "나아짐",
-    "tris": 8000,
-    "note": "템플릿에 여러 대 · 작은 기구 — 궤도 성능(계획 20 Task 10)"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-202210055017379-s2-matb-1k.glb(up-s2) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202210055019220": {
-    "src": "tools/assets/incoming/exp/upi-svr-202210055019220-matb.glb",
+    "src": "tools/assets/incoming/exp/upi-svr-202210055019220-matb-1k.glb",
     "from": "up-s1",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055019220_1664939728224.jpg",
-    "verdict": "나아짐"
+    "verdict": "나아짐",
+    "note": "2026-11-26 밤 질감 2048→1024(템플릿 12 MB 예산)"
   },
   "k-202211225284092": {
-    "src": "tools/assets/incoming/exp/upi-svr-202211225284092-s2-matb.glb",
-    "from": "up-s2",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k202211225284092-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/11/22/202211225284092_1669103541278.jpg",
-    "verdict": "나아짐"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-202211225284092-s2-matb-1k.glb(up-s2) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202303095951235": {
     "model": false,
     "why": "사용자 확인 2026-11-06: 형상이 나음 — 모델 바탕이 하얗게 얼룩짐(옛 설정 TRELLIS.2)"
   },
   "k-202303095951444": {
-    "src": "tools/assets/incoming/s2b-all/strip/202303095951444.glb",
-    "from": "trellis",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k202303095951444-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/09/202303095951444_1678347541860.JPG",
-    "author": "ComfyUI TRELLIS.2(옛 설정 8천 면)",
-    "verdict": "높이 30 mm 판 — 형상과 비교"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/s2b-all/strip/202303095951444-1k.glb(trellis) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202303206019265": {
-    "src": "tools/assets/incoming/exp/upi-svr-202303206019265-s2-matb.glb",
-    "from": "up-s2",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/20/202303206019265_1679304339602.jpg",
-    "verdict": "비슷",
+    "src": "tools/assets/incoming/exp/p3ai-k202303206019265-id-matb-1k.glb",
+    "from": "idol-p3ai",
+    "url": "https://www.koreel.com/Upload/SlideImg/Photo_Slide_32f4b854-1cf7-41e4-9364-8edf6a6e0c88.jpg",
+    "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성",
+    "front": "-x",
     "tris": 6000,
-    "note": "템플릿에 여러 대 · 작은 기구 — 궤도 성능(계획 20 Task 10)"
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 1024(템플릿 12 MB 예산)"
   },
   "k-202506092622734": {
-    "src": "tools/assets/incoming/exp/mat-b4-idol-202506092622734-s1.glb",
-    "from": "orig",
-    "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(원본 사진)",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/06/09/202506092622734_1749456410658.jpg",
-    "verdict": "나빠짐"
+    "src": ".superpowers/sdd/scratch/p3/s-k202506092622734-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lassele.com/data/item/1742537996/LS525R2G7I2464Sk7J28.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202506092623836": {
-    "src": "tools/assets/incoming/exp/upi-svr-202506092623836-s2-matb.glb",
-    "from": "up-s2",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/06/09/202506092623836_1749459802691.jpg",
-    "verdict": "나아짐"
+    "src": ".superpowers/sdd/scratch/p3/s-k202506092623836-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lassele.com/data/item/1739164646/LCT114FS_64yA7KeA17IKs67O402.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202506102633690": {
-    "model": false,
-    "why": "사진 문제 — 문이 열린 사진(새 사진 필요)"
+    "src": ".superpowers/sdd/scratch/p3/bon-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lassele.com/data/item/1739166950/LH523G_64yA7KeA1_64yA7KeA1.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "이전: model false(사진 문제 — 문이 열린 사진(새 사진 필요)) — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202506112657041": {
-    "model": false,
-    "why": "사진 문제 — 문이 열린 사진(새 사진 필요)"
+    "src": ".superpowers/sdd/scratch/p3/s-k202506112657041-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lassele.com/data/item/1742796268/LP525R2G_64yA7KeA102.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "이전: model false(사진 문제 — 문이 열린 사진(새 사진 필요)) — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202602137002127": {
-    "src": "tools/assets/incoming/exp/upi-svr-202602137002127-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k202602137002127-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/13/202602137002127_1770966879456.jpg",
-    "verdict": "나아짐"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-202602137002127-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-202606158754353": {
-    "src": "tools/assets/incoming/exp/upi-svr-rc150t-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k202606158754353-bake-512.glb",
+    "from": "parts",
     "url": "https://ssung.kr/portfolio-category/pro01/",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-rc150t-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-22795829": {
-    "model": false,
-    "why": "사진 문제 — 한 사진에 두 대(새 사진 필요)"
+    "src": ".superpowers/sdd/scratch/p3/s-k22795829-bake-512.glb",
+    "from": "parts",
+    "url": "http://sun-kyung.co.kr/data/editor/2107/739163a27cb5b07d5eba128b5c18e673_1626591229_1434.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "이전: model false(사진 문제 — 한 사진에 두 대(새 사진 필요)) — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-22796924": {
-    "src": "tools/assets/incoming/exp/upi-svr-22796924-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k22796924-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/11/202602116956927_1770785248500.jpg",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-22796924-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-22796938": {
-    "src": "tools/assets/incoming/exp/upi-svr-22796938-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k22796938-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/11/202602116957867_1770787468020.jpg",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-22796938-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-23237948": {
-    "src": "tools/assets/incoming/exp/upi-svr-23237948-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k23237948-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/09/22/202609229500411_1790056927847.jpg",
-    "verdict": "비슷",
-    "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(사진 짧은 변 900 px 이상 — 업스케일 안 함)"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-23237948-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-23498622": {
-    "src": "tools/assets/incoming/exp/upi-svr-23498622-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k23498622-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/05/202608059182332_1785908748818.jpg",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-23498622-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-23688167": {
-    "src": "tools/assets/incoming/exp/upi-svr-23688167-s2-matb.glb",
-    "from": "up-s2",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/06/02/202606028610413_1780387399175.jpg",
-    "verdict": "나아짐",
+    "src": ".superpowers/sdd/scratch/p3/s-k23688167-bake-512.glb",
+    "from": "parts",
+    "url": "https://shopping-phinf.pstatic.net/main_6112111/61121119506.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
     "tris": 6000,
-    "note": "템플릿에 여러 대 · 작은 기구 — 궤도 성능(계획 20 Task 10)"
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)"
   },
   "k-23892093": {
     "model": false,
@@ -118,85 +165,436 @@
     "why": "사용자 확인 2026-11-06: 형상 유지 — 모델 상판이 어둡고 얼룩져 보임(식당 35대라 화면 인상 좌우)"
   },
   "k-23907340": {
-    "src": "tools/assets/incoming/exp/upi-svr-23907340-matb.glb",
+    "src": "tools/assets/incoming/exp/upi-svr-23907340-matb-1k.glb",
     "from": "up-s1",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/20/202608209273217_1787210833057.jpg",
-    "verdict": "비슷"
+    "verdict": "비슷",
+    "note": "2026-11-26 밤 질감 2048→1024(템플릿 12 MB 예산)"
   },
   "k-23907341": {
-    "src": "public/models/sink-single.glb",
-    "from": "reuse",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k23907341-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/20/202608209273322_1787210564264.jpg",
-    "author": "ComfyUI TRELLIS.2 생성(S2B 23907341 사진)",
-    "verdict": "계획 15b 배포 모델(1조 세정대 1200 · TRELLIS.2)"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/sink-single-1k.glb(reuse) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-23907349": {
-    "src": "tools/assets/incoming/exp/upi-svr-23907349-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k23907349-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/20/202608209273529_1787211828361.jpg",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-23907349-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-24290770": {
-    "src": "tools/assets/incoming/exp/upi-svr-24290770-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k24290770-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/02/24/202302245877850_1677223878496.jpg",
-    "verdict": "나아짐"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-24290770-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-24397271": {
-    "src": "tools/assets/incoming/exp/upi-svr-24397271-matb.glb",
-    "from": "up-s1",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k24397271-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/10/14/202610149620953_1791963681062.jpg",
-    "verdict": "비슷",
-    "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(사진 짧은 변 900 px 이상 — 업스케일 안 함)"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-24397271-matb-1k.glb(up-s1) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-24430449": {
-    "src": "tools/assets/incoming/exp/upi-svr-24430449-s2-matb.glb",
-    "from": "up-s2",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k24430449-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/13/202608139235143_1786610324865.JPG",
-    "verdict": "나아짐"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-24430449-s2-matb-1k.glb(up-s2) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-24742924": {
-    "src": "tools/assets/incoming/exp/upi-svr-24742924-s2-matb.glb",
-    "from": "up-s2",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k24742924-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/03/05/202603057201869_1772709728706.JPG",
-    "verdict": "비슷"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-24742924-s2-matb-1k.glb(up-s2) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-24756275": {
-    "src": "tools/assets/incoming/exp/upi-svr-24756275-s2-matb.glb",
-    "from": "up-s2",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/07/21/202607219076949_1784617384130.jpg",
-    "verdict": "나아짐"
+    "src": ".superpowers/sdd/scratch/p3/s-k24756275-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.dy-plus.co.kr/images3/product/aws/aplus_cs06_detail.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-25100596": {
-    "model": false,
-    "why": "사진 문제 — 한 사진에 두 대(새 사진 필요)"
+    "src": ".superpowers/sdd/scratch/p3/s-k25100596-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/09/18/202509184668012_1758189906422.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "이전: model false(사진 문제 — 한 사진에 두 대(새 사진 필요)) — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-25110875": {
-    "src": "tools/assets/incoming/exp/upi-svr-25110875-s2-matb.glb",
-    "from": "up-s2",
+    "src": ".superpowers/sdd/scratch/p3/s-alt-k25110875-bake-512.glb",
+    "from": "parts",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2024/03/22/202403228371770_1711097095739.jpg",
-    "verdict": "나아짐"
+    "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 사용자 고름(3D모델-고르기) — ② 대안으로 바꿈",
+    "note": "이전 src: tools/assets/incoming/exp/upi-svr-25110875-s2-matb-1k.glb(up-s2) — 뒤 복사·옆 녹음 흠 · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-25125194": {
-    "src": "tools/assets/incoming/exp/upi-svr-25125194-matb.glb",
+    "src": "tools/assets/incoming/exp/upi-svr-25125194-matb-1k.glb",
     "from": "up-s1",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2024/03/26/202403268391893_1711429896880.jpg",
-    "verdict": "비슷"
+    "verdict": "비슷",
+    "note": "2026-11-26 밤 질감 2048→1024(템플릿 12 MB 예산)"
   },
   "k-25157834": {
-    "src": "tools/assets/incoming/exp/upi-svr-25157834-matb.glb",
-    "from": "up-s1",
-    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2024/03/12/202403128292876_1710231747769.jpg",
-    "verdict": "나아짐"
+    "src": ".superpowers/sdd/scratch/p3/s-k25157834-bake-512.glb",
+    "from": "parts",
+    "url": "https://etimerental.kr/web/upload/NNEditor/20240530/88549868311839f9b4df9c807688df26.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   },
   "k-25255110": {
-    "src": "tools/assets/incoming/exp/upi-svr-25255110-s2-matb.glb",
+    "src": "tools/assets/incoming/exp/upi-svr-25255110-s2-matb-1k.glb",
     "from": "up-s2",
     "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/21/202608219276407_1787276910372.jpg",
-    "verdict": "나아짐"
+    "verdict": "나아짐",
+    "note": "2026-11-26 밤 질감 2048→1024(템플릿 12 MB 예산)"
   },
   "k-25258484": {
-    "model": false,
-    "why": "사진 문제 — 판의 구멍이 3D에서 패널 구멍이 됨(새 사진 필요)"
+    "src": ".superpowers/sdd/scratch/p3/s-k25258484-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/04/10/202604107795722_1775785695505.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "이전: model false(사진 문제 — 판의 구멍이 3D에서 패널 구멍이 됨(새 사진 필요)) — 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-27": {
+    "src": ".superpowers/sdd/scratch/p3/s-n27-bake-512.glb",
+    "from": "parts",
+    "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-202509094504657": {
+    "src": ".superpowers/sdd/scratch/p3/s-k202509094504657-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lge.co.kr/kr/images/refrigerators/md10318831/gallery/large-m02.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-202509094505167": {
+    "src": ".superpowers/sdd/scratch/p3/s-k202509094505167-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.lge.co.kr/kr/images/refrigerators/md08920429/gallery/large-m02.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-83": {
+    "src": ".superpowers/sdd/scratch/p3/s-n83-bake-512.glb",
+    "from": "parts",
+    "url": "https://images.samsung.com/kdp/goods/2026/02/20/2853e306-8e70-4840-8675-934e0785c2c9.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-21677034": {
+    "src": ".superpowers/sdd/scratch/p3/s-k21677034-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.hkk.co.kr/web/product/big/202108/98aeb7670a9be8db033383f979852df6.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-25188829": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25188829-bake-512.glb",
+    "from": "parts",
+    "url": "https://img.g2b.go.kr:7073/Resource/CataAttach/XezCatalog/XZMOK/item_image/2023%2F10%2F31%2Fac9dd79e-ea00-4e39-bd53-6c618c01d953.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-21959478": {
+    "src": ".superpowers/sdd/scratch/p3/s-k21959478-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.hkk.co.kr/web/product/big/202109/6ccacf079ba5d230dac553170334d25f.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-103": {
+    "src": ".superpowers/sdd/scratch/p3/s-n103-bake-512.glb",
+    "from": "parts",
+    "url": "http://hains.kr/data/editor/2507/d69fa6199e4445accac38a8537c32c5a_1752566682_1674.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-25556917": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25556917-app-bake-512.glb",
+    "from": "parts",
+    "url": "https://hbk.kr/wp-content/uploads/2026/08/HKISK-200-500UFA.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-25067245": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25067245-bake-512.glb",
+    "from": "parts",
+    "url": "http://yujinace.com/wp-content/uploads/2023/08/03.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-24819816": {
+    "src": ".superpowers/sdd/scratch/p3/s-k24819816-bake-512.glb",
+    "from": "parts",
+    "url": "http://skik.co.kr/data/editor/2506/45666847349e6967d6c24c245ee07fbc_1748825666_8156.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산) · 다듬기(hull 경사판)",
+    "tris": 8000
+  },
+  "k-25195069": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25195069-app-bake-512.glb",
+    "from": "parts",
+    "url": "https://praimkitchen.co.kr/wp-content/uploads/kboard_thumbnails/3/202303/6411578f15da89545624.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-25979532": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25979532-bake-512.glb",
+    "from": "parts",
+    "url": "https://cdn.imweb.me/upload/S201912198f45b75d0cda6/1101a7408b1b8.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-22": {
+    "src": ".superpowers/sdd/scratch/p3/s-n22-app-bake-512.glb",
+    "from": "parts",
+    "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-26105991": {
+    "src": ".superpowers/sdd/scratch/p3/s-k26105991-bake-512.glb",
+    "from": "parts",
+    "url": "https://pimg2.daara.co.kr/mc2/mem_img/149/149231/20260710/1783669396_45.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-12": {
+    "src": ".superpowers/sdd/scratch/p3/s-n12-bake-512.glb",
+    "from": "parts",
+    "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-16": {
+    "src": ".superpowers/sdd/scratch/p3/s-n16-bake-512.glb",
+    "from": "parts",
+    "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산) · 다듬기(cup 깔때기)",
+    "tris": 8000
+  },
+  "k-20943266": {
+    "src": ".superpowers/sdd/scratch/p3/s-k20943266-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.hkk.co.kr/web/product/big/202403/70f0b7de88fc972117cef7b24179c959.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-23855700": {
+    "src": ".superpowers/sdd/scratch/p3/s-k23855700-bake-512.glb",
+    "from": "parts",
+    "url": "http://sun-kyung.co.kr/data/editor/2109/eaf20318580b4b0e19109a1045507d92_1630561011_1537.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-23688170": {
+    "src": ".superpowers/sdd/scratch/p3/s-k23688170-bake-512.glb",
+    "from": "parts",
+    "url": "https://shopping-phinf.pstatic.net/main_6112111/61121119506.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-24800721": {
+    "src": ".superpowers/sdd/scratch/p3/bsd-bake-512.glb",
+    "from": "parts",
+    "url": "http://skik.co.kr/data/editor/2510/b1e9a26f58112a450921d019cd195a11_1760354765_1284.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-21067750": {
+    "src": ".superpowers/sdd/scratch/p3/cbx-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.hkk.co.kr/web/product/big/202101/de2a8f4a51f3ac6d2e91bbf7ba0f33f9.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-25784932": {
+    "src": ".superpowers/sdd/scratch/p3/s-k25784932-app-bake-512.glb",
+    "from": "parts",
+    "url": "http://skik.co.kr/data/editor/2510/2c995e023034f67d211a34b985abad78_1760349629_7148.png",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-24": {
+    "src": ".superpowers/sdd/scratch/p3/s-n24-bake-512.glb",
+    "from": "parts",
+    "url": "http://www.mrfs.co.kr/products/images/img12.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "k-26298436": {
+    "src": "tools/assets/incoming/exp/p3ai-k26298436-id-matb-1k.glb",
+    "from": "idol-p3ai",
+    "url": "https://blogfiles.pstatic.net/MjAyNjA3MDdfMjMg/MDAxNzgzNDAyNDM1ODQz.zXK_PqSGdRkSegjHLVOh-x4xmTtCY45aoefpJv4D4h8g.igxYLRiwXXUhOf__XIooMoMy2tILS3m25Pu2-D_fmYcg.PNG/%EC%99%B8%EC%9E%A5%EC%8B%9D_AI_MIXI_v2.png",
+    "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 1024(템플릿 12 MB 예산)"
+  },
+  "k-23908003": {
+    "src": "tools/assets/incoming/exp/p3ai-k23908003-id-matb-1k.glb",
+    "from": "idol-p3ai",
+    "url": "https://img.g2b.go.kr:7073/Resource/CataAttach/XezCatalog/XZMOK/item_image/2020%2F05%2F18%2F1135fe39-7d5e-4d01-a14b-c4be87af6ad9.jpg",
+    "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 1024(템플릿 12 MB 예산)"
+  },
+  "k-22645461": {
+    "src": ".superpowers/sdd/scratch/p3/s-k22645461-bake-512.glb",
+    "from": "parts",
+    "url": "https://praimkitchen.co.kr/wp-content/uploads/kboard_thumbnails/3/202209/63310044ed74d6839704.jpg",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "2026-11-26 밤 다듬기: TRELLIS.2 모델 → ② 부품 조립(hull 덮개) · 방향은 사진 한 장 어림 — 신상중/3D작업기록.md",
+    "tris": 8000
+  },
+  "k-22898813": {
+    "src": ".superpowers/sdd/scratch/p3/s-k22898813-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.hskc.co.kr/기타제품/view/3813570",
+    "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-26 밤 새로 만듦",
+    "note": "신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-36": {
+    "src": ".superpowers/sdd/scratch/p3/s-n36-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.s2b.kr/S2BNfiledata/remu/2020042071580/rema/S2B_AA_2020042071580_1645165811455.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-37": {
+    "src": ".superpowers/sdd/scratch/p3/s-n37-bake-512.glb",
+    "from": "parts",
+    "url": "https://kitchenpro.co.kr/web/product/big/201809/15b46ef84cf5814167ed938c541b971c.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-41": {
+    "src": ".superpowers/sdd/scratch/p3/s-n41-bake-512.glb",
+    "from": "parts",
+    "url": "http://www.naoclean.com/user/attachment/202408/1723712604533338.png",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-42": {
+    "src": ".superpowers/sdd/scratch/p3/s-n42-bake-512.glb",
+    "from": "parts",
+    "url": "https://ckjb.co.kr/data/item/1560939873/7IOB67aA7ISg67CY.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-60": {
+    "src": ".superpowers/sdd/scratch/p3/s-n60-bake-512.glb",
+    "from": "parts",
+    "url": "https://bnfkorea.net/web/product/big/202611/1af3814f8530ae118127b2b04201dd7c.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-84": {
+    "src": ".superpowers/sdd/scratch/p3/s-n84-bake-512.glb",
+    "from": "parts",
+    "url": "https://www.winia.com/common/file/imageView?IMG_PATH=/upload/basic_gallery/EWF03WGS(A)_1-0_20221122120805.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
+  },
+  "ss-87": {
+    "src": ".superpowers/sdd/scratch/p3/s-n87-app-bake-512.glb",
+    "from": "parts",
+    "url": "https://ai.esmplus.com/zenissleep/sink3/all/gallery.jpg",
+    "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작",
+    "verdict": "2026-11-27 오전 새로 만듦(사진 없던 추후 8종)",
+    "note": "실물 사진 없음(재사용·맞춤 기구) — 엑셀 규격 + 같은 종류 제품 모양 참고 · 신상중/3D작업기록.md · 질감 512(템플릿 12 MB 예산)",
+    "tris": 8000
   }
 }

@@ -273,17 +273,17 @@
     },
     "k-202210055017379": {
       "id": "k-202210055017379",
-      "bytes": 331144,
+      "bytes": 258572,
       "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -299,8 +299,8 @@
       ],
       "rawFit": [
         1,
-        0.6125,
-        0.8646
+        0.9934,
+        0.86
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -311,24 +311,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055017379_1664929939331.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "7035178bce207bbdafcf82faadb692b8a2523a2a4e7b568def47a63cf2d0865f",
-      "packedAt": "2026-11-09T00:20:20.166Z"
+      "sha256": "2e289db5f0804b1808b7f987053cab08392f3815719ca45d458ebb14cd2eeb1a",
+      "packedAt": "2026-11-27T02:28:18.582Z"
     },
     "k-202210055019220": {
       "id": "k-202210055019220",
-      "bytes": 640208,
+      "bytes": 430880,
       "tris": 19926,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         }
       ],
@@ -358,22 +358,22 @@
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "8e612930eba7d2ee014392734187d97f19f9ee3622c6ec08ece6f49a22279b27",
-      "packedAt": "2026-11-06T08:33:12.035Z"
+      "sha256": "c9313033ed54ae24d03d58fdece8f551859465e7801070b9f37eb80fb4d088f8",
+      "packedAt": "2026-11-26T10:19:18.665Z"
     },
     "k-202211225284092": {
       "id": "k-202211225284092",
-      "bytes": 415328,
-      "tris": 19936,
+      "bytes": 161980,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -389,8 +389,8 @@
       ],
       "rawFit": [
         1,
-        0.8695,
-        0.8176
+        1,
+        1
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -401,29 +401,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/11/22/202211225284092_1669103541278.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "623e007701c7bca642273ab803ec4d5df087c6721305efa7d67c665532065ee8",
-      "packedAt": "2026-11-06T08:33:12.878Z"
+      "sha256": "784b8c67c8d966a4ede2ab746cf8efd3ec0d4f04965111ca719eba92c0edaf5c",
+      "packedAt": "2026-11-27T02:28:18.999Z"
     },
     "k-202303095951444": {
       "id": "k-202303095951444",
-      "bytes": 228792,
-      "tris": 7926,
+      "bytes": 105468,
+      "tris": 4648,
       "textures": [
         {
-          "w": 1024,
-          "h": 1024,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 1024,
-          "h": 1024,
-          "format": "image/webp"
-        },
-        {
-          "w": 1024,
-          "h": 1024,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -438,9 +433,9 @@
         1
       ],
       "rawFit": [
-        0.4417,
-        0.0748,
-        1
+        0.974,
+        1,
+        0.974
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -451,24 +446,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/09/202303095951444_1678347541860.JPG",
         "license": "자체 생성물",
-        "author": "ComfyUI TRELLIS.2(옛 설정 8천 면)"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "df0a3ea9230a157b7e972c36cff4b098ad860775838ee707300a963ac69640d2",
-      "packedAt": "2026-11-06T08:33:13.402Z"
+      "sha256": "ee3a09fd49d0130c66e9711f0ac4b361d1b5ebdef54ffcdbcefa51d75292dd7f",
+      "packedAt": "2026-11-27T02:28:19.371Z"
     },
     "k-202303206019265": {
       "id": "k-202303206019265",
-      "bytes": 566920,
+      "bytes": 307032,
       "tris": 6000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         }
       ],
@@ -483,8 +478,8 @@
         1
       ],
       "rawFit": [
-        0.7125,
-        0.6233,
+        0.648,
+        0.6785,
         1
       ],
       "extensions": [
@@ -494,26 +489,26 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/20/202303206019265_1679304339602.jpg",
+        "url": "https://www.koreel.com/Upload/SlideImg/Photo_Slide_32f4b854-1cf7-41e4-9364-8edf6a6e0c88.jpg",
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "73290d3455222a571720ab53b1afc33868449bdfec03d7572cfcaf6cfd323050",
-      "packedAt": "2026-11-09T00:20:21.084Z"
+      "sha256": "b49ad589628156ee7ed1ff248b1292f7b4c9a7b8b7f82567c83ae18284c2333b",
+      "packedAt": "2026-11-26T10:17:49.329Z"
     },
     "k-202506092622734": {
       "id": "k-202506092622734",
-      "bytes": 453568,
-      "tris": 19682,
+      "bytes": 187172,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -528,8 +523,8 @@
         1
       ],
       "rawFit": [
-        0.1519,
-        0.1485,
+        0.9546,
+        0.9524,
         1
       ],
       "extensions": [
@@ -539,26 +534,26 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/06/09/202506092622734_1749456410658.jpg",
+        "url": "https://www.lassele.com/data/item/1742537996/LS525R2G7I2464Sk7J28.png",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(원본 사진)"
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "b7a43b928a354069c90143c0566dd88e69fbf494e40c6085f76f6470e045326e",
-      "packedAt": "2026-11-09T01:25:43.203Z"
+      "sha256": "302561821fed171cae3bdeb1511fa7e085a10e432dfe02a9d6321a5e822b167f",
+      "packedAt": "2026-11-26T10:17:49.740Z"
     },
     "k-202506092623836": {
       "id": "k-202506092623836",
-      "bytes": 250892,
-      "tris": 19740,
+      "bytes": 73888,
+      "tris": 3916,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -573,9 +568,9 @@
         1
       ],
       "rawFit": [
-        1,
-        0.9366,
-        0.9088
+        0.9862,
+        0.9862,
+        1
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -584,26 +579,206 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/06/09/202506092623836_1749459802691.jpg",
+        "url": "https://www.lassele.com/data/item/1739164646/LCT114FS_64yA7KeA17IKs67O402.png",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "0880d9b1927d82708c08b9d1317ee670671dbb1f6d067c72ac6e64c7717f520e",
-      "packedAt": "2026-11-06T08:33:15.781Z"
+      "sha256": "9687df364b39825a140169139489489e18e214f3501d3ecdedff362921b9c148",
+      "packedAt": "2026-11-26T10:17:50.088Z"
     },
-    "k-202602137002127": {
-      "id": "k-202602137002127",
-      "bytes": 567024,
-      "tris": 19896,
+    "k-202506102633690": {
+      "id": "k-202506102633690",
+      "bytes": 158292,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        640,
+        800,
+        1910
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9408,
+        0.9379,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.lassele.com/data/item/1739166950/LH523G_64yA7KeA1_64yA7KeA1.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "11a2ec4c92ede2a50c1b65f6ad2e4f4e80073c81a18f4e4f06e47a2761990697",
+      "packedAt": "2026-11-26T10:17:50.494Z"
+    },
+    "k-202506112657041": {
+      "id": "k-202506112657041",
+      "bytes": 251144,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        640,
+        850,
+        1910
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9161,
+        0.914,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.lassele.com/data/item/1742796268/LP525R2G_64yA7KeA102.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "5d389437f84c20b1886d871847fd9cdd067f9ad08574e1d85d62b059aeb0bc52",
+      "packedAt": "2026-11-26T10:17:50.914Z"
+    },
+    "k-202509094504657": {
+      "id": "k-202509094504657",
+      "bytes": 60260,
+      "tris": 3296,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        475,
+        487,
+        1170
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.999,
+        0.999,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.lge.co.kr/kr/images/refrigerators/md10318831/gallery/large-m02.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "07c3f1e97ef66784ef23b49f1abc0d37265345cb8153d525207539a8090af121",
+      "packedAt": "2026-11-26T10:17:54.115Z"
+    },
+    "k-202509094505167": {
+      "id": "k-202509094505167",
+      "bytes": 42676,
+      "tris": 2376,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        555,
+        585,
+        1400
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9991,
+        0.9991,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.lge.co.kr/kr/images/refrigerators/md08920429/gallery/large-m02.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "d9a27277d0f8e0f389ae352f0e4348c575d29cca3daa62236b59bf07c663e016",
+      "packedAt": "2026-11-26T10:17:54.442Z"
+    },
+    "k-202602137002127": {
+      "id": "k-202602137002127",
+      "bytes": 256520,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -619,8 +794,8 @@
       ],
       "rawFit": [
         1,
-        0.5693,
-        0.7367
+        0.8215,
+        0.7886
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -631,24 +806,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/13/202602137002127_1770966879456.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "a10ed1222d09e54a4190b859234a49a7a9eac852fc69191f502e62332aeab4a6",
-      "packedAt": "2026-11-06T08:33:16.674Z"
+      "sha256": "91efe9488d4d54dfce8249eca0c554b54d6c307b06d07b4829159faabd8a2a61",
+      "packedAt": "2026-11-27T02:28:19.830Z"
     },
     "k-202606158754353": {
       "id": "k-202606158754353",
-      "bytes": 278592,
-      "tris": 19732,
+      "bytes": 159584,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -663,8 +838,8 @@
         1
       ],
       "rawFit": [
-        0.7666,
-        0.7385,
+        0.9379,
+        0.9379,
         1
       ],
       "extensions": [
@@ -676,24 +851,294 @@
         "kind": "generated",
         "url": "https://ssung.kr/portfolio-category/pro01/",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "4b2cef7b0a676fcb7eb80f664727ae66d8761c803b0ef13dc19cf09c16edf954",
-      "packedAt": "2026-11-06T08:33:17.417Z"
+      "sha256": "0d1d60e43b4e32a9493cead494a015b6ff43aeb51c213a4b058ce875f316faff",
+      "packedAt": "2026-11-27T02:28:20.235Z"
     },
-    "k-22796924": {
-      "id": "k-22796924",
-      "bytes": 351268,
-      "tris": 19684,
+    "k-20943266": {
+      "id": "k-20943266",
+      "bytes": 213384,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1200,
+        750,
+        800
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9791,
+        0.9791,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.hkk.co.kr/web/product/big/202403/70f0b7de88fc972117cef7b24179c959.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "8aec6c99b24d9a0f304fa3ff04874baa727ada328427426768a280c6560d9596",
+      "packedAt": "2026-11-26T10:18:00.583Z"
+    },
+    "k-21067750": {
+      "id": "k-21067750",
+      "bytes": 78376,
+      "tris": 4836,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        700,
+        630,
+        1280
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9474,
+        0.9474,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.hkk.co.kr/web/product/big/202101/de2a8f4a51f3ac6d2e91bbf7ba0f33f9.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "d67e4ec4bf4ee9e07993d4970c0baa401b1149a9be3d3fb96fa43bde6e808146",
+      "packedAt": "2026-11-26T10:18:02.111Z"
+    },
+    "k-21677034": {
+      "id": "k-21677034",
+      "bytes": 186032,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        900,
+        600,
+        1800
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9853,
+        0.9788,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.hkk.co.kr/web/product/big/202108/98aeb7670a9be8db033383f979852df6.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "470094e7a267042b395df8e6378f2054cc8e720e0be735ff119bc1ad32307171",
+      "packedAt": "2026-11-26T10:17:55.229Z"
+    },
+    "k-21959478": {
+      "id": "k-21959478",
+      "bytes": 117564,
+      "tris": 7216,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        450,
+        600,
+        1800
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9897,
+        0.9788,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.hkk.co.kr/web/product/big/202109/6ccacf079ba5d230dac553170334d25f.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "9a1d4b602bf35e281232191d7e1cf1f16067ba6319e1f8c20a67e7ad6e10a070",
+      "packedAt": "2026-11-26T10:17:56.027Z"
+    },
+    "k-22645461": {
+      "id": "k-22645461",
+      "bytes": 60016,
+      "tris": 2580,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        480,
+        180,
+        220
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://praimkitchen.co.kr/wp-content/uploads/kboard_thumbnails/3/202209/63310044ed74d6839704.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "2305be1134c90d43ec0b539fcc43e39bde8e9e0e23dee3d0865b8813adb8407f",
+      "packedAt": "2026-11-26T10:57:21.469Z"
+    },
+    "k-22795829": {
+      "id": "k-22795829",
+      "bytes": 166204,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        800,
+        600,
+        1900
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9992,
+        0.9942,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://sun-kyung.co.kr/data/editor/2107/739163a27cb5b07d5eba128b5c18e673_1626591229_1434.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "06c934c0e3a23469ba3f16da86db423734d2bc3945cae9858ca6bd5d83bb7c2c",
+      "packedAt": "2026-11-26T10:17:51.305Z"
+    },
+    "k-22796924": {
+      "id": "k-22796924",
+      "bytes": 109984,
+      "tris": 5708,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -708,8 +1153,8 @@
         1
       ],
       "rawFit": [
-        0.3238,
-        0.3207,
+        0.9996,
+        0.9939,
         1
       ],
       "extensions": [
@@ -721,24 +1166,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/11/202602116956927_1770785248500.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "006616bc526702f503a3c82723169935eb91056b9ff16c1aa361dfba033065f6",
-      "packedAt": "2026-11-06T08:33:18.188Z"
+      "sha256": "dc9d4ab4746f88aa22cde7d74ac63e29ce0bee7c8725daabfbf3df750f2e8e38",
+      "packedAt": "2026-11-27T02:28:20.607Z"
     },
     "k-22796938": {
       "id": "k-22796938",
-      "bytes": 422432,
-      "tris": 19755,
+      "bytes": 109524,
+      "tris": 5708,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -753,8 +1198,8 @@
         1
       ],
       "rawFit": [
-        0.3413,
-        0.3104,
+        0.9996,
+        0.9939,
         1
       ],
       "extensions": [
@@ -766,24 +1211,69 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/02/11/202602116957867_1770787468020.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "a0ec891b8dfba44ac3c9561c03487315ff1c53df4eacf0fd6c82818440f07ed5",
-      "packedAt": "2026-11-06T08:33:18.981Z"
+      "sha256": "e28cae9ee281eeb0383c032523a8a5b4ce044352d1af8f6082039e98ea874ca9",
+      "packedAt": "2026-11-27T02:28:21.031Z"
     },
-    "k-23237948": {
-      "id": "k-23237948",
-      "bytes": 279984,
-      "tris": 19684,
+    "k-22898813": {
+      "id": "k-22898813",
+      "bytes": 186312,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        630,
+        630,
+        730
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9979,
+        1,
+        0.9989
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.hskc.co.kr/기타제품/view/3813570",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "a983d83b4eb20803a6e3605acefa6a37221ad9d7488f4919bb450ea16a64db75",
+      "packedAt": "2026-11-26T10:18:04.946Z"
+    },
+    "k-23237948": {
+      "id": "k-23237948",
+      "bytes": 255572,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -798,8 +1288,8 @@
         1
       ],
       "rawFit": [
-        0.7594,
-        0.7854,
+        0.9414,
+        0.9414,
         1
       ],
       "extensions": [
@@ -811,24 +1301,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/09/22/202609229500411_1790056927847.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(사진 짧은 변 900 px 이상 — 업스케일 안 함)"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "b5e5341d363ae661abc8019d29e096e6dc8415c768c0fadb29fa3dad56c04695",
-      "packedAt": "2026-11-09T01:48:53.175Z"
+      "sha256": "1b1c8e40e16a73f57a6aea1861f22f60a15b5a3b2506e1a46de7e931602934e0",
+      "packedAt": "2026-11-27T02:28:21.506Z"
     },
     "k-23498622": {
       "id": "k-23498622",
-      "bytes": 474964,
-      "tris": 19911,
+      "bytes": 161748,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -843,8 +1333,8 @@
         1
       ],
       "rawFit": [
-        0.6333,
-        0.5696,
+        0.9957,
+        0.9957,
         1
       ],
       "extensions": [
@@ -856,24 +1346,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/05/202608059182332_1785908748818.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "76a660751052d6429458039078bebe01247322e697840a2e16e2c413a31c4d6e",
-      "packedAt": "2026-11-06T08:33:20.553Z"
+      "sha256": "af8bb4d070e838f31edd52c66a0f01b26d14f973e046fd7ba98a798f569d8e2a",
+      "packedAt": "2026-11-27T02:28:21.918Z"
     },
     "k-23688167": {
       "id": "k-23688167",
-      "bytes": 346392,
-      "tris": 6000,
+      "bytes": 39744,
+      "tris": 1920,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -888,8 +1378,8 @@
         1
       ],
       "rawFit": [
-        0.4578,
-        0.6751,
+        1,
+        1,
         1
       ],
       "extensions": [
@@ -899,26 +1389,116 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/06/02/202606028610413_1780387399175.jpg",
+        "url": "https://shopping-phinf.pstatic.net/main_6112111/61121119506.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "21ff96306d0d35b237bb730ea75f33a3b42fdf2959f3aa8a457db0edadbf5d19",
-      "packedAt": "2026-11-09T00:20:21.906Z"
+      "sha256": "6242bb01b6d62a64fe177b1d8f4530f51c3e00096dac0e8f06f98f1346dcf17e",
+      "packedAt": "2026-11-26T10:17:51.694Z"
     },
-    "k-23907340": {
-      "id": "k-23907340",
-      "bytes": 366060,
-      "tris": 19854,
+    "k-23688170": {
+      "id": "k-23688170",
+      "bytes": 36456,
+      "tris": 1920,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1490,
+        222,
+        215
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://shopping-phinf.pstatic.net/main_6112111/61121119506.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "0e295e2e7f5feaabdd8a7bbf04353d2355db4b864466cdaa29e2f628bdff75f1",
+      "packedAt": "2026-11-26T10:18:01.349Z"
+    },
+    "k-23855700": {
+      "id": "k-23855700",
+      "bytes": 218176,
+      "tris": 7999,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1800,
+        550,
+        1450
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9989,
+        0.9989,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://sun-kyung.co.kr/data/editor/2109/eaf20318580b4b0e19109a1045507d92_1630561011_1537.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "204798f020ef9c9fabf42b0db41da8583c55de4bf0e7279dd9c63188d3d69424",
+      "packedAt": "2026-11-26T10:18:00.995Z"
+    },
+    "k-23907340": {
+      "id": "k-23907340",
+      "bytes": 264688,
+      "tris": 19854,
+      "textures": [
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        },
+        {
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         }
       ],
@@ -948,27 +1528,22 @@
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "ffcafc134a40d3f0b90fd79a26552a572585f395a353a8facb6c03735bf12ae3",
-      "packedAt": "2026-11-06T08:33:22.117Z"
+      "sha256": "6c7eb8fca0044c39d45a2f9e1088e22c7ba09072bf953b5a5d124c5d54ba9569",
+      "packedAt": "2026-11-26T10:19:23.304Z"
     },
     "k-23907341": {
       "id": "k-23907341",
-      "bytes": 636612,
-      "tris": 19256,
+      "bytes": 199228,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
-          "format": "image/webp"
-        },
-        {
-          "w": 1024,
-          "h": 1024,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -984,8 +1559,8 @@
       ],
       "rawFit": [
         1,
-        0.7992,
-        0.8224
+        1,
+        1
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -996,24 +1571,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/20/202608209273322_1787210564264.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI TRELLIS.2 생성(S2B 23907341 사진)"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "f2061484b9ea0f1148a88253449d3d31c0951c3b495731f26d7bda263090f9f1",
-      "packedAt": "2026-11-06T08:33:23.030Z"
+      "sha256": "f555c8d50a71ce9b4d3c0b68af9dcf5649d85185dde90f8ddeb4b3f3df5686f6",
+      "packedAt": "2026-11-27T02:28:22.326Z"
     },
     "k-23907349": {
       "id": "k-23907349",
-      "bytes": 409772,
-      "tris": 19852,
+      "bytes": 234556,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1028,8 +1603,8 @@
         1
       ],
       "rawFit": [
-        0.9849,
-        0.995,
+        1,
+        1,
         1
       ],
       "extensions": [
@@ -1041,24 +1616,69 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/20/202608209273529_1787211828361.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "326a0a0359a8032ee67f08339541522b4525e27e3589ad140f951a2805ba37ff",
-      "packedAt": "2026-11-06T08:33:23.829Z"
+      "sha256": "b597590a352bc582eacb199327d3e97634a6a2dae6c8796a0a5fc66a32c23522",
+      "packedAt": "2026-11-27T02:28:22.752Z"
     },
-    "k-24290770": {
-      "id": "k-24290770",
-      "bytes": 714964,
-      "tris": 19884,
+    "k-23908003": {
+      "id": "k-23908003",
+      "bytes": 316204,
+      "tris": 19844,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        470,
+        470,
+        960
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.8877,
+        0.704,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://img.g2b.go.kr:7073/Resource/CataAttach/XezCatalog/XZMOK/item_image/2020%2F05%2F18%2F1135fe39-7d5e-4d01-a14b-c4be87af6ad9.jpg",
+        "license": "자체 생성물",
+        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+      },
+      "sha256": "a2403c94b4534d9b72ae0c2fe60dac068d98865c8e2de4148794c277975797be",
+      "packedAt": "2026-11-26T10:18:04.014Z"
+    },
+    "k-24290770": {
+      "id": "k-24290770",
+      "bytes": 146316,
+      "tris": 6520,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1073,8 +1693,8 @@
         1
       ],
       "rawFit": [
-        0.7559,
-        0.8252,
+        0.9831,
+        0.9831,
         1
       ],
       "extensions": [
@@ -1086,24 +1706,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/02/24/202302245877850_1677223878496.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "ba965efdf94e30c14b0b4bac5d393a8fdf894e2cdb92ed8c79f36b971f42996b",
-      "packedAt": "2026-11-06T08:33:24.666Z"
+      "sha256": "b411cc7bca64b7b62d6171eea2477066b2a69daf0d2129bc9c001aa2aef3736d",
+      "packedAt": "2026-11-27T02:28:23.140Z"
     },
     "k-24397271": {
       "id": "k-24397271",
-      "bytes": 295536,
-      "tris": 19867,
+      "bytes": 156684,
+      "tris": 7880,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1118,8 +1738,8 @@
         1
       ],
       "rawFit": [
-        0.9722,
-        0.9957,
+        0.9158,
+        0.9158,
         1
       ],
       "extensions": [
@@ -1131,24 +1751,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/10/14/202610149620953_1791963681062.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성(사진 짧은 변 900 px 이상 — 업스케일 안 함)"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "445eaf888f5fe63dd494d7f8435c7f9759d04037793050d11549af6aa200076d",
-      "packedAt": "2026-11-09T01:48:53.877Z"
+      "sha256": "99dba0b4925ba9b2288579feb6f02ee8438da2bb2a1238a82b02b22c4d3a5f20",
+      "packedAt": "2026-11-27T02:28:23.543Z"
     },
     "k-24430449": {
       "id": "k-24430449",
-      "bytes": 329980,
-      "tris": 19588,
+      "bytes": 221424,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1163,9 +1783,9 @@
         1
       ],
       "rawFit": [
-        1,
-        0.8915,
-        0.9204
+        0.9446,
+        0.9435,
+        1
       ],
       "extensions": [
         "EXT_meshopt_compression",
@@ -1176,24 +1796,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/08/13/202608139235143_1786610324865.JPG",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "0fe6cca20f381ec029ced66d96d069fcebab77ef60e2e38a8792ab5e12265281",
-      "packedAt": "2026-11-06T08:33:26.250Z"
+      "sha256": "ae7d6d7b8cea25599c21147325199ffdc4965c0dd96f30f5ae74f49901c0f1d9",
+      "packedAt": "2026-11-27T02:28:23.984Z"
     },
     "k-24742924": {
       "id": "k-24742924",
-      "bytes": 271772,
-      "tris": 19654,
+      "bytes": 121608,
+      "tris": 6164,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1208,8 +1828,8 @@
         1
       ],
       "rawFit": [
-        0.6195,
-        0.8029,
+        1,
+        0.995,
         1
       ],
       "extensions": [
@@ -1221,24 +1841,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/03/05/202603057201869_1772709728706.JPG",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "1cb5c35e8fe17a08b411c14a80f19277ad2be5673f180c94d514df262c1ca493",
-      "packedAt": "2026-11-06T08:33:27.021Z"
+      "sha256": "00c719400a8b1ceca2f7be88b73eb00b4df4cb3ed96a79ee939e50b4dacaa819",
+      "packedAt": "2026-11-27T02:28:24.347Z"
     },
     "k-24756275": {
       "id": "k-24756275",
-      "bytes": 392272,
-      "tris": 19828,
+      "bytes": 170788,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1253,8 +1873,8 @@
         1
       ],
       "rawFit": [
-        0.6282,
-        0.6038,
+        0.9955,
+        0.993,
         1
       ],
       "extensions": [
@@ -1264,26 +1884,206 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/07/21/202607219076949_1784617384130.jpg",
+        "url": "https://www.dy-plus.co.kr/images3/product/aws/aplus_cs06_detail.png",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "9f3e165052504447b45a9eee86fc0a555f3f81d69e7037d9954e77892914924e",
-      "packedAt": "2026-11-06T08:33:27.805Z"
+      "sha256": "799c73c2ec0e164b6ed10c0e3521ff7eed5c78825991e230f616b98b54643425",
+      "packedAt": "2026-11-26T10:17:52.124Z"
     },
-    "k-25110875": {
-      "id": "k-25110875",
-      "bytes": 667380,
-      "tris": 19906,
+    "k-24800721": {
+      "id": "k-24800721",
+      "bytes": 225056,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        2580,
+        780,
+        820
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        0.841
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://skik.co.kr/data/editor/2510/b1e9a26f58112a450921d019cd195a11_1760354765_1284.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "83f31bcdcaae9d5d20d8eadfe9b519efbb8d5c4d20dd41e1e94ca9b6a8f3cf82",
+      "packedAt": "2026-11-26T10:18:01.758Z"
+    },
+    "k-24819816": {
+      "id": "k-24819816",
+      "bytes": 241512,
+      "tris": 7997,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1200,
+        750,
+        970
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.996,
+        0.996,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://skik.co.kr/data/editor/2506/45666847349e6967d6c24c245ee07fbc_1748825666_8156.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "f51cf473c9703dcdb26d8c2b3fdd8909514687c43ce2d97c4c9f576ec26ef8c4",
+      "packedAt": "2026-11-26T10:57:20.726Z"
+    },
+    "k-25067245": {
+      "id": "k-25067245",
+      "bytes": 244848,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1120,
+        930,
+        1382
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9499,
+        0.9499,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://yujinace.com/wp-content/uploads/2023/08/03.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "0be73120b111b2bc2b2c2d215a686d433de68182248624e18f4482c856fe0556",
+      "packedAt": "2026-11-26T10:17:57.262Z"
+    },
+    "k-25100596": {
+      "id": "k-25100596",
+      "bytes": 154136,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        550,
+        600,
+        1900
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9996,
+        0.9942,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2025/09/18/202509184668012_1758189906422.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "5193dfa8427b0ac34639d2dd6e3657a76408d0afd28729ee90dccfd0e76d6cab",
+      "packedAt": "2026-11-26T10:17:52.541Z"
+    },
+    "k-25110875": {
+      "id": "k-25110875",
+      "bytes": 164828,
+      "tris": 6128,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1298,8 +2098,8 @@
         1
       ],
       "rawFit": [
-        0.5811,
-        0.8022,
+        0.9959,
+        0.9959,
         1
       ],
       "extensions": [
@@ -1311,24 +2111,24 @@
         "kind": "generated",
         "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2024/03/22/202403228371770_1711097095739.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "6b8d56a3c59d003bef9bbcb935d68defe42fd980350127b7e9bfa1d95cddb021",
-      "packedAt": "2026-11-06T08:33:28.698Z"
+      "sha256": "1bd232dea89b9bfde4b9be64bc9521da8bdfebdf09ece8b2ad74c08feaf2ce59",
+      "packedAt": "2026-11-27T02:28:24.729Z"
     },
     "k-25125194": {
       "id": "k-25125194",
-      "bytes": 387708,
+      "bytes": 282240,
       "tris": 19756,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         }
       ],
@@ -1358,22 +2158,22 @@
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "8395dce84227e2b8875637755a3c040c24397f759308a825cd7f26247e103851",
-      "packedAt": "2026-11-06T08:33:29.464Z"
+      "sha256": "fa5883ec31a7d435255bc58ba108378ae84b3d54d9e62314073cbc960ac34de4",
+      "packedAt": "2026-11-26T10:19:27.434Z"
     },
     "k-25157834": {
       "id": "k-25157834",
-      "bytes": 353888,
-      "tris": 19696,
+      "bytes": 205980,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         }
       ],
@@ -1388,8 +2188,8 @@
         1
       ],
       "rawFit": [
-        0.2462,
-        0.2897,
+        0.9618,
+        0.9618,
         1
       ],
       "extensions": [
@@ -1399,26 +2199,116 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2024/03/12/202403128292876_1710231747769.jpg",
+        "url": "https://etimerental.kr/web/upload/NNEditor/20240530/88549868311839f9b4df9c807688df26.jpg",
         "license": "자체 생성물",
-        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
       },
-      "sha256": "4d1821829a44845c64e207faf6b2dfd9d2c1076e40d324e4424072254b567422",
-      "packedAt": "2026-11-06T08:33:30.233Z"
+      "sha256": "c48825f2361848f56a353678b710020a67af713d9eddc411442ec59f17cb88a7",
+      "packedAt": "2026-11-26T10:17:52.955Z"
     },
-    "k-25255110": {
-      "id": "k-25255110",
-      "bytes": 352660,
-      "tris": 19854,
+    "k-25188829": {
+      "id": "k-25188829",
+      "bytes": 207728,
+      "tris": 8000,
       "textures": [
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
           "format": "image/webp"
         },
         {
-          "w": 2048,
-          "h": 2048,
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1500,
+        800,
+        1900
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9193,
+        0.9132,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://img.g2b.go.kr:7073/Resource/CataAttach/XezCatalog/XZMOK/item_image/2023%2F10%2F31%2Fac9dd79e-ea00-4e39-bd53-6c618c01d953.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "4aaf8d1c4e881a14499968b688afd41d03be850063d446d9fe399687f1e9506a",
+      "packedAt": "2026-11-26T10:17:55.656Z"
+    },
+    "k-25195069": {
+      "id": "k-25195069",
+      "bytes": 269712,
+      "tris": 8354,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        4450,
+        1120,
+        1450
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://praimkitchen.co.kr/wp-content/uploads/kboard_thumbnails/3/202303/6411578f15da89545624.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "8971da3b19f4b5ba6958759378def311defc4f0a549a6b7dee2de21f1f41e5b3",
+      "packedAt": "2026-11-26T10:17:58.168Z"
+    },
+    "k-25255110": {
+      "id": "k-25255110",
+      "bytes": 254400,
+      "tris": 19854,
+      "textures": [
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        },
+        {
+          "w": 1024,
+          "h": 1024,
           "format": "image/webp"
         }
       ],
@@ -1448,8 +2338,278 @@
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "2387318968a3be5b308c79ce5773bc840e17658eef222c1f1f85faafdd4890ca",
-      "packedAt": "2026-11-06T08:33:30.975Z"
+      "sha256": "331216fecd9e09cf6e6382e02958ea66f91116da93f4af3d512b47fc0fa12529",
+      "packedAt": "2026-11-26T10:19:27.947Z"
+    },
+    "k-25258484": {
+      "id": "k-25258484",
+      "bytes": 229344,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        800,
+        600,
+        1000
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9916,
+        0.9921,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2026/04/10/202604107795722_1775785695505.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "987b813232a0c71d2260bb03a6b136a6095c0e6fa18f5e69c99c2b403e94d32b",
+      "packedAt": "2026-11-26T10:17:53.376Z"
+    },
+    "k-25556917": {
+      "id": "k-25556917",
+      "bytes": 190812,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1440,
+        1100,
+        850
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9341,
+        1,
+        0.9443
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://hbk.kr/wp-content/uploads/2026/08/HKISK-200-500UFA.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "f333e19e1f1dfb3c7c9a701721368340e753536a4fefacbf98b36172ef6fc10d",
+      "packedAt": "2026-11-26T10:17:56.844Z"
+    },
+    "k-25784932": {
+      "id": "k-25784932",
+      "bytes": 197340,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1500,
+        1280,
+        900
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9544,
+        1,
+        0.9894
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://skik.co.kr/data/editor/2510/2c995e023034f67d211a34b985abad78_1760349629_7148.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "234742b6922d1e0fd7ff3c0083d48e50492821ba9c08a0288d1eca64d7188162",
+      "packedAt": "2026-11-26T10:18:02.512Z"
+    },
+    "k-25979532": {
+      "id": "k-25979532",
+      "bytes": 128828,
+      "tris": 6660,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1500,
+        870,
+        850
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9688,
+        0.9688,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://cdn.imweb.me/upload/S201912198f45b75d0cda6/1101a7408b1b8.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "31408ad119c998b8856a5df8d98acefba4698f40db6a16bfd98b9d8632f73605",
+      "packedAt": "2026-11-26T10:17:58.544Z"
+    },
+    "k-26105991": {
+      "id": "k-26105991",
+      "bytes": 227256,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1500,
+        780,
+        1310
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        0.9677,
+        0.9739
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://pimg2.daara.co.kr/mc2/mem_img/149/149231/20260710/1783669396_45.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "81b66549d0cb218dffeff964298efdb6da55fd77331b72a11efe77bff994a4c2",
+      "packedAt": "2026-11-26T10:17:59.360Z"
+    },
+    "k-26298436": {
+      "id": "k-26298436",
+      "bytes": 307612,
+      "tris": 19662,
+      "textures": [
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        },
+        {
+          "w": 1024,
+          "h": 1024,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1500,
+        1120,
+        1360
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.8166,
+        0.7981,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://blogfiles.pstatic.net/MjAyNjA3MDdfMjMg/MDAxNzgzNDAyNDM1ODQz.zXK_PqSGdRkSegjHLVOh-x4xmTtCY45aoefpJv4D4h8g.igxYLRiwXXUhOf__XIooMoMy2tILS3m25Pu2-D_fmYcg.PNG/%EC%99%B8%EC%9E%A5%EC%8B%9D_AI_MIXI_v2.png",
+        "license": "자체 생성물",
+        "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
+      },
+      "sha256": "c9f361505ccf2fb34965afaf9ea6cdd536dde2b15f6d89fc270d850d449473b7",
+      "packedAt": "2026-11-26T10:18:03.501Z"
     },
     "light-pendant": {
       "id": "light-pendant",
@@ -1675,6 +2835,636 @@
       },
       "sha256": "f7b27cba9a7fe556b70d76cc9be00fccbfca3a39716b3f929797a545bcc39eb0",
       "packedAt": "2026-10-13T09:22:39.744Z"
+    },
+    "ss-103": {
+      "id": "ss-103",
+      "bytes": 177376,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        530,
+        190,
+        320
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.8882,
+        0.8882,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://hains.kr/data/editor/2507/d69fa6199e4445accac38a8537c32c5a_1752566682_1674.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "cb97b771f9e109462546f1a8be384f9cea5515c99c9744e1b2525548e5e53443",
+      "packedAt": "2026-11-26T10:17:56.431Z"
+    },
+    "ss-12": {
+      "id": "ss-12",
+      "bytes": 213240,
+      "tris": 7998,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        600,
+        600,
+        800
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.908,
+        0.9069,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "3a36d9ebfb2505dd14261f43298b64dfba24eefb3123f0825efa12069e6d5262",
+      "packedAt": "2026-11-26T10:17:59.768Z"
+    },
+    "ss-16": {
+      "id": "ss-16",
+      "bytes": 175912,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1250,
+        870,
+        800
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.8,
+        1,
+        0.8
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "094c5cd82c9fdaad881e52ae78a0aabaf8d86b7d593a5224891675223afe6203",
+      "packedAt": "2026-11-26T10:57:21.120Z"
+    },
+    "ss-22": {
+      "id": "ss-22",
+      "bytes": 133004,
+      "tris": 6728,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        756,
+        756,
+        960
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9756,
+        1,
+        0.9756
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "ea46047d91cdedddc36688ed5016cb2449b63a48e92c7f948d20ab20312d7c26",
+      "packedAt": "2026-11-26T10:17:58.939Z"
+    },
+    "ss-24": {
+      "id": "ss-24",
+      "bytes": 258420,
+      "tris": 9889,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        470,
+        470,
+        700
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        0.876,
+        0.9357
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://www.mrfs.co.kr/products/images/img12.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "cb2b3b5ce90a7914e0732a4b355733cfe2bed13cd17cd4613e83ffb59a7f198c",
+      "packedAt": "2026-11-26T10:18:02.965Z"
+    },
+    "ss-27": {
+      "id": "ss-27",
+      "bytes": 181400,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        795,
+        794,
+        1853
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9962,
+        0.9925,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "사용자 제공 사진(제조사 그림 캡처) — 신상중/직접 구한 사진",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "653d665414314b52c84a5f6e5166411fcb171d9960bc5cd40bcd4ba9b2a3369b",
+      "packedAt": "2026-11-26T10:17:53.764Z"
+    },
+    "ss-36": {
+      "id": "ss-36",
+      "bytes": 163324,
+      "tris": 8000,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        400,
+        360,
+        660
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9972,
+        0.9972,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.s2b.kr/S2BNfiledata/remu/2020042071580/rema/S2B_AA_2020042071580_1645165811455.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "1c30b6d8221de907063909f424acf1536a0f763ec2ac4336fb214a921217523d",
+      "packedAt": "2026-11-27T00:37:00.895Z"
+    },
+    "ss-37": {
+      "id": "ss-37",
+      "bytes": 172560,
+      "tris": 6540,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        450,
+        600,
+        680
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9996,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://kitchenpro.co.kr/web/product/big/201809/15b46ef84cf5814167ed938c541b971c.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "c962b247c597f1ff0dc448cbea16aed6d0c8eae1c8e2dbd70206c9ec2cb35cb3",
+      "packedAt": "2026-11-27T00:37:01.286Z"
+    },
+    "ss-41": {
+      "id": "ss-41",
+      "bytes": 103660,
+      "tris": 5208,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        450,
+        255,
+        600
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "http://www.naoclean.com/user/attachment/202408/1723712604533338.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "3829f60c57c19c204ce70012a1e166d97afa97734ff31980a12668ecb0f27a13",
+      "packedAt": "2026-11-27T00:37:01.671Z"
+    },
+    "ss-42": {
+      "id": "ss-42",
+      "bytes": 89760,
+      "tris": 4600,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1200,
+        750,
+        2000
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://ckjb.co.kr/data/item/1560939873/7IOB67aA7ISg67CY.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "273d16b7ee1a2eb1a24f32607e31770c9b8b2959881891390928c0926d8d7738",
+      "packedAt": "2026-11-27T00:37:02.028Z"
+    },
+    "ss-60": {
+      "id": "ss-60",
+      "bytes": 118392,
+      "tris": 4100,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        165,
+        220,
+        400
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://bnfkorea.net/web/product/big/202611/1af3814f8530ae118127b2b04201dd7c.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "114f87bfb2de9d3996598f6f1a956193f30456e01a7235a294f0359c6be6061a",
+      "packedAt": "2026-11-27T00:37:02.384Z"
+    },
+    "ss-83": {
+      "id": "ss-83",
+      "bytes": 93068,
+      "tris": 5280,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        686,
+        875,
+        1110
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://images.samsung.com/kdp/goods/2026/02/20/2853e306-8e70-4840-8675-934e0785c2c9.png",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "23fd6968ebfe27f5c7fcbb0a968df1285ffd4209c7177eccd431bd4fe8fe32c1",
+      "packedAt": "2026-11-26T10:17:54.812Z"
+    },
+    "ss-84": {
+      "id": "ss-84",
+      "bytes": 89952,
+      "tris": 5496,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        415,
+        445,
+        710
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        0.9988,
+        0.9952,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://www.winia.com/common/file/imageView?IMG_PATH=/upload/basic_gallery/EWF03WGS(A)_1-0_20221122120805.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "a3d5918e2577d56ce994d382d693f84427842b7bb1f75652e4c6a7dce801fd50",
+      "packedAt": "2026-11-27T00:37:02.749Z"
+    },
+    "ss-87": {
+      "id": "ss-87",
+      "bytes": 119032,
+      "tris": 6188,
+      "textures": [
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        },
+        {
+          "w": 512,
+          "h": 512,
+          "format": "image/webp"
+        }
+      ],
+      "size": [
+        1200,
+        600,
+        850
+      ],
+      "fit": [
+        1,
+        1,
+        1
+      ],
+      "rawFit": [
+        1,
+        1,
+        1
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "source": {
+        "kind": "generated",
+        "url": "https://ai.esmplus.com/zenissleep/sink3/all/gallery.jpg",
+        "license": "자체 생성물",
+        "author": "② 부품 조립(같은 종류 제품 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작"
+      },
+      "sha256": "8bc71e19261f67fef793ec73b0b8f9ba6eb8a6c1f60bec9a93deb0704a61b431",
+      "packedAt": "2026-11-27T00:37:03.139Z"
     }
   }
 }
