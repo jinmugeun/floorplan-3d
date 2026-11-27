@@ -2,8 +2,10 @@
 // "크기·이름이 비슷한 엑셀 제품"이다 — 실제 구입 제품(구입목록 · purchaseData.js)으로 바꾼다. 도면의 구입 번호 글자(레이어 급식-기구구입 · 급식-재사용)가
 // 구입목록 '도면번호'와 같다: 번호 글자 → 가까운 기구(거리 + 크기 차 + 형상 − 이름 낱말 × 맞음 정도)로 짝을 짓는다(명세 D9 ①·② — ②의 실 이름(구입목록 위치
 // row.loc)은 쓰지 않는다: 템플릿 아이템에 방 정보가 없다). 자리·이름·dxfBlock은 그대로, 제품을 바꾸고
-// dxfProduct를 뗀다(사람이 고른 제품 → 견적 대상 — itemOps.replaceProduct와 같은 규칙). 크기·회전은 fitItem이 제품에 맞춘다(2026-11-09 사용자 결정 —
-// 평면 발자국은 그대로 · 너비·깊이를 ±90° 회전으로 되돌리고 높이는 제품 값 · 정면은 가까운 벽을 등진다).
+// dxfProduct를 뗀다(사람이 고른 제품 → 견적 대상 — itemOps.replaceProduct와 같은 규칙). 크기·회전은 fitItem이 맞춘다 — 2026-11-27 사용자 결정
+// "엑셀에 적혀있는 규격으로 제품사이즈를 만들어야 한다": 너비·깊이·높이 = 그 짝의 구입목록 행 엑셀 규격(11-09의 "평면 발자국 그대로"를 바꿨다 ·
+// 너비·깊이를 ±90° 회전으로 되돌리고 정면은 가까운 벽을 등지는 것은 그대로). 자리는 도면 몸체(짝의 drawn — 급배수·전기 기호를 뺀 것) 기준으로
+// 뒷면이 벽에 붙었으면 뒷면, 아니면 가운데 · 커져서 새로 겹치면 조금 민다(nudgeGrown).
 //   node tools/products/sinsang-remap.mjs --map    → DXF(../dxf · corpus sinsang-A)에서 짝을 지어 tools/products/sinsang-map.json + 확인 그림 둘
 //                                                    ../신상중/비교그림/계획20-템플릿-짝.png(초록 = 짝 · 주황 = 약한 짝 · 회색 = 그대로 · 빨강 원 = 기구를 못 찾은 번호)
 //                                                    ../신상중/비교그림/계획20-템플릿-짝-표.png(구입목록 행마다 수량 · 짝 수 · 약한 짝)
@@ -11,6 +13,9 @@
 //   node tools/products/sinsang-remap.mjs --apply  → 짝 표를 src/samples/sinsang.json에 적용(멱등 — 이미 그 제품이고 도면 기구가 아니면 건너뛴다)
 //   node tools/products/sinsang-remap.mjs --check  → 적용할 것이 남았으면 종료 1
 // 짝 표는 사람이 확인한다(약한 짝 · 빨강 번호 · 수량 차) — 고칠 것은 sinsang-map.json의 pairs를 손으로 고치고 --figures로 다시 본 뒤 --apply.
+// pairs[].drawn { pos, size }(손 자료 · 2026-11-27): 도면 그림 바깥 크기에 급배수·전기 기호(레이어 전기 · 급식-전기1 · 급식-급배수2)가 들어간 기구의
+// 몸체 사각형(앱 mm · 그 기구 회전 그대로). DXF 블록을 전개해 기호 레이어를 뺀 범위로 쟀다(10 배식대 2655 → 2580 · 13 식기세척기 1417 → 1120 ·
+// 70 물끓이기 728 → 630 — 셋 다 엑셀 규격과 같다 · 68 · 86은 문 선이 남아 746 · 772). --map은 이 손 자료를 덮으니 다시 넣어야 한다.
 // 템플릿을 다시 뽑으면(scratch/sinsang-sample.mjs → remap-samples.mjs) 이어서 --apply를 돌린다(아이템 id가 같지 않으면 자리·이름으로 찾는다).
 // 적용된 기구는 dxfProduct가 없어(이미 그 제품이던 도면 기구도 뗀다) 견적의 '도면 기구'(0원 — estimate.isDrawnItem)가 아니다: 구입목록이 고른 제품이다.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +23,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import purchase from '../../src/products/purchaseData.js';
 import { productById } from '../../src/products/catalog.js';
-import { placeOnWall, isEmbed, normDeg, RAD } from '../../src/geom/items.js';
+import { placeOnWall, isEmbed, normDeg, RAD, itemCorners } from '../../src/geom/items.js';
 import { reseed } from './remap-samples.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -95,7 +100,9 @@ export function matchLabels(labels, items, rows, shapeOf) {
 // 바뀐 크기로 넣었다('세정대 2조 1500-750' → [750, 1500] rot 0) ② 높이는 DXF에 없어 remap-samples가 고른 엑셀 제품 높이가 남았다.
 // 앱 정면 규약: 제품 정면 = 아이템 로컬 +y(3D +Z — itemAssets.js 규약 · items3d rotation.y = −rot · 2D ctx.rotate(rot) · geom placeOnWall
 // "로컬 −y가 뒷면") → 평면(y = 남쪽 · 화면 아래)에서 rot 0은 정면이 +y, rot 90은 −x(roomTemplates "0 = 북쪽 벽에 등"). flipV는 로컬 깊이를 뒤집어 정면도 뒤집힌다.
-export const SWAP_MARGIN = 0.1, FACE_MM = 1500;
+// SWAP_MARGIN 0.1 → 0.05(2026-11-27): 엑셀 규격으로 깊이를 늘리자 취반기 두 대(그림 600×570 · 규격 572×800 · 차 0.096)가 앞뒤로 230 겹쳤다 —
+// 가운데 570 간격이라 너비 축으로 나란히 선 것이다. 신상중 짝 가운데 0.05~0.1에 드는 것은 이 두 대뿐이다.
+export const SWAP_MARGIN = 0.05, FACE_MM = 1500;
 export const frontDir = (rot, flipV = false) => { const s = flipV ? -1 : 1; return [-Math.sin(RAD(rot)) * s, Math.cos(RAD(rot)) * s]; };
 const planGap = (a, b) => Math.abs(Math.log(a[0] / b[0])) + Math.abs(Math.log(a[1] / b[1]));   // 정렬하지 않은 축별 Σ|ln|(너비↔너비 · 깊이↔깊이)
 const goodSize = s => Array.isArray(s) && s.length >= 3 && s.slice(0, 3).every(v => Number.isFinite(v) && v > 0);
@@ -119,32 +126,65 @@ function awayFromWall(walls, it, rot, depth) {
   return ahead < behind ? normDeg(rot + 180) : rot;
 }
 const signedAbs = r => Math.abs(normDeg(r) > 180 ? normDeg(r) - 360 : normDeg(r));
+// 점 p에서 방향 u로 처음 만나는 볼록 다각형(기구 바닥 네모) 변까지의 거리(없으면 Infinity · p가 안이면 나가는 변).
+function polyRay(P, p, u) {
+  let best = Infinity;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], den = u[0] * ey - u[1] * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const qx = a[0] - p[0], qy = a[1] - p[1], t = (qx * ey - qy * ex) / den, s = (qx * u[1] - qy * u[0]) / den;
+    if (t > 0 && s >= 0 && s <= 1) best = Math.min(best, t);
+  }
+  return best;
+}
+// 섬 기구를 돌려 되돌릴 때(2026-11-27) 두 회전 a·b 가운데 앞이 더 트인 쪽(벽·이웃 기구 네모까지 · OPEN_MARGIN 넘게 차이 날 때만 · 아니면 null).
+// 신상중 취반기 두 대: 뒤(−x)는 그리들 줄 등판까지 384 · 앞(+x)은 배식대까지 통로 1.6 m — '회전 값이 0에 가까운 쪽'은 등판을 보았다.
+export const OPEN_MARGIN = 100;
+function moreOpen(walls, others, it, a, b, depth) {
+  const free = r => { const f = frontDir(r, it.flipV); return Math.min(wallRay(walls, it.pos, f), ...others.map(P => polyRay(P, it.pos, f))) - depth / 2; };
+  const fa = free(a), fb = free(b);
+  return Math.abs(fa - fb) > OPEN_MARGIN && Number.isFinite(Math.min(fa, fb)) ? (fa > fb ? a : b) : null;
+}
 
-// 아이템 하나를 제품 p에 맞춘다(제자리 · 바꿨으면 참). 문·창·개구부·기둥·천장 부착·크기 모르는 제품은 건드리지 않는다. 이름·dxfBlock·z는 그대로.
-//  · 높이 = 제품 높이.
-//  · 바닥 기구: 너비·깊이를 [d, w]로 바꾼 쪽이 축별 Σ|ln|로 SWAP_MARGIN 넘게 맞으면 바꾸고 rot ± 90(평면 발자국 그대로) — 부호는 정면이 가까운 벽을
-//    등지는 쪽, 벽이 FACE_MM 안에 없으면 회전 값이 0에 가까운 쪽(같으면 rot + 90). 바꾸지 않으면 정면이 벽을 보고 있을 때만 180° 돌린다(발자국 그대로).
-//    자리(pos)는 그대로다. 바꾼 뒤 다시 돌리면 되바꾸는 쪽이 나빠 그대로고 정면은 이미 벽을 등져 0(멱등).
-//  · 벽 부착 기구: 방향은 벽이 정한다(뒷면이 벽 — placeOnWall · reattach가 rot·pos를 다시 만든다) → 돌리지 않고 깊이도 제품 값으로 하고
-//    (자동워터릴: DXF 기호 깊이 540 · 제품 220) 너비(벽을 따라 차지하는 자리)는 그대로 둔 채 placeOnWall로 다시 앉힌다(pos는 (wallId, t)의 결과 — 앱 불변식).
-export function fitItem(it, p, walls = []) {
-  if (SKIP_KINDS.has(it.kind) || it.attach === 'ceiling' || !goodSize(p?.size) || !goodSize(it.size)) return false;
-  const before = JSON.stringify([it.size, it.rot, it.pos]), size = [...it.size];
-  size[2] = p.size[2];
+// 아이템 하나를 목표 크기 want(엑셀 규격 [w, d, h] — 짝이면 그 구입목록 행 · 아니면 제품 크기)에 맞춘다(제자리 · 바꿨으면 참).
+// 문·창·개구부·기둥·천장 부착·크기 모르는 것은 건드리지 않는다. 이름·dxfBlock·z는 그대로.
+// 2026-11-27 사용자 결정 "엑셀에 적혀있는 규격으로 제품사이즈를 만들어야 한다": 너비·깊이·높이 모두 엑셀 규격이다 — 11-09의 "평면 발자국 그대로"를 바꾼다.
+// 도면 그림 바깥 크기는 문 여는 호·급배수 기호까지 잡히거나(보냉고 깊이 850 → 1279) 도면이 다른 크기 제품으로 그려져(세정대 1500 · 산 것 900) 규격과 다르다.
+//  · 바닥 기구: 먼저 방향 — 너비·깊이를 [d, w]로 바꾼 쪽이 축별 Σ|ln|로 SWAP_MARGIN 넘게 맞으면 바꾸고 rot ± 90 — 부호는 정면이 가까운 벽을
+//    등지는 쪽, 벽이 FACE_MM 안에 없으면 앞이 더 트인 쪽(이웃 기구 네모 others까지 · moreOpen), 그래도 못 가르면 회전 값이 0에 가까운 쪽(같으면
+//    rot + 90). 바꾸지 않으면 정면이 벽을 보고 있을 때만 180° 돌린다(섬 기구는 그대로 — 11-09에 보신 방향).
+//    시작 발자국 = drawn(짝 표에 적은 도면 몸체 — 급배수·전기 기호를 뺀 것 · 같은 회전)이 있으면 그것, 없으면 지금 발자국.
+//    그다음 크기 = want, 자리 = 뒷면이 벽에 붙어 있으면(뒤 벽 면까지 −ANCHOR_IN ~ ANCHOR_MM · 도면이 벽에 조금 묻힌 것도) 뒷면 자리를 지키고(문 여는 선처럼 앞에 붙은 선이 빠지면
+//    앞쪽이 물러난다 · 규격이 더 깊으면 앞으로 나온다) 아니면(떨어져 섰거나 벽이 기구를 지나간다 — 앞뒤양문 보냉고) 가운데 자리를 지킨다 · 너비는
+//    가운데 그대로. 다시 돌리면 크기가 같아 되바꾸지 않고 정면은 이미 벽을 등지며 깊이 차가 0이라 자리도 그대로(멱등 · drawn은 매번 같은 시작).
+//  · 벽 부착 기구: 방향은 벽이 정한다(뒷면이 벽 — placeOnWall · reattach가 rot·pos를 다시 만든다) → 돌리지 않고 너비·깊이·높이를 want로 해
+//    벽 위 자리 t 그대로 placeOnWall로 다시 앉힌다(pos는 (wallId, t)의 결과 — 앱 불변식). 벽을 못 찾으면 높이만.
+export const ANCHOR_MM = 150, ANCHOR_IN = 50;
+export function fitItem(it, p, walls = [], { want = p?.size, others = [], drawn = null } = {}) {
+  if (SKIP_KINDS.has(it.kind) || it.attach === 'ceiling' || !goodSize(want) || !goodSize(it.size)) return false;
+  const before = JSON.stringify([it.size, it.rot, it.pos]);
+  let size = [...it.size];
+  if (drawn && it.attach !== 'wall') { it.pos = [...drawn.pos]; size[0] = drawn.size[0]; size[1] = drawn.size[1]; }
   if (it.attach === 'wall') {
     const w = it.wallId && walls.find(x => x.id === it.wallId);
     if (w) {
-      size[1] = p.size[1];
+      size = want.slice(0, 3);
       const r = placeOnWall(w, it.t, it.side, size, { embed: isEmbed(it) });
       it.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; it.rot = r.rot;
-    }
+    } else size[2] = want[2];
   } else {
     const rot = it.rot ?? 0;
-    if (planGap(size, p.size) - planGap([size[1], size[0]], p.size) > SWAP_MARGIN) {
+    if (planGap(size, want) - planGap([size[1], size[0]], want) > SWAP_MARGIN) {
       [size[0], size[1]] = [size[1], size[0]];
       const a = normDeg(rot + 90), b = normDeg(rot - 90);
-      it.rot = awayFromWall(walls, it, a, size[1]) ?? (signedAbs(b) < signedAbs(a) ? b : a);
+      it.rot = awayFromWall(walls, it, a, size[1]) ?? moreOpen(walls, others, it, a, b, size[1]) ?? (signedAbs(b) < signedAbs(a) ? b : a);
     } else it.rot = awayFromWall(walls, it, rot, size[1]) ?? rot;
+    const f = frontDir(it.rot, it.flipV), behind = wallRay(walls, it.pos, [-f[0], -f[1]]) - size[1] / 2;
+    if (behind >= -ANCHOR_IN && behind <= ANCHOR_MM) {
+      const k = (want[1] - size[1]) / 2;                         // 뒷면 = pos − f·d/2 그대로 → 새 가운데 = pos + f·(d새 − d옛)/2
+      if (k) it.pos = [Math.round(it.pos[0] + f[0] * k) || 0, Math.round(it.pos[1] + f[1] * k) || 0];   // || 0: −0 없이
+    }
+    size = want.slice(0, 3);
   }
   it.size = size;
   return JSON.stringify([it.size, it.rot, it.pos]) !== before;
@@ -157,7 +197,10 @@ export function fitItem(it, p, walls = []) {
 // 맞는 것 — 다시 돌리면 0(멱등). changed = 무엇이든 바뀐 기구 수 · fitted = 그 가운데 크기·회전이 바뀐 수.
 // 짝 표는 손으로 고치므로 먼저 전부 검사하고 아이템을 찾은 뒤에야 고친다: pos·name 없는 짝 · 같은 itemId 두 번 · 템플릿에 없는 아이템 ·
 // 두 짝이 같은 아이템(자리·이름으로 찾은 것 포함) · 카탈로그에 없는 제품이면 아무것도 바꾸지 않고 오류.
-export function applyMap(spec, map, byId = productById) {
+// 목표 크기(fitItem want) = 짝 번호(pr.no)의 구입목록 행 엑셀 규격(rows = purchaseData.rows) — 같은 식별번호라도 행마다 규격이 다르다(57 곡물받침대
+// 900×600 · 58은 900×700 · 52 작업대 900×600 · 102는 750×750). 행이 없거나 크기 없으면 제품 크기.
+export function applyMap(spec, map, byId = productById, rows = purchase.rows) {
+  const rowSize = new Map(rows.filter(r => goodSize(r.size)).map(r => [r.no, r.size]));
   const out = structuredClone(spec), items = out.floors[0].items;
   const ids = new Set(), hit = new Set();
   const todo = map.pairs.map(pr => {
@@ -169,9 +212,12 @@ export function applyMap(spec, map, byId = productById) {
     if (hit.has(it)) throw new Error(`sinsang-remap: 짝 표의 두 짝이 같은 아이템 — ${it.id}`);
     hit.add(it);
     if (!byId(pr.productId)) throw new Error(`sinsang-remap: 카탈로그에 없는 제품 — ${pr.productId}`);
+    const okPair = v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+    if (pr.drawn && !(okPair(pr.drawn.pos) && okPair(pr.drawn.size) && pr.drawn.size.every(v => v > 0))) throw new Error(`sinsang-remap: drawn은 { pos: [x, y], size: [w, d] } — ${pr.itemId}`);
     return [pr, it];
   });
   const walls = out.floors[0].walls ?? [];
+  const orig = new Map(items.map(it => [it, { pos: [...it.pos], size: [...it.size], rot: it.rot ?? 0 }]));   // 밀기(nudgeGrown)가 볼 옛 발자국
   let changed = 0, fitted = 0;
   for (const [pr, it] of todo) {
     let c = false;
@@ -183,13 +229,97 @@ export function applyMap(spec, map, byId = productById) {
       reseed(it, old, np);
       c = true;
     } else if (it.dxfProduct === it.productId) { delete it.dxfProduct; c = true; }
-    if (fitItem(it, byId(it.productId), walls)) { fitted++; c = true; }
+    const p = byId(it.productId);
+    if (it.code !== p.code || it.kind !== p.kind) { it.code = p.code; it.kind = p.kind; c = true; }   // 제품 코드가 바뀐 뒤(변형 코드 2026-11-27)에도 맞춘다
+    if (fitItem(it, p, walls, { want: rowSize.get(pr.no) ?? p.size, others: neighbors(items, it), drawn: pr.drawn })) { fitted++; c = true; }
     if (c) changed++;
   }
   // 짝 표 밖에서 모델(제품 asset)이 서는 기구도 같은 크기·회전 규칙(2026-11-09: 신상중 템플릿에는 없다 — extra 0 · 테스트가 지킨다).
   const extra = items.filter(it => !hit.has(it) && byId(it.productId)?.asset);
   for (const it of extra) if (fitItem(it, byId(it.productId), walls)) { fitted++; changed++; }
-  return { spec: out, changed, fitted, extra: extra.length };
+  return { spec: out, changed, fitted, extra: extra.length, nudged: nudgeGrown(items, walls, orig) };
+}
+
+// ── 밀기(2026-11-27 · 엑셀 규격) ─────────────────────────────────────────────────────────────────────────────────────────────────
+// 규격이 도면 그림보다 커진 바닥 기구가 벽·이웃(바닥 기구·기둥)과 새로 겹치면 겹친 깊이가 가장 작은 가까운 자리로 민다(1 mm 걸음).
+// 겹친 깊이 = 겹친 다각형을 미는 기구의 로컬 두 축에 비춘 길이 가운데 짧은 것(빠져나오려면 움직일 거리). 고르는 차례 = COLLIDE_TOL 넘는 깊이의 합 →
+// 그런 이웃 수(남는 겹침을 양쪽에 나눠 둘 다 붉게 하지 않게) → 맞춘 자리에서 가까운 쪽. 넓이로 재면 겹친 길이를 줄이려 다른 축으로 미끄러진다
+// (취반기 두 대의 2 mm를 줄이려 한 대를 깊이 쪽으로 100 밀었다). COLLIDE_TOL = 앱 충돌 판정(geom/collide.js obbOverlap tol 1 mm)과 같다 — 취반기
+// 두 대(도면 570 간격 · 규격 너비 572)는 2 mm 겹쳐 앱이 붉은 충돌 상자를 띄웠다 → 1 mm 민다. 미는 범위 = 커진 축마다 새 발자국이 옛 발자국을 덮는 범위(옛 가운데 ± 커진 만큼의
+// 반) — 도면이 비워 둔 자리를 벗어나 멀리 가지 않는다 · 줄었거나 같은 축은 맞춘 자리(뒷면 맞춤) 그대로. 전부터(도면에서) 겹쳐 있던 이웃·벽은 셈하지
+// 않는다(도면 아래 기구 등). 벽 부착·천장·문·창·개구부는 밀지도 막지도 않는다. 다시 돌리면 커진 것이 없어 0(멱등).
+// 신상중(2026-11-27): 민 것 둘 — 22 세미기 600 → 756(벽·세정대에서 떨어짐) · 53 고정식 작업대 1200 → 1500(선반과 튀김 운반차 사이가 1465뿐이라
+// 선반과 겹친 채 남는다 — 사람이 옮길 자리) · 취반기 1 mm.
+const NUDGE_EPS = 1, COLLIDE_TOL = 1;   // mm² · mm
+const polyArea = P => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - a[1] * b[0]; }, 0) / 2;
+const ccw = P => (polyArea(P) < 0 ? [...P].reverse() : P);
+// 볼록 다각형 둘이 겹친 넓이(mm²).
+export const overlapArea = (P, Q) => { const X = overlapPoly(P, Q); return X.length >= 3 ? Math.abs(polyArea(X)) : 0; };
+// 볼록 다각형 둘이 겹친 다각형(Sutherland–Hodgman 자르기 · 없으면 점 3개 미만).
+function overlapPoly(P, Q) {
+  let out = ccw(P); const C = ccw(Q);
+  for (let i = 0; i < C.length && out.length; i++) {
+    const a = C[i], b = C[(i + 1) % C.length], inp = out, side = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    out = [];
+    for (let j = 0; j < inp.length; j++) {
+      const p = inp[j], q = inp[(j + 1) % inp.length], sp = side(p), sq = side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+    }
+  }
+  return out;
+}
+// 겹친 깊이(mm): 겹친 다각형을 축 ex·ey에 비춘 길이 가운데 짧은 것 · 넓이가 NUDGE_EPS 이하면 0.
+function overlapDepth(P, Q, ex, ey) {
+  const X = overlapPoly(P, Q);
+  if (X.length < 3 || Math.abs(polyArea(X)) <= NUDGE_EPS) return 0;
+  const len = e => { const t = X.map(p => p[0] * e[0] + p[1] * e[1]); return Math.max(...t) - Math.min(...t); };
+  return Math.min(len(ex), len(ey));
+}
+const wallPoly = w => {
+  const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w.thickness / 2, ny = dx / L * w.thickness / 2;
+  return [[w.a[0] + nx, w.a[1] + ny], [w.b[0] + nx, w.b[1] + ny], [w.b[0] - nx, w.b[1] - ny], [w.a[0] - nx, w.a[1] - ny]];
+};
+const boxOf = P => [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))];
+const boxHit = (a, b, m = 0) => a[0] - m < b[2] && b[0] - m < a[2] && a[1] - m < b[3] && b[1] - m < a[3];
+const isSolid = it => it.attach !== 'wall' && it.attach !== 'ceiling' && !['door', 'window', 'opening'].includes(it.kind) && goodSize(it.size);
+// 이웃 기구 바닥 네모(fitItem others · 앞이 트인 쪽 재기): 바닥 기구·기둥 가운데 이 기구와 지금 겹치지 않는 것(도면 아래 기구 등은 뺀다).
+function neighbors(items, it) {
+  const me = itemCorners(it);
+  return items.filter(x => x !== it && isSolid(x)).map(itemCorners).filter(P => overlapArea(me, P) <= NUDGE_EPS);
+}
+function nudgeGrown(items, walls, orig) {
+  const solid = items.filter(isSolid);
+  const wallPs = walls.filter(w => !w.virtual).map(wallPoly);
+  let n = 0;
+  for (const it of solid) {
+    const o = orig.get(it); if (!o || it.kind === 'column') continue;
+    const r = RAD(it.rot ?? 0), ex = [Math.cos(r), Math.sin(r)], ey = [-Math.sin(r), Math.cos(r)];   // 로컬 x·y 축(itemCorners와 같은 회전)
+    const oc = itemCorners(o), half = e => Math.max(...oc.map(p => Math.abs((p[0] - o.pos[0]) * e[0] + (p[1] - o.pos[1]) * e[1])));
+    const gw = it.size[0] - 2 * half(ex), gd = it.size[1] - 2 * half(ey);
+    if (gw <= 0.5 && gd <= 0.5) continue;
+    const reach = Math.max(gw, gd, 0), me = boxOf(itemCorners(it)), oc0 = oc;
+    const others = solid.filter(x => x !== it && boxHit(me, boxOf(itemCorners(x)), reach) && overlapArea(oc0, itemCorners(orig.get(x) ?? x)) <= NUDGE_EPS).map(itemCorners);
+    const obst = [...others, ...wallPs.filter(P => boxHit(me, boxOf(P), reach) && overlapArea(oc0, P) <= NUDGE_EPS)];
+    const at = (u, v) => [o.pos[0] + u * ex[0] + v * ey[0], o.pos[1] + u * ex[1] + v * ey[1]];
+    const cost = (u, v) => {   // [COLLIDE_TOL 넘는 깊이 합, 그런 이웃 수]
+      const C = itemCorners({ ...it, pos: at(u, v) }), ds = obst.map(P => overlapDepth(C, P, ex, ey) - COLLIDE_TOL).filter(x => x > 1e-6);
+      return [ds.reduce((s, x) => s + x, 0), ds.length];
+    };
+    const d = [it.pos[0] - o.pos[0], it.pos[1] - o.pos[1]], u0 = d[0] * ex[0] + d[1] * ex[1], v0 = d[0] * ey[0] + d[1] * ey[1];
+    const c0 = cost(u0, v0);
+    if (c0[0] <= 0) continue;
+    // 범위 끝은 1e-6 여유(돌린 기구는 cos·sin 부동소수로 커진 만큼이 1.9999…가 돼 ±1이 0으로 잘렸다 — 취반기 rot 270)
+    const span = (g, c) => (g > 0.5 ? [Math.ceil(-g / 2 - 1e-6), Math.floor(g / 2 + 1e-6)] : [c, c]), [ua, ub] = span(gw, u0), [va, vb] = span(gd, v0);
+    let best = [...c0, 0, u0, v0];
+    for (let u = ua; u <= ub; u += gw > 0.5 ? 1 : Infinity) for (let v = va; v <= vb; v += gd > 0.5 ? 1 : Infinity) {
+      const [a, b] = cost(u, v), dist = Math.hypot(u - u0, v - v0);
+      if (a < best[0] - 1e-6 || (a <= best[0] + 1e-6 && (b < best[1] - 1e-6 || (b <= best[1] + 1e-6 && dist < best[2])))) best = [a, b, dist, u, v];
+    }
+    const p = at(best[3], best[4]).map(x => Math.round(x) || 0);
+    if (p[0] !== it.pos[0] || p[1] !== it.pos[1]) { it.pos = p; n++; }
+  }
+  return n;
 }
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -246,7 +376,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else if (mode === '--figures') await reviewImages(JSON.parse(readFileSync(SAMPLE, 'utf8')), JSON.parse(readFileSync(MAP, 'utf8')));
   else if (mode === '--apply' || mode === '--check') {
     const r = applyMap(JSON.parse(readFileSync(SAMPLE, 'utf8')), JSON.parse(readFileSync(MAP, 'utf8')));
-    console.log(`신상중 템플릿: 바꿀 기구 ${r.changed}개(크기·회전 ${r.fitted}) · 짝 표 밖 모델 기구 ${r.extra}개`);
+    console.log(`신상중 템플릿: 바꿀 기구 ${r.changed}개(크기·회전 ${r.fitted} · 민 것 ${r.nudged}) · 짝 표 밖 모델 기구 ${r.extra}개`);
     if (mode === '--check') process.exit(r.changed ? 1 : 0);
     writeFileSync(SAMPLE, JSON.stringify(r.spec));          // 원본처럼 한 줄 · 끝 줄바꿈 없음(remap-samples.mjs와 같다)
   } else { console.error('사용법: node tools/products/sinsang-remap.mjs --map | --figures | --apply | --check'); process.exit(1); }

@@ -74,26 +74,38 @@ export function diffOf(r, c, subs) {
   return what;
 }
 
-// 행 → 제품 묶음. catalog = kitchenData({ rows, subs }). 돌려줌 { products, rows(각 행 + 제품 id), diffs }.
-//  - 같은 식별번호 여러 행(위치·크기 변형)은 한 제품이고 수량을 더한다 — 아이템이 자기 크기를 든다. 제품의 크기는 첫 행이다.
+// 행 → 제품 묶음. catalog = kitchenData({ rows, subs }). 돌려줌 { products, variants, rows(각 행 + 제품 id), diffs }.
+//  - 같은 식별번호 여러 행은 한 제품이고 수량을 더한다. 제품의 크기는 카탈로그 크기(카탈로그 밖·덮어쓰기면 첫 행)다.
+//  - 행 규격이 그 제품 크기와 다르면(2026-11-27 사용자 결정 "엑셀에 적혀있는 규격으로 제품사이즈를") 변형 제품 <제품 id>-n<첫 번호>다 — 같은 규격
+//    행끼리 묶고(수량 합) 크기 = 행 규격, 나머지(이름·단가·형상·3D 모델)는 원 제품이다(catalogKitchen이 펼친다 · 라이브러리에는 숨김).
+//    신상중: 20 세정대 750(18은 900) · 57 곡물받침대 600 · 10 배식대 깊이 650(카탈로그 780) · 52·102 작업대 · 43 이동식 작업대 · 95 책상 높이 720 · 66 청소용 세정대.
 //  - 식별번호 없는 행(수의·재사용)은 같은 이름(공백 무시)끼리 묶어 ss-<첫 번호>다.
 //  - 카탈로그에 있고 덮어쓰기가 아니면 참조만(크기·단가 없음) — 카탈로그 제품 그대로 쓴다.
+const sameSize = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.5);
 export function groupPurchase(rows, catalog, overrides = OVERRIDES) {
   const cat = new Map(catalog.rows.map(r => [r[0], r]));
-  const firstNo = new Map(), products = new Map(), outRows = [], diffs = [];
+  const firstNo = new Map(), products = new Map(), baseSize = new Map(), variants = [], outRows = [], diffs = [];
   for (const r of rows) {
     const key = r.name.replace(/\s+/g, '');
     if (!r.kid && !firstNo.has(key)) firstNo.set(key, r.no);
-    const id = r.kid ? `k-${r.kid}` : `ss-${firstNo.get(key)}`;
-    outRows.push({ no: r.no, dwg: r.dwg, name: r.name, size: r.size, qty: r.qty, loc: r.loc, id });
-    const prev = products.get(id);
-    if (prev) { prev.qty += r.qty; prev.nos.push(r.no); continue; }
-    const c = r.kid ? cat.get(r.kid) : null, override = !!c && overrides.includes(r.kid);
-    const p = { id, kid: r.kid || null, no: r.no, nos: [r.no], name: r.name, qty: r.qty, inCatalog: !!c, override };
-    if (!c || override) Object.assign(p, { size: r.size, round: r.round, price: FREE_CONTRACTS.includes(r.contract) ? 0 : r.price, contract: r.contract, vendor: r.vendor, sub: subOf(r.name) });
-    if (c) { const what = diffOf(r, c, catalog.subs); if (what.length) diffs.push({ kid: r.kid, no: r.no, name: r.name, catalog: c[1], what, override }); }
-    products.set(id, p);
+    const pid = r.kid ? `k-${r.kid}` : `ss-${firstNo.get(key)}`;
+    const prev = products.get(pid);
+    if (prev) {
+      if (sameSize(r.size, baseSize.get(pid))) { prev.qty += r.qty; prev.nos.push(r.no); outRows.push({ no: r.no, dwg: r.dwg, name: r.name, size: r.size, qty: r.qty, loc: r.loc, id: pid }); continue; }
+    } else {
+      const c = r.kid ? cat.get(r.kid) : null, override = !!c && overrides.includes(r.kid);
+      const p = { id: pid, kid: r.kid || null, no: r.no, nos: [], name: r.name, qty: 0, inCatalog: !!c, override };
+      if (!c || override) Object.assign(p, { size: r.size, round: r.round, price: FREE_CONTRACTS.includes(r.contract) ? 0 : r.price, contract: r.contract, vendor: r.vendor, sub: subOf(r.name) });
+      if (c) { const what = diffOf(r, c, catalog.subs); if (what.length) diffs.push({ kid: r.kid, no: r.no, name: r.name, catalog: c[1], what, override }); }
+      products.set(pid, p);
+      baseSize.set(pid, c && !override ? [c[3], c[4], c[5]] : r.size);
+      if (sameSize(r.size, baseSize.get(pid))) { p.qty += r.qty; p.nos.push(r.no); outRows.push({ no: r.no, dwg: r.dwg, name: r.name, size: r.size, qty: r.qty, loc: r.loc, id: pid }); continue; }
+    }
+    let v = variants.find(x => x.of === pid && sameSize(x.size, r.size));
+    if (v) { v.qty += r.qty; v.nos.push(r.no); }
+    else variants.push(v = { id: `${pid}-n${r.no}`, of: pid, no: r.no, nos: [r.no], qty: r.qty, size: r.size, round: r.round });
+    outRows.push({ no: r.no, dwg: r.dwg, name: r.name, size: r.size, qty: r.qty, loc: r.loc, id: v.id });
   }
   for (const k of overrides) if (!diffs.some(d => d.kid === k && d.override)) diffs.push({ kid: k, warn: '덮어쓰기 목록에 있지만 구입목록에 없거나 카탈로그와 차이가 없다' });
-  return { products: [...products.values()], rows: outRows, diffs };
+  return { products: [...products.values()], variants, rows: outRows, diffs };
 }

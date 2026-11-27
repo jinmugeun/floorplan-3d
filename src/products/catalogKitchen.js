@@ -19,7 +19,18 @@ import { LEGACY_PRODUCTS } from './catalogLegacy.js';
 const withAsset = p => (kitchenAssets[p.id] ? { ...p, asset: kitchenAssets[p.id] } : p);
 const OVERRIDDEN = new Set(purchase.overrides.map(k => `k-${k}`));
 export const KITCHEN_PRODUCTS = data.rows.map(rec => expandRow(rec, data)).filter(p => !OVERRIDDEN.has(p.id)).map(withAsset);
-export const PURCHASE_PRODUCTS = purchaseProducts(purchase).map(withAsset);
+const PURCHASE_BASE = purchaseProducts(purchase).map(withAsset);
+// 변형 제품(2026-11-27 사용자 결정 "엑셀에 적혀있는 규격으로 제품사이즈를"): 구입목록 행 규격이 제품 크기와 다른 행(purchase.variants — 20 세정대 750 ·
+// 10 배식대 깊이 650 · 57 곡물받침대 600 …)은 크기만 행 규격이고 이름·코드·단가·형상·3D 모델(asset)은 원 제품이다. 라이브러리·검색에는 숨긴다(학교 한 곳의
+// 행 규격 — 모든 사용자의 목록에 같은 제품 타일이 둘 생기지 않게) · 템플릿 기구가 productById로 푼다. 모델은 같은 파일을 행 규격으로 축마다 맞춘다(itemAssets).
+const purchaseBase = new Map([...KITCHEN_PRODUCTS, ...PURCHASE_BASE].map(p => [p.id, p]));
+export const PURCHASE_VARIANTS = (purchase.variants ?? []).map(v => {
+  const base = purchaseBase.get(v.of);
+  if (!base) throw new Error(`구입목록 변형 ${v.id}: 원 제품 ${v.of}이 카탈로그에 없다`);
+  // 코드는 제품마다 하나(DXF 기구 왕복 EQ- 블록의 열쇠 · catalog.test) → <원 코드>-<구입목록 번호>
+  return { ...base, id: v.id, code: `${base.code}-${v.no}`, size: [...v.size], hidden: true, extra: { ...base.extra, variantOf: base.id, purchaseNo: v.no, school: purchase.school } };
+});
+export const PURCHASE_PRODUCTS = [...PURCHASE_BASE, ...PURCHASE_VARIANTS];
 const ALL = [...KITCHEN_PRODUCTS, ...PURCHASE_PRODUCTS];
 export const KITCHEN_PRICES = Object.fromEntries(ALL.map(p => [p.id, p.price]));
 

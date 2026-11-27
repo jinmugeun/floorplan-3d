@@ -36,9 +36,13 @@ describe('시드 에셋(계획 15 Task C)', () => {
   });
 
   test('카탈로그 asset ↔ manifest 1:1 — asset 값은 제품 id(파일 models/<id>.glb)', () => {
-    const withAsset = PRODUCTS.filter(p => p.asset);
+    const withAsset = PRODUCTS.filter(p => p.asset && !p.extra?.variantOf);
     expect(withAsset.map(p => p.id).sort()).toEqual([...ids].sort());
     for (const p of withAsset) expect(p.asset, p.id).toBe(p.id);
+    // 구입목록 변형 제품(2026-11-27 · 행 규격만 다른 같은 제품)은 원 제품의 모델 파일을 그대로 쓴다
+    const variants = PRODUCTS.filter(q => q.extra?.variantOf && q.asset);
+    expect(variants.length).toBeGreaterThan(0);
+    for (const p of variants) expect(p.asset, p.id).toBe(p.extra.variantOf);
   });
 
   test('파일은 포장 그대로다(존재 · bytes · sha256 · GLB 머리) · 예산 안(fit ≥ 0.85 · 생성은 0.75) · 크기는 지금 카탈로그 size', () => {

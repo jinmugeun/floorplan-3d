@@ -58,11 +58,20 @@ test('groupPurchase: 같은 식별번호 = 한 제품(수량 합) · 식별번�
     { ...base, no: 53, dwg: 53, name: '고정식 작업대', size: [1500, 750, 850], qty: 2, price: 480000, kid: '25255110', loc: '조리실2' },
   ];
   const g = groupPurchase(rows, data);
-  expect(g.rows.map(r => r.id)).toEqual(['k-23907340', 'k-23907340', 'ss-63', 'ss-63', 'k-25255110']);
-  expect(g.rows[1]).toEqual({ no: 20, dwg: 20, name: '1조 세정대 (STS 배수구)', size: [750, 750, 850], qty: 2, loc: '조리실2', id: 'k-23907340' });
+  // 2026-11-27 사용자 결정(제품 크기 = 엑셀 규격): 같은 제품인데 행 규격이 제품 크기(카탈로그 크기 · 카탈로그 밖이면 첫 행)와 다르면 그 행은
+  // 변형 제품 <제품 id>-n<번호>(크기 = 행 규격 · 나머지는 원 제품 — catalogKitchen이 펼친다)이다.
+  expect(g.rows.map(r => r.id)).toEqual(['k-23907340', 'k-23907340-n20', 'ss-63', 'ss-63-n66', 'k-25255110']);
+  expect(g.rows[1]).toEqual({ no: 20, dwg: 20, name: '1조 세정대 (STS 배수구)', size: [750, 750, 850], qty: 2, loc: '조리실2', id: 'k-23907340-n20' });
   const by = Object.fromEntries(g.products.map(p => [p.id, p]));
-  expect(by['k-23907340']).toEqual({ id: 'k-23907340', kid: '23907340', no: 18, nos: [18, 20], name: '1조 세정대 (STS 배수구)', qty: 3, inCatalog: true, override: false });
-  expect(by['ss-63']).toMatchObject({ kid: null, nos: [63, 66], qty: 3, inCatalog: false, override: false, price: 0, sub: '상업용싱크대', size: [600, 600, 550] });
+  expect(by['k-23907340']).toEqual({ id: 'k-23907340', kid: '23907340', no: 18, nos: [18], name: '1조 세정대 (STS 배수구)', qty: 1, inCatalog: true, override: false });
+  expect(by['ss-63']).toMatchObject({ kid: null, nos: [63], qty: 2, inCatalog: false, override: false, price: 0, sub: '상업용싱크대', size: [600, 600, 550] });
+  expect(g.variants).toEqual([
+    { id: 'k-23907340-n20', of: 'k-23907340', no: 20, nos: [20], qty: 2, size: [750, 750, 850], round: false },
+    { id: 'ss-63-n66', of: 'ss-63', no: 66, nos: [66], qty: 1, size: [600, 550, 550], round: false }]);
+  // 같은 규격 행은 한 변형으로(수량 합) · 제품 크기와 같은 행은 변형이 아니다
+  const g2 = groupPurchase([...rows, { ...rows[1], no: 21, dwg: 21, qty: 1 }, { ...rows[0], no: 19, dwg: 19, qty: 1 }], data);
+  expect(g2.variants.find(v => v.of === 'k-23907340')).toMatchObject({ id: 'k-23907340-n20', nos: [20, 21], qty: 3 });
+  expect(g2.rows.find(r => r.no === 19).id).toBe('k-23907340');
   expect(by['k-25255110']).toMatchObject({ inCatalog: true, override: true, name: '고정식 작업대', size: [1500, 750, 850], price: 480000, sub: '상업용조리대', vendor: '에이치케이', contract: 'G2B' });
   const d = g.diffs.find(x => x.kid === '25255110');
   expect(d.override).toBe(true);
@@ -91,12 +100,15 @@ test('커밋된 purchaseData: 신상중 구입목록(sha256 고정) · 행 101 �
   const nos = new Set(purchase.rows.map(r => r.no));
   expect([22, 27, 36, 37, 41, 51, 60, 84].filter(k => !nos.has(k))).toEqual([]);
   expect([61, 100, 105, 106, 107, 108, 109].filter(k => nos.has(k))).toEqual([]);
-  expect(purchase.products.find(p => p.id === 'ss-51')).toMatchObject({ kid: null, nos: [51, 101], qty: 2, price: 0, sub: '상업용조리대', size: [600, 600, 850] });
+  expect(purchase.products.find(p => p.id === 'ss-51')).toMatchObject({ kid: null, nos: [51], qty: 1, price: 0, sub: '상업용조리대', size: [600, 600, 850] });
+  // 2026-11-27: 101번은 규격(400×750×850)이 51번과 달라 변형 ss-51-n101 · 변형 11 = 행 규격 ≠ 제품 크기(카탈로그 · 카탈로그 밖이면 첫 행)
+  expect(purchase.variants.map(v => v.no)).toEqual([10, 20, 39, 43, 52, 57, 66, 95, 98, 101, 102]);
+  expect(purchase.variants.find(v => v.no === 101)).toMatchObject({ id: 'ss-51-n101', of: 'ss-51', size: [400, 750, 850] });
   expect(purchase.products.some(p => p.id === 'ss-101')).toBe(false);
   for (const p of purchase.products.filter(q => !q.inCatalog || q.override)) {
     expect(p.size.every(v => v > 0), p.id).toBe(true);
     if (!p.kid) expect([p.id, p.price], p.id).toEqual([`ss-${p.no}`, 0]);
   }
-  expect(purchase.rows.every(r => purchase.products.some(p => p.id === r.id))).toBe(true);
+  expect(purchase.rows.every(r => purchase.products.some(p => p.id === r.id) || purchase.variants.some(v => v.id === r.id))).toBe(true);
   expect(FREE_CONTRACTS).toEqual(['수의', '재사용']);
 });

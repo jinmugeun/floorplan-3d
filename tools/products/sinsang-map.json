@@ -152,10 +152,20 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 10,
-   "productId": "k-24800721",
+   "productId": "k-24800721-n10",
    "dist": 357,
    "score": 0.922,
-   "weak": false
+   "weak": false,
+   "drawn": {
+    "pos": [
+     -665,
+     2007
+    ],
+    "size": [
+     2580,
+     650
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lnb5v",
@@ -183,7 +193,17 @@
    "productId": "k-25195069",
    "dist": 232,
    "score": 1.501,
-   "weak": true
+   "weak": true,
+   "drawn": {
+    "pos": [
+     -4553,
+     -6546
+    ],
+    "size": [
+     4450,
+     1120
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lng79",
@@ -264,7 +284,7 @@
    "name": "세정대 1조 1500-750",
    "from": "k-23907342",
    "no": 20,
-   "productId": "k-23907340",
+   "productId": "k-23907340-n20",
    "dist": 382,
    "score": 0.475,
    "weak": false
@@ -728,7 +748,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 52,
-   "productId": "k-25255108",
+   "productId": "k-25255108-n52",
    "dist": 47,
    "score": 0.547,
    "weak": false
@@ -812,7 +832,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 57,
-   "productId": "k-202210055017379",
+   "productId": "k-202210055017379-n57",
    "dist": 22,
    "score": 1.746,
    "weak": true
@@ -826,7 +846,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 57,
-   "productId": "k-202210055017379",
+   "productId": "k-202210055017379-n57",
    "dist": 22,
    "score": 1.746,
    "weak": true
@@ -966,7 +986,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 66,
-   "productId": "ss-63",
+   "productId": "ss-63-n66",
    "dist": 168,
    "score": 1.103,
    "weak": false
@@ -997,7 +1017,17 @@
    "productId": "k-22796938",
    "dist": 0,
    "score": 1.697,
-   "weak": true
+   "weak": true,
+   "drawn": {
+    "pos": [
+     14659,
+     -2397
+    ],
+    "size": [
+     700,
+     746
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lnd6j",
@@ -1039,7 +1069,17 @@
    "productId": "k-25157834",
    "dist": 334,
    "score": 1.576,
-   "weak": true
+   "weak": true,
+   "drawn": {
+    "pos": [
+     12815,
+     -4799
+    ],
+    "size": [
+     1600,
+     630
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lnk9d",
@@ -1856,7 +1896,17 @@
    "productId": "k-202509094505167",
    "dist": 0,
    "score": 0.287,
-   "weak": false
+   "weak": false,
+   "drawn": {
+    "pos": [
+     -3135,
+     5760
+    ],
+    "size": [
+     555,
+     772
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lntdp",
@@ -1870,7 +1920,17 @@
    "productId": "k-202509094505167",
    "dist": 159,
    "score": 0.446,
-   "weak": false
+   "weak": false,
+   "drawn": {
+    "pos": [
+     -4874,
+     6281
+    ],
+    "size": [
+     555,
+     772
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6lntdr",
@@ -1884,7 +1944,17 @@
    "productId": "k-202509094505167",
    "dist": 161,
    "score": 0.448,
-   "weak": false
+   "weak": false,
+   "drawn": {
+    "pos": [
+     -13306,
+     4999
+    ],
+    "size": [
+     555,
+     772
+    ]
+   }
   },
   {
    "itemId": "i_mv6f6ln95j",
@@ -2049,7 +2119,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 95,
-   "productId": "k-24569227",
+   "productId": "k-24569227-n95",
    "dist": 0,
    "score": 0.934,
    "weak": false
@@ -2063,7 +2133,7 @@
    "name": "도면 기구",
    "from": "equip-generic",
    "no": 95,
-   "productId": "k-24569227",
+   "productId": "k-24569227-n95",
    "dist": 0,
    "score": 0.934,
    "weak": false
