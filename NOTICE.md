@@ -17,7 +17,7 @@ Idol 생성 모델(작가 칸에 Idol)은 제품 사진(배경 지우기 BiRefNe
 | k-202210055019220 | 잔반 회수통(이중잔반통) | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/10/05/202210055019220_1664939728224.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |
 | k-202211225284092 | 높은 인덕션렌지 2구 | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2022/11/22/202211225284092_1669103541278.jpg | ② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작 | 자체 생성물 |
 | k-202303095951444 | 발판소독기 | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/09/202303095951444_1678347541860.JPG | ② 부품 조립(실물 사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작 | 자체 생성물 |
-| k-202303206019265 | 자동워터릴 | https://www.koreel.com/Upload/SlideImg/Photo_Slide_32f4b854-1cf7-41e4-9364-8edf6a6e0c88.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |
+| k-202303206019265 | 자동워터릴 | https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/20/202303206019265_1679304339602.jpg | ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성 | 자체 생성물 |
 | k-202506092622734 | 보냉고 2도어 | https://www.lassele.com/data/item/1742537996/LS525R2G7I2464Sk7J28.png | ② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작 | 자체 생성물 |
 | k-202506092623836 | 보존식 냉동고(1식) | https://www.lassele.com/data/item/1739164646/LCT114FS_64yA7KeA17IKs67O402.png | ② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작 | 자체 생성물 |
 | k-202506102633690 | 보온고 2도어(단문형) | https://www.lassele.com/data/item/1739166950/LH523G_64yA7KeA1_64yA7KeA1.png | ② 부품 조립(사진을 보고 부품표 → 코드 조립 · Blender 그늘 굽기 · 사진 질감 없음) — 3dtodomyen 제작 | 자체 생성물 |

@@ -453,17 +453,17 @@
     },
     "k-202303206019265": {
       "id": "k-202303206019265",
-      "bytes": 307032,
+      "bytes": 566920,
       "tris": 6000,
       "textures": [
         {
-          "w": 1024,
-          "h": 1024,
+          "w": 2048,
+          "h": 2048,
           "format": "image/webp"
         },
         {
-          "w": 1024,
-          "h": 1024,
+          "w": 2048,
+          "h": 2048,
           "format": "image/webp"
         }
       ],
@@ -478,8 +478,8 @@
         1
       ],
       "rawFit": [
-        0.648,
-        0.6785,
+        0.7125,
+        0.6233,
         1
       ],
       "extensions": [
@@ -489,12 +489,12 @@
       ],
       "source": {
         "kind": "generated",
-        "url": "https://www.koreel.com/Upload/SlideImg/Photo_Slide_32f4b854-1cf7-41e4-9364-8edf6a6e0c88.jpg",
+        "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/20/202303206019265_1679304339602.jpg",
         "license": "자체 생성물",
         "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성"
       },
-      "sha256": "b49ad589628156ee7ed1ff248b1292f7b4c9a7b8b7f82567c83ae18284c2333b",
-      "packedAt": "2026-11-26T10:17:49.329Z"
+      "sha256": "73290d3455222a571720ab53b1afc33868449bdfec03d7572cfcaf6cfd323050",
+      "packedAt": "2026-11-27T02:52:26.220Z"
     },
     "k-202506092622734": {
       "id": "k-202506092622734",

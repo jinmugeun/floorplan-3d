@@ -39,14 +39,12 @@
     "tris": 8000
   },
   "k-202303206019265": {
-    "src": "tools/assets/incoming/exp/p3ai-k202303206019265-id-matb-1k.glb",
-    "from": "idol-p3ai",
-    "url": "https://www.koreel.com/Upload/SlideImg/Photo_Slide_32f4b854-1cf7-41e4-9364-8edf6a6e0c88.jpg",
-    "author": "ComfyUI Idol(TripoSplat) + SeedVR2 업스케일 · splat_solid_mesh v4 · 스테인리스 B 반광 — 3dtodomyen 생성",
-    "front": "-x",
+    "src": "tools/assets/incoming/exp/upi-svr-202303206019265-s2-matb.glb",
+    "from": "up-s2",
+    "url": "https://www.s2b.kr/S2BNfiledata/remu_product/rema/2023/03/20/202303206019265_1679304339602.jpg",
+    "verdict": "비슷",
     "tris": 6000,
-    "verdict": "2026-11-26 밤 새로 만듦",
-    "note": "기존 모델 교체 — 신상중/3D작업기록.md · 질감 1024(템플릿 12 MB 예산)"
+    "note": "템플릿에 여러 대 · 작은 기구 — 궤도 성능(계획 20 Task 10) · 2026-11-27 사용자: 밤에 바꾼 Idol 새 사진 판보다 이전이 낫다 → 이전으로 되돌림(밤 판: tools/assets/incoming/exp/p3ai-k202303206019265-id-matb-1k.glb)"
   },
   "k-202506092622734": {
     "src": ".superpowers/sdd/scratch/p3/s-k202506092622734-bake-512.glb",
