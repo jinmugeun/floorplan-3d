@@ -20,11 +20,13 @@ describe('프로젝트 템플릿', () => {
   });
 
   // 2026-10-13 · 사용자 요청: 경산 신상중 급식기구 배치도(DXF · sinsang-A)를 가져온 결과를 내장 템플릿으로 공개. 수치는 samples/sinsang.js 머리 주석(점수판 sinsang-A와 같다).
-  test('경산 신상중 급식실 템플릿은 가져온 결과 그대로(벽 62 · 방 13 · 실명 11 · 문 16 · 창 16 · 기구 167)이고 배경·가져오기 기록은 없으며 매번 새 객체다', () => {
+  test('경산 신상중 급식실 템플릿은 가져온 결과 그대로(벽 62 · 방 13 · 실명 11 · 문 16 · 창 16 · 기구 167)이고 가져오기 기록은 없으며 배경은 원 도면 그림 주소(2026-11-27)이고 매번 새 객체다', () => {
     const a = templateProject('builtin-sinsang'), b = templateProject('builtin-sinsang');
     expect(a).not.toBe(b);
     expect(a.name).toBe('경산 신상중 급식실');
-    expect(a.background).toBeNull();
+    // 2026-11-27 사용자 요청(원본 도면을 다른 창에 띄우지 않고 배치): 배경 = 원 도면 PNG 주소(데이터 URL이면 앱 묶음이 커진다 — 10-13에 뺀 까닭) · tests/sinsangBackground
+    expect(a.background).toMatchObject({ src: 'templates/sinsang-plan.png', visible: true });
+    expect(a.background.src.startsWith('data:')).toBe(false);
     expect(a.meta?.dxfImport).toBeUndefined();
     const f = activeFloor(a);
     expect(f.walls).toHaveLength(62);

@@ -179,16 +179,18 @@ export const kindOk = (kind, id) => ((kind === 'door' || kind === 'pocket' || ki
 // dividers = 실명만으로 구획선 옵션(dividersOption · 기본 꺼짐). equipment = 기구 배치(2026-10-12 · 계획 13 Task 3 — 검토 창 체크박스와 같은 기본 켬:
 // e2e가 검토 창 숫자를 이 값과 맞댄다). 기구는 아이템이 늘 뿐이라 아래 지표(개구부는 door-·window-·opening-pass 제품 · 기둥은 kind column)에 들지 않는다 —
 // 수는 stats.equipment로 돌려준다 — 점수판 열 equip·equipProd·equipClash와 손 정답 equipHit/equipAll(Task 4 · 아래 metrics).
-export async function runDrawing(entry, { roles = null, dividers = false, equipment = true } = {}) {
+// trace = 원 도면 배경 선분도(검토 창 "원 도면을 배경으로 남기기"와 같다 — 돌려줌의 trace { segs: 앱 좌표 Float32Array, box } · 2026-11-27 신상중 템플릿 배경) ·
+// raw = 파일 대신 읽을 바이트(부르는 쪽이 고쳐 읽은 것 — 신상중 DXF 첫 줄 깨짐을 메모리에서만 고친다 · tools/products/sinsang-background.mjs).
+export async function runDrawing(entry, { roles = null, dividers = false, equipment = true, trace = false, raw: rawIn = null } = {}) {
   const path = fileOf(entry);
   if (!path) return null;
   const handle = await worker();
-  const raw = readFileSync(path);
+  const raw = rawIn ?? readFileSync(path);
   const t0 = performance.now();
   const parsed = handle({ type: 'parse', buf: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), fileName: path.split(/[\\/]/).pop(), ...(roles ? { roles } : {}) });
   if (parsed.type !== 'parsed') return { error: parsed.code ?? 'parse', path };
   const { summary } = parsed;
-  const ex = handle({ type: 'extract', opts: { layers: summary.checked, region: entry.region ?? 0, trace: false, equipment, ...(dividers ? { dividerByNames: true } : {}) } });
+  const ex = handle({ type: 'extract', opts: { layers: summary.checked, region: entry.region ?? 0, trace, equipment, ...(dividers ? { dividerByNames: true } : {}) } });
   if (ex.type !== 'extracted') return { error: ex.code ?? 'extract', path, summary };
   const ms = Math.round(performance.now() - t0);
   const { project, stats } = ex, fl = project.floors[0];
@@ -269,7 +271,7 @@ export async function runDrawing(entry, { roles = null, dividers = false, equipm
   };
   // toApp · near(DXF 원 좌표 → 앱 좌표 · 도면 상자 안)도 돌려준다 — tools/products/sinsang-remap.mjs가 구입 번호 글자를 옮길 때 같은 식을 쓴다
   // (2026-11-06 · 계획 20 Task 8). 점수판·e2e는 metrics·areaRows·equipRows만 본다.
-  return { path, summary, project, stats, metrics, areaRows, equipRows: eqScore.rows, toApp, near };
+  return { path, summary, project, stats, metrics, areaRows, equipRows: eqScore.rows, toApp, near, trace: ex.trace ?? null };
 }
 
 // 방향이 있는 지표: 값이 이쪽으로 가면 나빠진 것이다(벽·방 수 같은 나머지는 바뀌면 알리기만 한다).
