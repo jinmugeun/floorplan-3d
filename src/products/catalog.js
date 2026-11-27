@@ -10,6 +10,7 @@
 import { DRAWING_PRODUCTS, DRAWING_PRICES } from './catalogDrawing.js';
 import { LEGACY_PRODUCTS, LEGACY_PRICES } from './catalogLegacy.js';
 import { KITCHEN_PRODUCTS, PURCHASE_PRODUCTS, KITCHEN_PRICES, KITCHEN_CATEGORIES } from './catalogKitchen.js';
+import { expandProjectProducts } from './projectProducts.js';
 
 const BUILDING = { name: '건축 요소', subs: ['문', '창문', '기둥', '개구부'] };
 const VENT_PARTS = ['디퓨저', '팬', '환기캡', '공기질'];
@@ -101,7 +102,23 @@ export const PRODUCTS = [...KEPT, ...KITCHEN_PRODUCTS, ...PURCHASE_PRODUCTS, ...
 export const isListed = p => !!p && !p.hidden;
 const LISTED = PRODUCTS.filter(isListed);
 const byId = new Map(PRODUCTS.map(p => [p.id, p]));
-export const productById = id => byId.get(id) ?? null;
+// 프로젝트 제품(2026-11-27 · 구입목록 엑셀 자동 배치 — projectProducts.js): 엑셀에서 만든 제품은 그 프로젝트에 든다(project.products). 앱(main.js)이
+// setProjectProducts(() => store.get().products)로 지금 프로젝트를 잇는다 — 견적·2D·3D·속성 패널이 모두 productById를 지나므로 이 한 곳이면 된다(워커·테스트는
+// 잇지 않아 카탈로그만). 차례 = 카탈로그(학교 구입 제품 빼고) → 지금 프로젝트 → 학교 구입 제품(purchaseData): 다른 학교 프로젝트의 ss-41 · 변형 id는
+// 그 프로젝트 것이 이기고, 엑셀 카탈로그·문·창은 프로젝트가 가리지 못한다. 펼친 목록은 기록 배열이 바뀔 때만 다시 만든다(같은 내용이면 그대로).
+const SCHOOL_IDS = new Set(PURCHASE_PRODUCTS.map(p => p.id));
+let source = null, seen, seenKey = '', local = new Map();
+export function setProjectProducts(fn) { source = typeof fn === 'function' ? fn : null; seen = undefined; seenKey = ''; local = new Map(); }
+function projectProduct(id) {
+  const list = source?.();
+  if (list !== seen) {
+    seen = list;
+    const key = Array.isArray(list) && list.length ? JSON.stringify(list) : '';
+    if (key !== seenKey) { seenKey = key; local = new Map(expandProjectProducts(list).map(p => [p.id, p])); }
+  }
+  return local.get(id);
+}
+export const productById = id => { const g = byId.get(id); return (g && !SCHOOL_IDS.has(id) ? g : projectProduct(id) ?? g) ?? null; };
 export const productsIn = (category, sub = null) => LISTED.filter(p => p.category === category && (!sub || p.sub === sub));
 
 // 명세 LB-03: 카테고리 안에 들어가 있어도 항상 전체를 검색한다(오늘의집의 불편 개선). 숨김 단종은 찾지 않는다.

@@ -3,6 +3,8 @@
 // 사람이 심판한다. ui/는 view2d/·view3d/·app/을 모르므로 스토어 교체·뷰 맞추기는 콜백이 받는다.
 import { focusTrap } from './dialogBase.js';
 import { esc } from '../util/html.js';
+import { dxfDialogHtml, DXF_THICKNESS_RANGE } from './dxfDialogHtml.js';
+import { purchaseField } from './dxfPurchase.js';
 import { createDxfClient, traceInWorker } from '../io/dxf/client.js';
 import { heightHint } from '../io/dxf/classify.js';
 import { traceBackground } from '../io/dxf/trace.js';
@@ -10,14 +12,13 @@ import { layerListHtml, wallOnly, allOn } from './dxfLayerList.js';
 import { drawDxfPreview } from './dxfPreview.js';
 import { buildImportMeta } from '../io/dxfFeedback.js';
 import { dxfHeight, setDxfHeight, dxfTrace, setDxfTrace, dxfKitchenWalls, setDxfKitchenWalls, DXF_HEIGHT_RANGE } from './prefs.js';
-import { dxfNotes, UNITS, unitName } from './dxfNotes.js';   // 단위 이름 표는 알림과 한 곳(2026-10-13 · 계획 16 Task D)
-import { DXF_ERRORS, DXF_IMPORT_FAILED, DXF_TRACE_SKIPPED, DXF_REGION, DXF_REGION_LABEL,
+import { dxfNotes, unitName } from './dxfNotes.js';   // 단위 이름 표는 알림과 한 곳(2026-10-13 · 계획 16 Task D)
+import { DXF_ERRORS, DXF_IMPORT_FAILED, DXF_TRACE_SKIPPED, DXF_REGION,
   DXF_HEAD, DXF_NUMS, DXF_OPEN_END_COUNT, DXF_UNMATCHED, DXF_STEP_READ, DXF_STEP_PARSE, DXF_STEP_WALLS, DXF_STEP_ROOMS, DXF_PHASE_STEP,
-  DXF_GUIDE_LINE, DXF_GUIDE_LINK, DXF_GUIDE_HREF, DXF_NAME_DIVIDERS, DXF_EQUIPMENT_OPT, DXF_KITCHEN_WALLS } from './messages.js';
+  DXF_GUIDE_LINE, DXF_GUIDE_LINK, DXF_GUIDE_HREF } from './messages.js';
 
 const DEBOUNCE = 250;   // 체크가 바뀌면 이만큼 기다렸다 재추출 한 번(실측 재추출 ≈ 0.4 s)
-// §18.6이 글자로 정한 `기본 두께` 범위(층고 쪽 정본은 io/dxf/params.js HEIGHT_RANGE — prefs.js DXF_HEIGHT_RANGE가 재수출 · 2026-10-13 계획 16 · 최종 리뷰 F-6).
-export const DXF_THICKNESS_RANGE = [50, 1000];
+export { DXF_THICKNESS_RANGE };   // 기본 두께 범위(§18.6 — 틀과 함께 dxfDialogHtml.js)
 // 범위를 화면에만 적어 두면 지켜지지 않는다(최종 리뷰 I-1): <input min max>는 타이핑을 막지 않고
 // 이 대화상자에는 폼 제출도 없다. 층고 99999는 normalizeProject를 **빠져나간다** — floor.height와
 // wall.height만 8000으로 잘리고 room.height는 detectRooms의 `prev?.height`가 그대로 물려받아
@@ -27,52 +28,19 @@ const clampTo = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 // 메인 폴백의 캔버스(2026-10-13 · 계획 14 Task C): trace.js는 워커 사슬에 들어가 DOM을 모르므로 DOM 캔버스는 여기서 준다.
 const domCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-export function openDxfDialog({ file = null, workerFactory, traceWorkerFactory, onImported = async () => true, onCancel = () => {}, toast = () => {} } = {}) {
+// readPurchase(File) → 구입목록 읽은 결과(테스트가 갈아 끼운다 · 기본은 purchase/excel.js를 그때 불러온다 — dxfPurchase.js).
+export function openDxfDialog({ file = null, workerFactory, traceWorkerFactory, onImported = async () => true, onCancel = () => {}, toast = () => {}, readPurchase } = {}) {
   const root = document.createElement('div');
   root.className = 'modal';
   root.id = 'dxfDialog';
-  root.innerHTML = `<div class="modal-card dxf">
-    <header><h2>DXF 가져오기</h2><button type="button" name="close" aria-label="닫기">✕</button></header>
-    <p class="dxf-head" name="head"></p>
-    <p class="error" name="error" hidden></p>
-    <p class="hint" name="notice" hidden></p>
-    <p class="hint" name="guide" hidden></p>
-    <div class="dxf-body">
-      <div class="dxf-col">
-        <div class="toolbar"><input type="file" name="file" accept=".dxf" aria-label="DXF 파일"></div>
-        <div class="dxf-layer-list" name="layers"></div>
-        <div class="toolbar"><button type="button" name="wallOnly">벽 후보만</button><button type="button" name="all">전체</button><button type="button" name="auto">자동 판정 되돌리기</button></div>
-      </div>
-      <div class="dxf-col"><canvas name="preview" width="560" height="420" aria-label="추출 미리보기"></canvas></div>
-      <div class="dxf-col dxf-opts">
-        <label name="regionRow" hidden>${DXF_REGION_LABEL} <select name="region"></select></label>
-        <label>층고<input type="number" name="height" min="${DXF_HEIGHT_RANGE[0]}" max="${DXF_HEIGHT_RANGE[1]}" step="10" value="${dxfHeight()}"> mm</label>
-        <label>기본 두께 <input type="number" name="thickness" min="${DXF_THICKNESS_RANGE[0]}" max="${DXF_THICKNESS_RANGE[1]}" step="10" value="200"> mm</label>
-        <label>단위 <select name="units">${UNITS.map(([n, v]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select></label>
-        <label><input type="checkbox" name="preset" checked> 벽만 남기기</label>
-        <label><input type="checkbox" name="openFaces" checked> 창·문 레이어의 긴 선도 벽면으로 쓰기</label>
-        <label><input type="checkbox" name="autoNames" checked> 방 이름 자동</label>
-        <label><input type="checkbox" name="nameDividers"> ${esc(DXF_NAME_DIVIDERS)}</label>
-        <label><input type="checkbox" name="openings" checked> 문·창 배치</label>
-        <label><input type="checkbox" name="equipment" checked> ${esc(DXF_EQUIPMENT_OPT)}</label>
-        <label><input type="checkbox" name="kitchenWalls"${dxfKitchenWalls() ? ' checked' : ''}> ${esc(DXF_KITCHEN_WALLS)}</label>
-        <label><input type="checkbox" name="trace"${dxfTrace() ? ' checked' : ''}> 원 도면을 배경으로 남기기</label>
-        <p class="dxf-nums" name="nums"></p>
-        <p class="warn" name="warn" hidden></p>
-        <p class="warn" name="unmatched" hidden></p>
-        <p class="muted" name="hist"></p>
-        <p class="muted tiny" name="ms"></p>
-      </div>
-    </div>
-    <div class="dxf-progress" name="progress" hidden><div class="bar"><i name="bar"></i></div><span name="step"></span></div>
-    <footer><button type="button" name="cancel">취소</button><button type="button" name="import" disabled>가져오기</button></footer>
-  </div>`;
+  root.innerHTML = dxfDialogHtml({ height: dxfHeight(), kitchenWalls: dxfKitchenWalls(), trace: dxfTrace() });
   document.body.appendChild(root);
   const q = n => root.querySelector(`[name="${n}"]`);
   // 층고·두께는 **읽는 자리에서** 자른다(위 clampTo의 주석) — 워커로도 설정으로도 잘린 값만 간다.
   const heightMm = () => clampTo(Number(q('height').value) || 3500, DXF_HEIGHT_RANGE);
   const thicknessMm = () => clampTo(Number(q('thickness').value) || 200, DXF_THICKNESS_RANGE);
   const client = createDxfClient({ workerFactory });
+  const purchase = purchaseField(q('purchase'), q('purchaseInfo'), readPurchase ? { read: readPurchase } : {});   // 구입목록 엑셀(선택 · 2026-11-27)
   let summary = null, initial = new Set(), checked = new Set(), last = null, timer = 0, closed = false, importing = false, fileName = '';
   // want: 지금까지 요청된 재추출의 번호. 결과는 **그 번호가 아직 최신일 때만** 가져올 수 있다 — 옵션을 바꾼 순간부터
   // 최신 결과가 올 때까지 [가져오기]를 잠근다(2026-09-29 리뷰: 층고를 바꾸고 곧바로 누르면 옛 결과가 들어갔다).
@@ -250,7 +218,9 @@ export function openDxfDialog({ file = null, workerFactory, traceWorkerFactory, 
       }
       if (!(autoHeight && height === hint()?.height)) setDxfHeight(height);   // 레이어 꼬리에서 온 층고는 설정에 남기지 않는다(계획 16 Task A — 판정은 가져오는 값으로)
       setDxfTrace(traceOn); setDxfKitchenWalls(q('kitchenWalls').checked);
-      const ok = await onImported({ project, stats });
+      const bought = await purchase.result();   // 구입목록 엑셀(읽는 중이면 기다린다 · 못 읽었거나 안 골랐으면 null — 엑셀 없이 가져온다)
+      if (closed) return;
+      const ok = await onImported({ project, stats, purchase: bought });
       if (ok !== false) close();
     } catch (e) {
       // 호출자가 실패하면(자동 저장이 localStorage 한도를 넘는 등) 대화상자는 열린 채 이유를 말한다 —
@@ -266,7 +236,7 @@ export function openDxfDialog({ file = null, workerFactory, traceWorkerFactory, 
 
   q('file').addEventListener('change', ev => load(ev.target.files?.[0] ?? file));
   root.addEventListener('dragover', ev => ev.preventDefault());
-  root.addEventListener('drop', ev => { ev.preventDefault(); load(ev.dataTransfer?.files?.[0]); });
+  root.addEventListener('drop', ev => { ev.preventDefault(); const f = ev.dataTransfer?.files?.[0]; if (/\.xls[xm]?$/i.test(f?.name ?? '')) purchase.load(f); else load(f); });
   q('close').addEventListener('click', cancel);
   q('cancel').addEventListener('click', cancel);
   q('import').addEventListener('click', doImport);

@@ -1,4 +1,4 @@
-import { CATEGORIES, PRODUCTS, productsIn, searchProducts, sortProducts, fmtSize, ATTACH_LABELS, CATEGORY_COLORS } from '../products/catalog.js';
+import { CATEGORIES, PRODUCTS, productById, productsIn, searchProducts, sortProducts, fmtSize, ATTACH_LABELS, CATEGORY_COLORS } from '../products/catalog.js';
 import { symbolSvg } from '../products/symbols.js';
 import { activeFloor } from '../state/schema.js';
 import { esc } from '../util/html.js';
@@ -38,7 +38,8 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
   function visible() {
     if (st.q.trim()) return sortProducts(searchProducts(st.q), st.sort);       // 검색은 항상 전체 검색(명세 LB-03)
     if (st.tab === 'fav') return sortProducts(favProducts(), st.sort);
-    if (st.tab === 'placed') { const m = placedCounts(); return sortProducts(PRODUCTS.filter(p => m.has(p.id)), st.sort); }
+    // 배치된 제품은 productById로 푼다(2026-11-27): 구입목록 엑셀에서 만든 프로젝트 제품은 카탈로그 목록(PRODUCTS) 밖이다
+    if (st.tab === 'placed') { const m = placedCounts(); return sortProducts([...m.keys()].map(productById).filter(Boolean), st.sort); }
     // 칩이 없는 '전체'(§15.8)는 여기 오지 않는다 — renderList가 groupedHtml()로 먼저 그린다(계획 17 Task 4).
     return sortProducts(productsIn(st.category, st.sub), st.sort);
   }
@@ -126,7 +127,7 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
     if (sub) { st.sub = sub.dataset.sub || null; render(); return; }
     const tile = ev.target.closest('.tile');
     if (tile) {
-      const p = PRODUCTS.find(x => x.id === tile.dataset.id);
+      const p = productById(tile.dataset.id);
       if (!p) return;
       const mode = st.mode, itemIds = [...st.replaceIds];
       if (mode === 'replace') { st.mode = 'place'; st.replaceIds = []; renderTabs(); }
@@ -141,7 +142,7 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
   // (dragover에서는 getData가 막혀 있다) ui 상태에 id를 실어 캔버스가 고스트를 그리게 한다.
   const onDragStart = ev => {
     const tile = ev.target.closest?.('.tile');
-    const p = tile && PRODUCTS.find(x => x.id === tile.dataset.id);
+    const p = tile && productById(tile.dataset.id);
     if (!p) return;
     ev.dataTransfer?.setData('text/x-product', p.id);
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';

@@ -8,11 +8,13 @@ import { CONFIRM_LOAD, DXF_IMPORTED } from '../ui/messages.js';
 
 export function createDxfActions({
   store, ui, view, toast = () => {}, isDirty = () => false, markSaved = () => {},
-  saveNow = () => {}, onProjectSwap = () => {}, confirm = confirmDialog, openDialog = openDxfDialog, workerFactory,
+  saveNow = () => {}, onProjectSwap = () => {}, confirm = confirmDialog, openDialog = openDxfDialog, workerFactory, applyPurchase = async () => null,
 } = {}) {
   // fileActions.loadFile과 **같은 순서**다: 작업 중이면 먼저 묻고, 확인 뒤에 자동 저장본을
   // 최신으로 만들고, 그다음 교체한다. false를 돌려주면 대화상자는 열린 채 남는다.
-  const onImported = async ({ project, stats }) => {
+  // purchase = 검토 창에서 함께 고른 구입목록 엑셀을 읽은 결과(없으면 null · 2026-11-27): 교체 **뒤에** 따로 한 단계로 적용한다(app/purchaseActions.js) —
+  // Ctrl+Z가 엑셀 적용만 되돌리고 가져온 도면은 남는다. 적용이 실패해도 가져오기는 끝난 것이다(알림만).
+  const onImported = async ({ project, stats, purchase = null }) => {
     if (!projectIsEmpty(store.get()) && isDirty()) {
       if (!(await confirm(CONFIRM_LOAD))) return false;
       saveNow();
@@ -31,6 +33,7 @@ export function createDxfActions({
       openEnds: stats.openEnds?.length ? { pts: stats.openEnds, index: 0, floor: activeFloor(store.get())?.id } : null,
     });
     toast(DXF_IMPORTED(stats.walls, stats.rooms));
+    if (purchase) await applyPurchase(purchase);
     return true;
   };
   const open = (file = null) => openDialog({ file, workerFactory, onImported, toast });

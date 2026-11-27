@@ -309,3 +309,6 @@ button.primary, .primary { background: var(--accent); color: var(--on-accent); b
 .fp-aim:empty { display: none; }
 /* 모니터 맞추기: 테두리까지 포함한 바깥 가로가 카드 가로다(border-box). */
 .calib-rect { box-sizing: border-box; margin: 12px 0; background: rgba(31, 95, 208, 0.16); border: 2px solid #1f5fd0; border-radius: 10px; }
+/* 구입목록 자동 배치 결과 창(2026-11-27 · ui/purchaseDialog.js): 요약 한 줄 + 갈래별 목록(길면 창 안에서 스크롤). */
+.modal-card.purchase { width: min(640px, 94vw); max-height: 86vh; display: flex; flex-direction: column; } .purchase-sum { font-weight: 600; margin: 6px 0 8px; }
+.purchase-body { overflow: auto; flex: 1 1 auto; } .purchase-body h3 { font-size: 13px; margin: 10px 0 4px; } .purchase-list { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.5; } .modal-card.purchase .toolbar { justify-content: flex-end; }

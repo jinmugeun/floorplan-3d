@@ -14,6 +14,7 @@ import { buildOpenings } from './openings.js';
 import { setBlockTable } from './blockOpenings.js';
 import { checkRoles } from './roles.js';
 import { DXF_PARAMS } from './params.js';
+import { purchaseLabels, nearBox } from '../../purchase/labels.js';
 
 const HUGE_EXTENTS = 10_000_000;   // 10 km — 여러 장이 한 파일에 흩어져 있다는 신호(§18.5)
 // roles: 이 도면의 역할표(roles.checkRoles의 table · 2026-10-12 계획 12 Task 9) — parse 메시지의 옵션으로 오고, prepare(레이어 행)와
@@ -151,6 +152,10 @@ function doExtract(opts = {}) {
       buildOpenings({ ex, walls, toApp, scale: 1, openingLayers: openRole, wallLayers: wallSet, gaps: r.gaps }),
   });
   const tRooms = performance.now() - t1;
+  // 구입 번호 글자(2026-11-27 · 구입목록 엑셀 자동 배치): 레이어 이름에 구입·재사용이 든 숫자 글자(꺼진 레이어도) → 앱 좌표(벽 상자 ± 3 m) → meta.purchaseLabels.
+  // 엑셀을 가져오기와 함께 주든 나중에 더보기 메뉴로 주든 이 글자로 짝을 짓는다(purchase/project.js). 글자가 없으면 meta를 건드리지 않는다.
+  const labels = purchaseLabels(ex.texts, built.toApp, nearBox(built.stats.size));
+  if (labels.length) built.project.meta = { ...built.project.meta, purchaseLabels: { floor: built.project.floors[0].id, labels } };
   // 트레이스는 **ROI 안 · 꺼지지 않은 레이어를 전부** 그린다(체크 여부와 무관): 사람이 이어야 할
   // 경계(식당·조리실의 배식대)가 체크 해제된 급식기구 레이어에 있기 때문이다(§18.6).
   let trace = null, tTrace = 0;

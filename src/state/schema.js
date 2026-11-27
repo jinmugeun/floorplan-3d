@@ -4,6 +4,7 @@ import { materialById } from '../materials/catalog.js';
 import { normalizeEquipProps, hoodCmh } from '../vent/equipment.js';
 import { normalizeDuct } from './ductSchema.js';
 import { defaultFloorName, isDefaultFloorName } from './schemaFloors.js';
+import { normalizeProjectProducts } from './schemaProducts.js';   // 구입목록 엑셀에서 만든 프로젝트 제품(2026-11-27)
 
 let counter = 0;
 export const SCHEMA_VERSION = 1;
@@ -237,6 +238,7 @@ export function normalizeProject(p) {
     activeFloor: Number.isInteger(active) && active >= 0 && active < floors.length ? active : 0,
     camera: { ...def.camera, ...obj(src.camera) },
     view: normalizeView(src.view, def.view),
+    products: normalizeProjectProducts(src.products),   // 없으면 undefined(키 없이 저장)
   };
 }
 

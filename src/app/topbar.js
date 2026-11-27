@@ -5,6 +5,7 @@ import { openEstimateDialog } from '../ui/estimateDialog.js';
 import { openSpecDialog } from '../ui/specDialog.js';
 import { confirmDialog } from '../ui/confirmDialog.js';
 import { savedAuto, savedManual, SAVED_DIRTY, SAVED_NONE, SHOT_SAVED, DXF_EXPORT_MENU, DXF_EXPORT_AS_MENU, DXF_FEEDBACK_MENU } from '../ui/messages.js';
+import { PURCHASE_MENU } from '../ui/purchaseMessages.js';
 
 // 저장 표시 한 곳(§14.10 → §15.7). 수동 저장도 시각을 갖는다("파일로 저장했습니다"만 적혀 시각이
 // 사라진 것이 감사 §18이다). 문구는 messages.js에서 온다.
@@ -44,6 +45,8 @@ export function createTopbar({ store, ui, shell, menu, view3d, actions = {} }) {
     { label: DXF_EXPORT_AS_MENU, onSelect: () => actions.exportDxfArchisketch?.() },
     // 2026-10-12 · 계획 12 Task 10: 가져온 직후와 지금의 차이(교정 기록)를 JSON으로 — 사용자가 보내 주면 코퍼스 라벨이 된다.
     { label: DXF_FEEDBACK_MENU, onSelect: () => actions.exportDxfFeedback?.() },
+    // 2026-11-27: 학교 구입목록 엑셀을 지금 프로젝트에 — DXF로 가져올 때 남긴 구입 번호 글자대로 도면 기구를 구입 제품(엑셀 규격 크기)으로 바꾼다(app/purchaseActions.js).
+    { label: PURCHASE_MENU, onSelect: () => actions.applyPurchase?.() },
     { label: '나가기', onSelect: () => actions.exit?.() },
   ];
 

@@ -46,10 +46,13 @@ import { createFirstRoomFit } from './app/firstRoomFit.js';
 import { serializeProject, downloadText, startAutosave, loadAutosave, filenameFor } from './io/file.js';
 import { createFileActions } from './app/fileActions.js';
 import { createDxfActions } from './app/dxfActions.js';
+import { createPurchaseActions } from './app/purchaseActions.js';
+import { setProjectProducts } from './products/catalog.js';
 import { stickyTools } from './ui/prefs.js';
 import { FP_NO_LOCK, FP_RELEASED, SAVED_MANUAL, PASTE_RESULT, COPIED, COPIED_N, REPLACE_NONE, REPLACE_DONE, MATERIAL_REPLACED, STRUCTURES_SHOWN, PLAN_LOCKED } from './ui/messages.js';
 
 const store = createStore(createEmptyProject());
+setProjectProducts(() => store.get().products);   // 구입목록 엑셀에서 만든 프로젝트 제품도 productById가 푼다(2026-11-27 · products/catalog.js)
 const ui = createUiState();
 let layersPanel = null;   // 아래에서 만든다: 레일 탭을 열 때 선택 행을 보여 주려면 핸들이 필요하다(§17.6(3))
 const shell = createShell(document.getElementById('app'), { store, ui, onGizmoMode: m => view3d.setGizmoMode(m), onMinimapResize: () => minimap?.requestRender(), onOpenKeymap: () => openSettingsDialog({ store, tab: 'keys' }), onExitFp: () => setMode('iso'), onToolChange: () => view.requestRender(), onPanelShow: name => { if (name === 'layers') layersPanel?.reveal(); }, onLabelDensity: () => view3d.refreshLabels(), onFirstRoom: () => setTool('room'), onFpPrefs: () => view3d.refreshFp(), onFpCalib: () => openScreenCalib({ onSave: () => view3d.refreshFp() }) });
@@ -239,7 +242,8 @@ const auto = startAutosave(store, { onSaved: t => saveInd.markSaved('auto', t) }
 // 한 프로젝트 세션에 한 번만 튀고, 같은 자리에서 첫 방 유도(firstRoomHint)도 끈다.
 // 프로젝트를 갈아 끼우는 길은 스스로 fit을 부르므로 래치만 다시 잡는다(onProjectSwap = rearm).
 const firstRoomFit = createFirstRoomFit({ store, ui, view });
-const dxf = createDxfActions({ store, ui, view, toast: shell.toast, isDirty: () => dirty.isDirty(), markSaved: saveInd.markSaved, saveNow: () => auto.saveNow(), onProjectSwap: firstRoomFit.rearm });
+const purchase = createPurchaseActions({ store, toast: shell.toast });   // 구입목록 엑셀 → 도면 번호대로 구입 제품(가져오기 창 · 더보기 메뉴 — 2026-11-27)
+const dxf = createDxfActions({ store, ui, view, toast: shell.toast, isDirty: () => dirty.isDirty(), markSaved: saveInd.markSaved, saveNow: () => auto.saveNow(), onProjectSwap: firstRoomFit.rearm, applyPurchase: purchase.apply });
 const project = createProjectActions({ store, ui, view, toast: shell.toast, restored, isDirty: () => dirty.isDirty(), markSaved: saveInd.markSaved, saveNow: () => auto.saveNow(), onProjectSwap: firstRoomFit.rearm, onDxf: () => dxf.open() });
 // 온보딩을 닫으면 배너가 다음 행동을 가리킨다(§16.12 · 감사 §47). 시작 화면의 DXF·배경 카드가 연 대화상자가 **닫힌 뒤**에 뜬다
 // (2026-10-06 · 계획 10 이월 ③ — 그 전에는 온보딩이 검토 창 뒤에 떠서 캡처 keydown으로 Esc·화살표를 삼켰다).
@@ -252,7 +256,7 @@ document.getElementById('btnSave').addEventListener('click', () => {
   saveInd.markSaved('manual');  // 그다음 "파일로 저장"으로 덮는다(표시 문구가 수동 저장이 된다)
   shell.toast(SAVED_MANUAL);
 });
-createTopbar({ store, ui, shell, menu, view3d, actions: project.actions });
+createTopbar({ store, ui, shell, menu, view3d, actions: { ...project.actions, applyPurchase: purchase.chooseAndApply } });
 
 const files = createFileActions({ store, ui, view, view3d, toast: shell.toast, isDirty: () => dirty.isDirty(), markSaved: saveInd.markSaved, saveNow: () => auto.saveNow(), onProjectSwap: firstRoomFit.rearm, onDxfFile: f => dxf.onDxfFile(f) });
 document.getElementById('btnLoad').addEventListener('click', () => files.openFileDialog());
@@ -267,4 +271,4 @@ window.addEventListener('keydown', createKeyHandler({ store, ui, view, setTool, 
 
 }));
 setTool('select'); view.fit(); minimap.fit(500);
-if (import.meta.env.DEV) window.__app = { store, ui, view, view3d, actions: project.actions, dirty }; // 브라우저 검증용, 개발 빌드에서만
+if (import.meta.env.DEV) window.__app = { store, ui, view, view3d, actions: project.actions, dirty, purchase }; // 브라우저 검증용, 개발 빌드에서만

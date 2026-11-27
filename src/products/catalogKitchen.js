@@ -10,7 +10,7 @@ import data from './kitchenData.js';
 import purchase from './purchaseData.js';
 import kitchenAssets from './kitchenAssets.js';
 import { expandRow, KITCHEN_CHIPS } from './kitchenRules.js';
-import { purchaseProducts } from './purchaseProducts.js';
+import { purchaseProducts, purchaseVariant } from './purchaseProducts.js';
 import { LEGACY_PRODUCTS } from './catalogLegacy.js';
 
 // 계획 20(2026-11-06): 학교 구입목록 제품(purchaseProducts — 카탈로그에 없는 것 · 덮어쓴 것)은 PURCHASE_PRODUCTS다. 엑셀 제품(KITCHEN_PRODUCTS)에서는
@@ -27,8 +27,7 @@ const purchaseBase = new Map([...KITCHEN_PRODUCTS, ...PURCHASE_BASE].map(p => [p
 export const PURCHASE_VARIANTS = (purchase.variants ?? []).map(v => {
   const base = purchaseBase.get(v.of);
   if (!base) throw new Error(`구입목록 변형 ${v.id}: 원 제품 ${v.of}이 카탈로그에 없다`);
-  // 코드는 제품마다 하나(DXF 기구 왕복 EQ- 블록의 열쇠 · catalog.test) → <원 코드>-<구입목록 번호>
-  return { ...base, id: v.id, code: `${base.code}-${v.no}`, size: [...v.size], hidden: true, extra: { ...base.extra, variantOf: base.id, purchaseNo: v.no, school: purchase.school } };
+  return purchaseVariant(v, base, purchase.school);   // 코드 = <원 코드>-<구입목록 번호>(purchaseProducts.js)
 });
 export const PURCHASE_PRODUCTS = [...PURCHASE_BASE, ...PURCHASE_VARIANTS];
 const ALL = [...KITCHEN_PRODUCTS, ...PURCHASE_PRODUCTS];
