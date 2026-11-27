@@ -63,7 +63,8 @@ export function createFacePicker({ renderer, getCamera, scene, getGroup, store, 
   }
 
   let down = null;
-  const onDown = ev => { if (ev.button === 0 && getMode() !== 'fp') down = [ev.clientX, ev.clientY]; };
+  const placing = () => ui.get().tool === 'place';   // 배치 도구가 켜진 동안 3D 클릭·우클릭은 3D 배치(place3d.js)의 몫이다
+  const onDown = ev => { if (ev.button === 0 && getMode() !== 'fp' && !placing()) down = [ev.clientX, ev.clientY]; };
   const onUp = ev => {
     const start = down; down = null;
     // 기즈모 드래그로 끝난 pointerup은 선택이 아니다(TransformControls는 같은 요소의 이벤트를 막지 않는다).
@@ -88,7 +89,7 @@ export function createFacePicker({ renderer, getCamera, scene, getGroup, store, 
   const onMenu = ev => {
     // defaultPrevented는 보지 않는다: OrbitControls가 enabled인 동안 모든 contextmenu를 먼저 막으므로
     // 그것으로는 "아이템 피커가 이미 열었다"를 알 수 없다. 아래 hit.kind === 'item'이 그 판정을 한다.
-    if (getMode() === 'fp') return;
+    if (getMode() === 'fp' || placing()) return;   // 배치 중 제자리 우클릭은 배치 취소다(면 메뉴를 열지 않는다)
     const hit = hitAt(ev, { skipItems: !!ui.get().matPick });
     if (!hit || hit.kind === 'item') return;
     ev.preventDefault();

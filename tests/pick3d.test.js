@@ -38,8 +38,9 @@ describe('3D 편집 계산', () => {
     expect(wrapped.rot).toBe(330); // 음수 각도도 0~360으로 정규화된다
   });
 
-  test('기즈모 축: 이동은 바닥면(XZ), 회전은 수직축(Y)만 보여 준다', () => {
-    expect(gizmoAxes('translate')).toEqual({ showX: true, showY: false, showZ: true });
+  // 2026-11-27: 이동에 위아래(초록 Y 화살표)가 더해졌다 — 세로 평면·가운데 점은 빠진다(tests/gizmoLift.test.js).
+  test('기즈모 축: 이동은 세 축(바닥면 + 위아래), 회전은 수직축(Y)만 보여 준다', () => {
+    expect(gizmoAxes('translate')).toEqual({ showX: true, showY: true, showZ: true });
     expect(gizmoAxes('rotate')).toEqual({ showX: false, showY: true, showZ: false });
     expect(gizmoAxes(undefined)).toEqual(gizmoAxes('translate'));
   });
@@ -223,7 +224,7 @@ describe('3D 아이템 피커', () => {
   test('기즈모 모드 토글이 모드와 보이는 축을 함께 바꾼다', () => {
     const a = setupPicker();
     expect(a.picker.getGizmoMode()).toBe('translate');
-    expect([a.gizmo.mode, a.gizmo.showX, a.gizmo.showY, a.gizmo.showZ]).toEqual(['translate', true, false, true]);
+    expect([a.gizmo.mode, a.gizmo.showX, a.gizmo.showY, a.gizmo.showZ]).toEqual(['translate', true, true, true]);
     a.picker.setGizmoMode('rotate');
     expect(a.picker.getGizmoMode()).toBe('rotate');
     expect([a.gizmo.mode, a.gizmo.showX, a.gizmo.showY, a.gizmo.showZ]).toEqual(['rotate', false, true, false]);

@@ -12,14 +12,14 @@ import { headingDeg, toWorldXY } from './camera.js';
 import { createFirstPerson } from './firstPerson.js'; import { createFpMode } from './fpMode.js';
 import { orthoViewParams, createItemPicker, createDragLatch } from './pick3d.js';
 import { createFacePicker } from './facePick.js';
-import { createBodyDrag } from './bodyDrag.js';
+import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
 import { createOrthoView } from './orthoView.js';
 import { cullLabels, createCameraWatch, labelRefreshKind, LABEL_DEBOUNCE_MS } from './labels3d.js';
 import { labelDensity } from '../ui/prefs.js';
 import { createRebuildGate, shaderPrewarm } from './rebuildGate.js';
 import { warmShaders } from './shaderWarm.js'; import { enableAssets, onAssetsReady, setEnvMap } from './itemAssets.js'; import { createEnvMap } from './envMap.js';
 
-export function createView3D(container, store, ui, { onFpFallback = () => {}, openMenu = () => {}, itemActions = {}, surfaceActions = {}, onOrthoView = () => {} } = {}) {
+export function createView3D(container, store, ui, { onFpFallback = () => {}, openMenu = () => {}, itemActions = {}, surfaceActions = {}, onOrthoView = () => {}, place = {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; installOutline(renderer, { enabled: () => outlineEnabled(store.get().view) });   // 윤곽선 = renderer.render를 감싼 후처리(계획 17 Task 6 — 화면·1인칭·투영·렌더샷이 같은 render 줄로 탄다)
   container.appendChild(renderer.domElement); enableAssets(); let envMap = null; try { envMap = createEnvMap(renderer); setEnvMap(envMap); } catch (e) { console.warn(`환경 맵 생략: ${e?.message ?? e}`); }   // 실사 에셋은 3D가 있을 때만 받는다(계획 15 Task B — 그 전에는 requestAsset이 no-op) · 환경 맵은 에셋 재질만(envMap.js · 계획 15b — 금속 생성 모델이 검게 보이지 않게)
@@ -72,6 +72,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   const facePicker = createFacePicker({ renderer, getCamera: () => ov.camera() ?? camera, scene, getGroup: () => group, store, ui, openMenu, surfaceActions, getMode: () => mode, requestRender, dragLatch });
   // 몸체 드래그(바닥 위 이동)와 벽 부착 제품의 슬라이드 핸들. 기즈모와 같은 빗장·트랜잭션 계약을 쓴다.
   bodyDrag = createBodyDrag({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, controls, requestRender, dragLatch, getMode: () => mode, isOrtho: () => ov.isActive(), onEnd: () => reattachPicker() });
+  const placer = createPlace3D({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, getMode: () => mode, isOrtho: () => ov.isActive(), requestRender, ...place });   // 피커들 다음에 건다(배치 중에는 피커가 물러나고 이것이 클릭·우클릭을 받는다)
   function rebuild() { if (group) { scene.remove(group); disposeGroup(group); } group = buildFloorGroup(activeFloor(store.get()), store.get().view); scene.add(group); if (mode === 'fp') fpMode.prepGroup(group); reattachPicker(); scheduleLabelCull(); }
   function resize() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
@@ -294,5 +295,5 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   return { renderer, scene, controls, setMode, getMode: () => mode, setProjection, applyCameraPreset, applySun, getCamera: () => camera, zoomBy, fit, renderImage: gate.fresh(renderImage), ensureFresh: gate.ensureFresh, getCameraInfo, setTarget, requestRender, cycleFpFov: () => fpMode.cycleFov(), refreshFp: () => fpMode.refresh(), fpEscapeConsumed: () => fpCtl.escapeConsumed(),
     // 라벨 밀도는 kvp라 sceneSignature에 없다(§17.10). '끔' 진입·이탈만 다시 짓고 나머지는 다시 센다(I-2).
     refreshLabels() { const d = labelDensity(), kind = labelRefreshKind(lastDensity, d); lastDensity = d; if (kind === 'rebuild') gate.invalidate(); else scheduleLabelCull(); requestRender(); },
-    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, setGizmoMode: m => picker.setGizmoMode(m), getGizmoMode: () => picker.getGizmoMode(), capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fpMode.destroy(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
+    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, setGizmoMode: m => picker.setGizmoMode(m), getGizmoMode: () => picker.getGizmoMode(), capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); placer.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fpMode.destroy(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
 }

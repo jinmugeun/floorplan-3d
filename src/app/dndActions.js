@@ -8,12 +8,13 @@
 // dataTransfer.getData가 막혀 있다).
 import { productById } from '../products/catalog.js';
 import { DROP_NEEDS_WALL } from '../ui/messages.js';
+import { canPlace as placeable } from '../state/placement.js';
 
 // 벽 부착 제품은 벽에 붙지 않으면 놓을 자리가 아니다(고스트에 wallId가 없다): 드롭 지점이 "여기"라는
 // 뜻이 분명한 동작이므로, 엉뚱한 곳에 떠 있는 제품을 만드는 대신 아무 일도 하지 않는다.
 // 다만 **말없이** 아무 일도 하지 않으면 안 된다: 규칙을 토스트로 알린다(§14.8의 "조용한 무동작 금지",
-// structTool이 개구부를 거부할 때와 같은 방식이다).
-const placeable = (product, ghost) => product.attach !== 'wall' || !!ghost?.item?.wallId;
+// structTool이 개구부를 거부할 때와 같은 방식이다). 판정은 배치 도구·3D 배치와 한 벌이다(state/placement.js).
+// 3D 화면에 끌어 놓기도 이 배선을 그대로 지난다 — 점만 3D 광선이 바닥과 만나는 곳이다(view3d/place3d.js).
 
 export function createDndActions({ ui, view, startPlace, pending = () => null, setTool = () => {}, toast = () => {} }) {
   // 드래그 미리보기를 켜기 전의 도구·대기 제품. 드롭 없이 끝나면 그대로 돌려놓는다:

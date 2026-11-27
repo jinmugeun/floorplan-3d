@@ -36,13 +36,14 @@ export function dragPointOnPlane(ray, y) {
 
 // 원위치 고스트: 선택된 아이템 메시의 복제본을 반투명으로. 재질은 반드시 복제한다(원본을 물들이면
 // 드래그가 끝난 뒤에도 그 아이템이 반투명으로 남는다 — tintGizmo가 배운 것과 같은 함정이다).
-export function makeGhost(object) {
+// opacity는 3D 배치 고스트(place3d.js — 2D 배치 고스트와 같은 0.6)가 준다. 기본은 원위치 고스트 값 그대로다.
+export function makeGhost(object, opacity = GHOST_OPACITY) {
   const g = object.clone(true);
   g.name = 'ghost';
   g.traverse(o => {
     if (!o.material) return;
     o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
-    for (const m of [].concat(o.material)) { m.transparent = true; m.opacity = GHOST_OPACITY; m.depthWrite = false; }
+    for (const m of [].concat(o.material)) { m.transparent = true; m.opacity = opacity; m.depthWrite = false; }
   });
   return g;
 }
@@ -84,7 +85,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   function refresh() {
     dropHandle();
     const it = selected();
-    if (it && !it.locked && it.attach === 'wall' && it.wallId && getMode() !== 'fp' && !isOrtho() && itemVisible3(it, store.get().view?.v3 ?? {})) {
+    if (it && !it.locked && it.attach === 'wall' && it.wallId && getMode() !== 'fp' && !isOrtho() && ui.get().tool !== 'place' && itemVisible3(it, store.get().view?.v3 ?? {})) {   // 배치 중에는 기즈모처럼 핸들도 거둔다
       handle = new THREE.Mesh(new THREE.SphereGeometry(SLIDE_HANDLE_R, 16, 12), new THREE.MeshBasicMaterial({ color: GIZMO_COLORS.plane }));
       handle.name = 'slideHandle';
       handle.userData.itemId = it.id;
@@ -99,8 +100,8 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     // controls.enabled === false이면 기즈모 축 드래그가 이 pointerdown을 이미 먹었다(리뷰 I-3):
     // TransformControls의 리스너가 먼저 돌아 dragging-changed가 궤도 조작을 끈 상태다. 같은 이벤트로
     // 몸체 드래그까지 열면 한 프레임에 두 기계가 같은 필드를 쓴다. 고정 투영 뷰도 열지 않는다(I-1).
-    // 이미 드래그 중이면 두 번째 pointerdown으로 갈아타지 않는다(M-6).
-    if (ev.button !== 0 || drag || getMode() === 'fp' || isOrtho() || ui.get().matPick || controls?.enabled === false) return;
+    // 이미 드래그 중이면 두 번째 pointerdown으로 갈아타지 않는다(M-6). 배치 도구가 켜진 동안의 클릭은 3D 배치(place3d.js)의 몫이다.
+    if (ev.button !== 0 || drag || getMode() === 'fp' || isOrtho() || ui.get().matPick || ui.get().tool === 'place' || controls?.enabled === false) return;
     const it = selected();
     if (!it) return;
     setRay(ev);

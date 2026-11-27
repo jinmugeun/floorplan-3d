@@ -1,6 +1,5 @@
-import { activeFloor, createItem } from '../../state/schema.js';
-import { addItem } from '../../state/floorOps.js';
-import { snapItemPos, nearestWallPlacement, WALL_ATTACH_DIST } from '../../geom/items.js';
+import { activeFloor } from '../../state/schema.js';
+import { placeGhost, commitPlace } from '../../state/placement.js';
 import { drawItem } from '../items2d.js';
 import { DROP_NEEDS_WALL } from '../../ui/messages.js';
 
@@ -18,27 +17,10 @@ export function drawGhost(ctx, v, ghost) {
 }
 
 // 라이브러리 타일을 누르면 켜지는 도구. 한 번 배치하면 선택 도구로 돌아간다(오늘의집과 같은 동작).
+// 고스트·놓기 규칙은 state/placement.js 한 벌이다 — 3D 배치(view3d/place3d.js)가 같은 함수를 지난다(2026-11-27).
 export function createPlaceTool({ store, ui, view, product, onDone = () => {}, toast = () => {} }) {
-  const floor = () => activeFloor(store.get());
-  const embed = !!product.opening; // 문·창·개구부는 벽 두께 안에 박힌다
+  const ghostAt = (p, noSnap) => placeGhost(activeFloor(store.get()), product, p, { noSnap });
   let ghost = ghostAt([0, 0], false);
-
-  function ghostAt(p, noSnap) {
-    const f = floor();
-    const item = createItem(product, { pos: [p[0], p[1]] });
-    if (product.attach === 'ceiling') {
-      item.z = Math.max(0, Math.round(f.height - item.size[2]));  // 천장에 매단다
-      return { item, guides: [] };
-    }
-    if (product.attach === 'wall') {
-      const hit = nearestWallPlacement(f.walls, p, item.size, WALL_ATTACH_DIST, { embed });
-      if (!hit) return { item, guides: [] };
-      return { item: { ...item, pos: [hit.pos[0], hit.pos[1]], rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side }, guides: [] };
-    }
-    if (noSnap) return { item, guides: [] };
-    const s = snapItemPos(item, { walls: f.walls, items: f.items.filter(i => !i.hidden) });
-    return { item: { ...item, pos: s.pos }, guides: s.guides };
-  }
 
   return {
     name: 'place', opts: {}, product,
@@ -50,11 +32,9 @@ export function createPlaceTool({ store, ui, view, product, onDone = () => {}, t
       // 벽 부착 제품은 벽 위에만 놓인다(§16.12 · 감사 §40). 끌어 놓기 경로(app/dndActions.js)가
       // 쓰는 것과 **같은 문구**로 알리고 놓지 않는다 — 두 경로가 다르게 동작하던 자리다.
       // 도구는 켜진 채 남는다: 벽을 그린 뒤 다시 클릭할 수 있다.
-      if (product.attach === 'wall' && !ghost.item.wallId) { toast(DROP_NEEDS_WALL); return; }
-      const item = { ...ghost.item, pos: [Math.round(ghost.item.pos[0]), Math.round(ghost.item.pos[1])] };
-      addItem(store, item);
-      ui.set({ selection: { type: 'item', id: item.id } });
-      onDone(item.id); // 인터페이스대로 새 아이템 id를 넘긴다(취소 경로는 인자 없음)
+      const id = commitPlace(store, ui, product, ghost);
+      if (!id) { toast(DROP_NEEDS_WALL); return; }
+      onDone(id); // 인터페이스대로 새 아이템 id를 넘긴다(취소 경로는 인자 없음)
     },
     onPointerUp() {},
     onKey(ev) { if (ev.key === 'Escape') { onDone(); return true; } return false; },

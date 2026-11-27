@@ -101,7 +101,8 @@ const itemActions = {
 const surfaceActions = {
   toPlanView: () => setMode('2d'),
 };
-const view3d = createView3D(shell.els.view3d, store, ui, { onFpFallback: (on, why) => { if (on) shell.toast(why === 'released' ? FP_RELEASED : FP_NO_LOCK); }, openMenu: (x, y, items) => menu.open(x, y, items), itemActions, surfaceActions, onOrthoView: name => { if (viewPreset) viewPreset.value = name ?? ''; shell.setOrtho(name); } }); // 투영 뷰에서는 기즈모가 없으므로 버튼도 함께 숨긴다
+const view3d = createView3D(shell.els.view3d, store, ui, { onFpFallback: (on, why) => { if (on) shell.toast(why === 'released' ? FP_RELEASED : FP_NO_LOCK); }, openMenu: (x, y, items) => menu.open(x, y, items), itemActions, surfaceActions, onOrthoView: name => { if (viewPreset) viewPreset.value = name ?? ''; shell.setOrtho(name); },
+  place: { getProduct: () => pendingProduct, onDone: () => setTool('select'), toast: shell.toast, onDragOver: p => dnd?.onDragOver(p), onDrop: p => dnd?.onDrop(p), onDragLeave: () => dnd?.onDragLeave() } }); // 투영 뷰에서는 기즈모가 없으므로 버튼도 함께 숨긴다 · place = 3D 배치(view3d/place3d.js — 라이브러리 클릭·끌어 놓기가 2D와 같은 배치 도구·배선을 지난다)
 minimap = createMinimap(shell.els.minimap, store, ui, { view2d: view, view3d });
 view3d.controls.addEventListener('change', () => minimap.requestRender()); // 3D 궤도 드래그도 미니맵을 다시 그린다
 // 교체 대상이 그 사이 지워졌을 수 있다: 실제로 바꾼 개수를 세어 토스트를 띄운다.

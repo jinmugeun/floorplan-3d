@@ -8,6 +8,7 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 // 이 카메라와 같은 값을 써야 자리가 맞는다. 인쇄물 포매터(io/specSheet.js)가 아니라 geom/에 두어
 // 3D 카메라가 카탈로그·풍량까지 딸린 모듈에 의존하지 않는다(view3d → geom은 이미 여는 방향이다).
 import { elevationFrame, planFrame } from '../geom/elevation.js';
+import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
 
 // three 오브젝트(m, y = 위) → 아이템 필드(mm, z = 밑면 높이, rot = 화면 시계 방향 각도)
 // rot은 정수 도로 반올림한다: 15° 스냅의 부동소수 오차가 문서에 남지 않게.
@@ -44,9 +45,9 @@ export function disposeGizmo(gizmo, scene) {
   if (helper) scene.remove(helper);
 }
 
-// 기즈모 모드별로 보이는 축. 이동은 바닥면(XZ), 회전은 수직축(Y)만.
+// 기즈모 모드별로 보이는 축. 이동은 세 축(바닥면 X·Z + 위아래 Y — 세로 평면·가운데 점은 trimTranslateHandles가 뺀다), 회전은 수직축(Y)만.
 export function gizmoAxes(mode) {
-  return mode === 'rotate' ? { showX: false, showY: true, showZ: false } : { showX: true, showY: false, showZ: true };
+  return mode === 'rotate' ? { showX: false, showY: true, showZ: false } : { showX: true, showY: true, showZ: true };
 }
 
 // 기즈모 축 배색(§13.6). 오늘의집과 같은 방향: 축은 신호색, 평면 핸들은 주황. 설정은 두지 않는다.
@@ -138,6 +139,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   gizmo.setTranslationSnap(0.01);        // 10mm
   gizmo.setRotationSnap(THREE.MathUtils.degToRad(15));
   scene.add(gizmo.getHelper ? gizmo.getHelper() : gizmo);
+  trimTranslateHandles(gizmo);           // 이동은 화살표 셋 + 바닥 평면 핸들만(gizmoLift.js)
   tintGizmo(gizmo);                      // 첫 렌더 전에 칠한다(§13.6)
   gizmo.enabled = false;
   let current = null, pending = null;   // pending: 기즈모 드래그 중의 미리보기 패치(store에는 드래그가 끝날 때 한 번만 쓴다)
@@ -158,7 +160,8 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   };
 
   let down = null;
-  const onDown = ev => { if (getMode() === 'fp' || ui.get().matPick) return; if (ev.button === 0) down = [ev.clientX, ev.clientY]; };
+  const placing = () => ui.get().tool === 'place';   // 배치 도구가 켜진 동안 3D 클릭·우클릭은 3D 배치(place3d.js)의 몫이다
+  const onDown = ev => { if (getMode() === 'fp' || ui.get().matPick || placing()) return; if (ev.button === 0) down = [ev.clientX, ev.clientY]; };
   const onUp = ev => {
     const latched = dragLatch.latched(ev); // 빗장은 어느 경로로 나가든 한 번만 쓴다(오른쪽 버튼·fp 진입으로 새지 않게)
     if (getMode() === 'fp' || ui.get().matPick) return; // 마감재 적용 모드의 클릭은 면 피커가 쓴다
@@ -172,7 +175,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     ui.set({ selection: id ? { type: 'item', id } : null });
   };
   const onMenu = ev => {
-    if (getMode() === 'fp' || ui.get().matPick) return; // 적용 모드에서는 면 메뉴가 뜬다(아이템 메뉴가 가로채지 않는다)
+    if (getMode() === 'fp' || ui.get().matPick || placing()) return; // 적용 모드에서는 면 메뉴가 뜬다(아이템 메뉴가 가로채지 않는다) · 배치 중 우클릭은 배치 취소다
     const id = pointFrom(ev);
     if (!id) return;
     ev.preventDefault();
@@ -202,14 +205,15 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     if (!current || !dragging) return;   // 취소 뒤의 움직임은 미리보기에도 pending에도 닿지 않는다
     const it = activeFloor(store.get()).items.find(x => x.id === current);
     if (!it) return;
-    const patch = gizmoPatch(proxy, it);
-    pending = { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
+    const patch = gizmoPatch(proxy, it), lift = isLift(gizmo);
+    pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
+    if (lift) proxy.position.y = (pending.z + it.size[2] / 2) / 1000;   // 0 아래(8000 위)로 나간 프록시를 아이템에 되붙인다 — 기즈모가 아이템을 떠나지 않는다
     previewItemMesh(itemMeshOf(getGroup(), current), it, pending);   // 씬을 다시 짓지 않고 아이템 메시만 옮긴다
     requestRender();
   });
 
   function attach(sel) {
-    if (getMode() === 'fp' || ui.get().matPick) { detach(); return; } // 걷는 화면·마감재 적용 모드에는 기즈모가 없다(TransformControls의 자체 포인터 리스너가 클릭을 가로채지 않게)
+    if (getMode() === 'fp' || ui.get().matPick || placing()) { detach(); return; } // 걷는 화면·마감재 적용 모드·배치 중에는 기즈모가 없다(TransformControls의 자체 포인터 리스너가 클릭을 가로채지 않게)
     const id = sel?.type === 'item' ? sel.id : null;
     const it = id ? activeFloor(store.get()).items.find(x => x.id === id) : null;
     // 벽 부착 아이템(문·창)은 벽을 따라 2D에서 편집한다(명세 8.5). 기즈모로 옮기면 wallId/t가
