@@ -11,8 +11,9 @@ import { DRAWING_PRODUCTS, DRAWING_PRICES } from './catalogDrawing.js';
 import { LEGACY_PRODUCTS, LEGACY_PRICES } from './catalogLegacy.js';
 import { KITCHEN_PRODUCTS, PURCHASE_PRODUCTS, KITCHEN_PRICES, KITCHEN_CATEGORIES } from './catalogKitchen.js';
 import { expandProjectProducts } from './projectProducts.js';
+import { TRENCH_WIDTHS, trenchId } from '../geom/trench.js';
 
-const BUILDING = { name: '건축 요소', subs: ['문', '창문', '기둥', '개구부'] };
+const BUILDING = { name: '건축 요소', subs: ['문', '창문', '기둥', '개구부', '트렌치'] };
 const VENT_PARTS = ['디퓨저', '팬', '환기캡', '공기질'];
 // 칩 10개: 엑셀 9개(후드·환기 끝에 환기 부속 하위 셋 + 공기질) + 건축 요소.
 export const CATEGORIES = [
@@ -31,7 +32,7 @@ export const CATEGORY_COLORS = {
   '환기 설비': '#e9eef2', '도면 기구': '#eef0f2',
 };
 
-export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap'];
+export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap', 'trench'];
 
 export const ATTACH_LABELS = { floor: '바닥에 서있는 제품', floorLay: '바닥에 깔리는 제품', wall: '벽에 붙는 제품', ceiling: '천장에 붙는 제품' };
 
@@ -45,6 +46,7 @@ const KEPT_PRICES = {
   'ventcap-100': 35000, 'ventcap-150': 45000,
   'aq-enclosure': 0,   // 단가 미정(2026-10-26 — 사용자 확인 대기)
   'fryer-ultrasonic-stand': 0,   // 단가 미정(2026-11-16)
+  ...Object.fromEntries(TRENCH_WIDTHS.map(w => [trenchId(w), 0])),   // 트렌치 덮개 단가 미정(2026-12-01 — 사용자 확인 대기)
 };
 // 이름은 그대로 PRICES다 — 읽는 쪽(견적서·테스트)이 바뀌지 않는다.
 export const PRICES = { ...KEPT_PRICES, ...KITCHEN_PRICES, ...LEGACY_PRICES, ...DRAWING_PRICES };
@@ -72,6 +74,11 @@ const KEPT_BASE = [
   P('column-square', '사각 기둥', 'SR-CS', B, '기둥', [400, 400, 2300], 'floor', 'column', { kind: 'column', color: '#b6bdc4', tags: '기둥 사각 구조물' }),
   P('column-round', '원형 기둥', 'SR-CR', B, '기둥', [400, 400, 2300], 'floor', 'columnRound', { kind: 'column', color: '#b6bdc4', tags: '기둥 원형 구조물' }),
   P('opening-pass', '개구부', 'SR-OP', B, '개구부', [900, 40, 2100], 'wall', 'window', { ...hole('opening', 900, 2100, 0, '#e9e6e0'), tags: '개구부 통로 구멍' }),
+  // 건축 요소 — 트렌치(2026-12-01 · 사용자 사진 IMG_8203 + 규격 800×150·200·250·300): 조리실 바닥 배수로 덮개. 한 아이템 = 트렌치 한 줄 —
+  // 길이(너비 칸)를 늘이면 덮개가 800마다 되풀이된다(3D view3d/trench3d.js · 2D 기호 trench). 바닥에 깔리고 기구와 충돌로 세지 않는다(geom/trench.js).
+  // 두께 10 = 아이템 크기 하한(ITEM_RANGE.size).
+  ...TRENCH_WIDTHS.map(w => P(trenchId(w), `경량 논슬립 트렌치 덮개 800×${w}`, `TR-800-${w}`, B, '트렌치', [800, w, 10], 'floorLay', 'trench',
+    { color: '#5f6266', tags: '트렌치 트렌치커버 덮개 뚜껑 그레이팅 배수로 배수 논슬립 미끄럼방지 경량 텅스텐 조리실 바닥' })),
   // 후드·환기 — 환기 부속(명세 §11.1). kind: 'equipment' + equip 씨앗 → createItem이 item.props로 옮긴다. 후드는 엑셀 제품이다.
   P('diffuser-650', '디퓨저 650×650', 'VD-6565', V, '디퓨저', [650, 650, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 650, cmh: 3200 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),
   P('diffuser-650-350', '디퓨저 650×350', 'VD-6535', V, '디퓨저', [650, 350, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 350, cmh: 1500 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),

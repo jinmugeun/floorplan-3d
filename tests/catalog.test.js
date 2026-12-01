@@ -8,14 +8,14 @@ const LISTED = PRODUCTS.filter(isListed);
 describe('제품 카탈로그', () => {
   test('카테고리(칩) 10개가 정확한 이름과 순서로 있다 — 엑셀 9개 + 건축 요소', () => {
     expect(CATEGORIES.map(c => c.name)).toEqual(['조리', '세척·소독', '냉장·냉동', '싱크·조리대', '배식', '후드·환기', '운반·보관', '가구·사무', '위생·기타', '건축 요소']);
-    expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toEqual(['문', '창문', '기둥', '개구부']);
+    expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toEqual(['문', '창문', '기둥', '개구부', '트렌치']);   // 트렌치 덮개 4종(2026-12-01)
     expect(CATEGORIES.find(c => c.name === '후드·환기').subs.slice(-4)).toEqual(['디퓨저', '팬', '환기캡', '공기질']);
     expect(CATEGORIES.find(c => c.name === '후드·환기').subs).toContain('상업용주방후드');
   });
 
-  test('남는 기존 제품은 23종(문 6 · 창 3 · 기둥 2 · 개구부 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 초음파 튀김봉 · 도면 기구)이고 도면 기구만 숨김이다', () => {
+  test('남는 기존 제품은 27종(문 6 · 창 3 · 기둥 2 · 개구부 · 트렌치 덮개 4 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 초음파 튀김봉 · 도면 기구)이고 도면 기구만 숨김이다', () => {
     expect(KEPT_IDS).toEqual(['door-swing-900', 'door-swing-1000', 'door-double-1800', 'door-slide-1500', 'door-slide-900', 'door-pocket-900',
-      'window-slide-1200', 'window-slide-1800', 'window-fix-600', 'column-square', 'column-round', 'opening-pass',
+      'window-slide-1200', 'window-slide-1800', 'window-fix-600', 'column-square', 'column-round', 'opening-pass', 'trench-cover-150', 'trench-cover-200', 'trench-cover-250', 'trench-cover-300',
       'diffuser-650', 'diffuser-650-350', 'diffuser-500-350', 'fan-exhaust-700', 'fan-supply-filter', 'fan-wall-500', 'ventcap-100', 'ventcap-150', 'aq-enclosure', 'fryer-ultrasonic-stand', 'equip-generic']);
     expect(KEPT_IDS.filter(id => productById(id).hidden)).toEqual(['equip-generic']);
     expect(productById('door-swing-900')).toMatchObject({ category: '건축 요소', sub: '문' });

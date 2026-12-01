@@ -1,5 +1,6 @@
 import { itemCorners, itemAABB } from './items.js';
 import { sub, dot, norm, perp } from './vec.js';
+import { isTrench } from './trench.js';
 
 const axesOf = pts => [norm(sub(pts[1], pts[0])), norm(sub(pts[3], pts[0]))].map(perp);
 const project = (pts, ax) => { const vs = pts.map(p => dot(p, ax)); return [Math.min(...vs), Math.max(...vs)]; };
@@ -17,7 +18,8 @@ export function obbOverlap(a, b, tol = 1) {
 
 // 충돌을 셀 대상과 높이 규칙은 두 함수가 나눠 쓴다(collidingIds · collidingFor).
 const FLOOR_ATTACH = new Set(['floor', 'floorLay']);
-const collidable = i => !!i && !i.hidden && FLOOR_ATTACH.has(i.attach);
+// 트렌치 덮개(2026-12-01)는 바닥에 묻힌 배수로 뚜껑이다 — 국솥·세정대가 그 위·옆에 서므로 무엇과도 충돌로 세지 않는다.
+const collidable = i => !!i && !i.hidden && FLOOR_ATTACH.has(i.attach) && !isTrench(i);
 const zOverlap = (a, b, tol) => !(a.z >= b.z + b.size[2] - tol || b.z >= a.z + a.size[2] - tol);
 
 // 같은 층의 바닥 아이템끼리 겹치는 것들의 id. 벽·천장 부착과 숨긴 아이템은 보지 않는다.

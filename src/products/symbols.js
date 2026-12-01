@@ -2,9 +2,12 @@
 // 라이브러리 썸네일(SVG)과 2D 캔버스(Canvas 2D)가 같은 목록을 각자의 방식으로 그린다.
 // 부품: { t:'rect', x, y, w, h, fill? } | { t:'line', x1, y1, x2, y2 } | { t:'circle', x, y, r, fill? } | { t:'arc', x, y, r, a0, a1 }
 //     | { t:'text', x, y, text, size }  ← 설비 라벨(후드 번호·디퓨저 심벌·팬 번호). 2D는 화면 좌표에서 똑바로, SVG는 <text>로 그린다.
-// fill: 'body' = 연한 채움, 'solid' = 아이템 색으로 채움, 없으면 선만.
+// fill: 'body' = 연한 채움, 'solid' = 아이템 색으로 채움, '#rrggbb' = 그 색으로 채움(트렌치 덮개의 노란 띠 — 2026-12-01), 없으면 선만.
 
 import { esc } from '../util/html.js';
+import { TRENCH_MODULE, trenchPattern } from '../geom/trench.js';
+
+export const TRENCH_BODY = '#5f6266', TRENCH_STRIP = '#f2b705';
 
 const rect = (x, y, w, h, fill) => ({ t: 'rect', x, y, w, h, ...(fill ? { fill } : {}) });
 const line = (x1, y1, x2, y2) => ({ t: 'line', x1, y1, x2, y2 });
@@ -86,6 +89,11 @@ export function symbolParts(symbol, w, d, { text: label = null } = {}) {
       const r = Math.min(w, d) / 2;
       return [circle(0, 0, r, 'solid'), circle(0, 0, r * 0.5), txt(0, r * 1.8, label ?? SYMBOL_GLYPH.ventcap, r * 1.2)];
     }
+    case 'trench': {                                 // 트렌치 덮개(2026-12-01): 회색 몸통 + 긴 변 노란 띠 두 줄 + 덮개 800마다 이음매(w = 줄 길이 · d = 덮개 폭)
+      const { strips } = trenchPattern(d), seams = [];
+      for (let x = -hw + TRENCH_MODULE; x < hw - 1; x += TRENCH_MODULE) seams.push(line(x, -hd, x, hd));
+      return [rect(-hw, -hd, w, d, TRENCH_BODY), ...strips.map(([v0, v1]) => rect(-hw, v0 - hd, w, v1 - v0, TRENCH_STRIP)), ...seams];
+    }
     default:
       return [body];
   }
@@ -106,7 +114,7 @@ export function symbolSvg(symbol, w, d, { box = 56, stroke = '#3a4351', body = '
   }
   const k = (box * 0.86) / Math.max(span(x0, x1), span(y0, y1), 1);
   const f = n => Number(Number(n).toFixed(2));
-  const paint = fill => (fill === 'solid' ? solid : fill === 'body' ? body : 'none');
+  const paint = fill => (fill === 'solid' ? solid : fill === 'body' ? body : typeof fill === 'string' && fill.startsWith('#') ? fill : 'none');
   const shapes = parts.map(p => {
     if (p.t === 'rect') return `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" fill="${paint(p.fill)}"/>`;
     if (p.t === 'line') return `<line x1="${f(p.x1)}" y1="${f(p.y1)}" x2="${f(p.x2)}" y2="${f(p.y2)}"/>`;
