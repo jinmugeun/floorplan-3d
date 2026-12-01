@@ -1,7 +1,7 @@
 // 숫자·길이 입력 한 칸을 상태에 반영한다(propsPanel.js에서 그대로 옮겼다 — 300줄 규칙).
 // 규칙은 옮기기 전과 같다: 잠긴 제품은 건드리지 않고, 벽 부착 제품의 pos는 (wallId, t)의 결과이며,
 // 여러 dispatch는 트랜잭션으로 묶어 undo 한 단계로 만든다.
-import { activeFloor, deg360 } from '../state/schema.js';
+import { activeFloor, deg360, itemSizeMax } from '../state/schema.js';
 import { updateWall, updateRoom, setRoomWallThickness, updateFloor, setWallLength, setRoomWallHeight, updateWallProps, updateItem, resizeItem } from '../state/floorOps.js';
 import { toast } from './toast.js';
 import { LOCKED_ITEM_EDIT } from './messages.js';
@@ -44,7 +44,7 @@ export function applyNumber(store, sel, name, v) {
       // 확정하면 저장값은 1600 그대로다 — 반올림 전 v로 비교하면 빈 단계가 남았다(리뷰 I-1).
       if (same(it.size[i], Math.round(v))) return false;
       const size = [...it.size];
-      if (keepRatio) { const k = v / size[i]; size[0] = Math.min(5000, Math.max(10, size[0] * k)); size[1] = Math.min(5000, Math.max(10, size[1] * k)); size[2] = Math.min(5000, Math.max(10, size[2] * k)); }
+      if (keepRatio) { const k = v / size[i]; for (const j of [0, 1, 2]) size[j] = Math.min(itemSizeMax(it, j), Math.max(10, size[j] * k)); }   // 트렌치 길이만 20 m(2026-12-01)
       size[i] = v;
       resizeItem(store, sel.id, size.map(x => Math.round(x)));
       return true;

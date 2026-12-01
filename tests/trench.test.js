@@ -2,9 +2,9 @@
 // 덮개 한 장 = 800 × 폭. 한 아이템 = 트렌치 한 줄(길이를 늘이면 덮개가 800마다 이음매와 함께 되풀이된다). 기구와 겹쳐도 충돌이 아니다(바닥에 묻힌 설비).
 import { describe, test, expect } from 'vitest';
 import * as THREE from 'three';
-import { TRENCH_MODULE, TRENCH_WIDTHS, trenchPattern, isTrench, trenchId } from '../src/geom/trench.js';
+import { TRENCH_MODULE, TRENCH_WIDTHS, TRENCH_MAX_LEN, trenchPattern, isTrench, trenchId } from '../src/geom/trench.js';
 import { productById, CATEGORIES, PRICES } from '../src/products/catalog.js';
-import { createItem } from '../src/state/schema.js';
+import { createItem, normalizeItem, itemSizeMax, ITEM_RANGE } from '../src/state/schema.js';
 import { collidingIds, collidingFor } from '../src/geom/collide.js';
 import { symbolParts } from '../src/products/symbols.js';
 import { itemMesh } from '../src/view3d/items3d.js';
@@ -65,6 +65,19 @@ describe('트렌치 덮개 제품 4종', () => {
       expect(PRICES[p.id]).toBe(0);
     }
     expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toContain('트렌치');
+  });
+});
+
+// 2026-12-01 사용자 결정 "트렌치만 길게 허용": 아이템 크기 상한 5,000이 도면 트렌치 7.3 m를 말없이 5 m로 잘랐다 — 트렌치 길이(size[0])만 20 m까지.
+describe('트렌치만 길이 20 m까지', () => {
+  test('저장·불러오기(normalizeItem): 트렌치 길이 7,300은 그대로 · 25,000은 20,000 · 폭·두께와 다른 제품은 5,000 그대로', () => {
+    expect(TRENCH_MAX_LEN).toBe(20000);
+    expect(mk('trench-cover-200', { size: [7300, 200, 10] }).size).toEqual([7300, 200, 10]);
+    expect(normalizeItem({ productId: 'trench-cover-200', size: [25000, 7300, 7300] }).size).toEqual([20000, 5000, 5000]);
+    expect(mk('dining-4', { size: [7300, 800, 730] }).size).toEqual([5000, 800, 730]);
+    expect([0, 1, 2].map(i => itemSizeMax({ productId: 'trench-cover-300' }, i))).toEqual([20000, 5000, 5000]);
+    expect([0, 1, 2].map(i => itemSizeMax({ productId: 'dining-4' }, i))).toEqual([5000, 5000, 5000]);
+    expect(ITEM_RANGE.size).toEqual([10, 5000]);
   });
 });
 

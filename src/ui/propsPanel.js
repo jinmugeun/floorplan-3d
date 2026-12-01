@@ -1,4 +1,4 @@
-import { activeFloor } from '../state/schema.js';
+import { activeFloor, itemSizeMax } from '../state/schema.js';
 import { updateRoom, setActiveFloor, deleteFloor, setRoomWallHeight, updateWallProps, updateItem, resizeItem, pruneSelection } from '../state/floorOps.js';
 import { floorBarHtml, floorDetailsHtml } from './floorBar.js';
 import { wallLength } from '../geom/walls.js';
@@ -79,9 +79,9 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
         ${p?.price ? field('가격', `<output>${p.price.toLocaleString('ko-KR')}원</output>`) : ''}${productRowsHtml(p)}
         ${field('부착 타입', `<output>${ATTACH_LABELS[it.attach]}</output>`)}
         ${field('색상', `<input type="color" name="color" value="${esc(it.color)}">`)}
-        ${lenField(withUnit('너비', units, showUnit), 'w', it.size[0], 10, 5000, false, units)}
-        ${lenField(withUnit('깊이', units, showUnit), 'd', it.size[1], 10, 5000, false, units)}
-        ${lenField(withUnit('높이', units, showUnit), 'h', it.size[2], 10, 5000, false, units)}
+        ${lenField(withUnit('너비', units, showUnit), 'w', it.size[0], 10, itemSizeMax(it, 0), false, units)}
+        ${lenField(withUnit('깊이', units, showUnit), 'd', it.size[1], 10, itemSizeMax(it, 1), false, units)}
+        ${lenField(withUnit('높이', units, showUnit), 'h', it.size[2], 10, itemSizeMax(it, 2), false, units)}
         <label class="check"><input type="checkbox" name="keepRatio" ${getKeepRatio() ? 'checked' : ''}> 크기 비율 유지</label>
         <button type="button" name="resetSize">수치 초기화</button>
         ${lenField(withUnit('바닥으로부터의 높이', units, showUnit), 'z', it.z, -1000, 8000, false, units)}

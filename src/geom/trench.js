@@ -7,6 +7,9 @@
 // 폭마다 실제 구멍 배열은 확인 전이다(사용자에게 렌더로 묻는다).
 export const TRENCH_MODULE = 800;
 export const TRENCH_WIDTHS = Object.freeze([150, 200, 250, 300]);
+// 트렌치 한 줄의 길이(아이템 size[0]) 상한 — 다른 아이템은 5,000(schema ITEM_RANGE)인데 도면 트렌치는 7.3 m라 말없이 5 m로 잘렸다
+// (2026-12-01 사용자 결정 "트렌치만 길게 허용"). 폭·두께는 다른 아이템과 같은 5,000이다.
+export const TRENCH_MAX_LEN = 20000;
 const STRIP_IN = 12, STRIP_W = 22, HOLE = 28, ROW = 35, COL = 138, MARGIN = 8;
 
 export const trenchId = w => `trench-cover-${w}`;

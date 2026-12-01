@@ -1003,3 +1003,23 @@ test('벽 상세의 "구획선" 체크가 벽을 방만 나누는 선으로 바�
   store.undo();
   expect(mid().virtual).toBeFalsy();
 });
+
+// 2026-12-01 사용자 결정 "트렌치만 길게 허용": 트렌치 덮개의 너비(길이) 칸만 20,000까지 받는다 — 7,300을 넣으면 그대로 7,300이다(전에는 5,000으로 잘렸다).
+test('트렌치 덮개 너비 칸은 20,000까지 · 다른 제품은 5,000 · 비율 유지로 키워도 트렌치 길이는 5,000에서 잘리지 않는다', () => {
+  const { store, ui, el } = setupPanel();
+  addItem(store, createItem(productById('trench-cover-200'), { pos: [2000, 1500], size: [4000, 200, 10] }));
+  addItem(store, createItem(productById('dining-4'), { pos: [1000, 1000] }));
+  const [t, d] = activeFloor(store.get()).items;
+  ui.set({ selection: { type: 'item', id: t.id } });
+  expect(el.querySelector('input[name="w"]').max).toBe('20000');
+  expect(el.querySelector('input[name="d"]').max).toBe('5000');
+  const w = el.querySelector('input[name="w"]'); w.value = '7300'; w.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(activeFloor(store.get()).items[0].size).toEqual([7300, 200, 10]);
+  setKeepRatio(true);
+  try {
+    const h = el.querySelector('input[name="h"]'); h.value = '20'; h.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(activeFloor(store.get()).items[0].size).toEqual([14600, 400, 20]);
+  } finally { setKeepRatio(false); }
+  ui.set({ selection: { type: 'item', id: d.id } });
+  expect(el.querySelector('input[name="w"]').max).toBe('5000');
+});
