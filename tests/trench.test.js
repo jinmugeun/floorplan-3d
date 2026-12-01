@@ -19,32 +19,48 @@ describe('트렌치 덮개 무늬(사진 IMG_8203 — 800 기준 mm)', () => {
     expect(TRENCH_WIDTHS).toEqual([150, 200, 250, 300]);
   });
 
-  test('노란 띠 두 줄은 긴 변에서 12 mm 안쪽 · 22 mm 굵기 · 폭과 무관하다', () => {
-    for (const w of TRENCH_WIDTHS) expect(trenchPattern(w).strips).toEqual([[12, 34], [w - 34, w - 12]]);
+  // 2026-12-01 사용자: "구멍이 3 2 3 2 3 2 3 2 이런식으로 · 하나의 규격 사이즈에서는 사진이랑은 같아야" — 사진을 픽셀로 다시 쟀다(scratchpad measure2.cjs).
+  // 덮개 바깥 3203 × 1089 px(비율 2.94) · 구멍 28개(지름 약 120 px — 가로·세로 같아 위에서 똑바로 찍은 사진) · 줄 6·5·6·5·6. 아래 값은 덮개 길이·폭에 대한 비율(u · v).
+  const PHOTO = {
+    rowsV: [0.243, 0.371, 0.499, 0.627, 0.754],                 // 줄 높이(폭 방향)
+    six: [0.060, 0.230, 0.402, 0.575, 0.752, 0.933],             // 6개 줄의 자리(길이 방향 — 오른쪽으로 갈수록 원근으로 약간 넓다)
+    five: [0.144, 0.316, 0.488, 0.663, 0.842],
+    strips: [[0.053, 0.126], [0.873, 0.948]],                    // 노란 띠(폭 방향)
+  };
+
+  test('800×250 = 사진과 같다: 구멍 28개 · 줄 6·5·6·5·6(길이 방향으로 보면 3 · 2 · 3 · 2 …) · 자리·띠가 사진 비율과 1.5 % 안', () => {
+    const p = trenchPattern(250), byRow = new Map();
+    for (const [u, v] of p.holes) byRow.set(v, [...(byRow.get(v) ?? []), u]);
+    expect(p.holes).toHaveLength(28);
+    expect([...byRow.values()].map(us => us.length)).toEqual([6, 5, 6, 5, 6]);
+    const rows = [...byRow.keys()];
+    rows.forEach((v, i) => expect(Math.abs(v / 250 - PHOTO.rowsV[i])).toBeLessThan(0.015));
+    byRow.get(rows[0]).forEach((u, i) => expect(Math.abs(u / 800 - PHOTO.six[i])).toBeLessThan(0.015));
+    byRow.get(rows[1]).forEach((u, i) => expect(Math.abs(u / 800 - PHOTO.five[i])).toBeLessThan(0.015));
+    p.strips.forEach(([a, b], i) => { expect(Math.abs(a / 250 - PHOTO.strips[i][0])).toBeLessThan(0.015); expect(Math.abs(b / 250 - PHOTO.strips[i][1])).toBeLessThan(0.015); });
+    const cols = new Map(); for (const [u] of p.holes) cols.set(u, (cols.get(u) ?? 0) + 1);
+    expect([...cols.entries()].sort((x, y) => x[0] - y[0]).map(([, n]) => n)).toEqual([3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3]);
   });
 
-  test('구멍 지름 28 · 줄 간격 35 · 줄 수는 띠 사이에 들어가는 만큼(150 → 2 · 200 → 3 · 250 → 4 · 300 → 6) · 가운데 정렬', () => {
+  test('다른 폭도 같은 구멍(지름 28)·간격(줄 32 · 칸 140)·띠(13 안쪽 · 18 굵기)로 줄 수만 다르다: 150 → 2 · 200 → 3 · 250 → 5 · 300 → 7 · 가운데 정렬 · 띠에서 8 이상', () => {
     const rows = w => [...new Set(trenchPattern(w).holes.map(h => h[1]))].sort((a, b) => a - b);
-    expect(TRENCH_WIDTHS.map(w => rows(w).length)).toEqual([2, 3, 4, 6]);
+    expect(TRENCH_WIDTHS.map(w => rows(w).length)).toEqual([2, 3, 5, 7]);
     for (const w of TRENCH_WIDTHS) {
       const p = trenchPattern(w), r = rows(w);
       expect(p.hole).toBe(28);
-      for (let i = 1; i < r.length; i++) expect(r[i] - r[i - 1]).toBeCloseTo(35);
-      expect(r[0] + r.at(-1)).toBeCloseTo(w);                                   // 가운데
-      expect(r[0] - p.hole / 2).toBeGreaterThanOrEqual(34 + 8);                   // 띠에서 8 mm 이상 떨어진다
-      expect(r.at(-1) + p.hole / 2).toBeLessThanOrEqual(w - 34 - 8);
+      expect(p.strips).toEqual([[13, 31], [w - 31, w - 13]]);
+      for (let i = 1; i < r.length; i++) expect(r[i] - r[i - 1]).toBeCloseTo(32);
+      expect(r[0] + r.at(-1)).toBeCloseTo(w);
+      expect(r[0] - p.hole / 2).toBeGreaterThanOrEqual(31 + 8);
+      expect(r.at(-1) + p.hole / 2).toBeLessThanOrEqual(w - 31 - 8);
+      const byRow = new Map(); for (const [u, v] of p.holes) byRow.set(v, [...(byRow.get(v) ?? []), u]);
+      const [a, b] = [...byRow.values()];
+      expect(a).toHaveLength(6);
+      for (let i = 1; i < a.length; i++) expect(a[i] - a[i - 1]).toBeCloseTo(140);
+      expect(a[0] + a.at(-1)).toBeCloseTo(800);
+      if (b) expect(b[0] - a[0]).toBeCloseTo(70);                                // 반 칸 엇갈림
+      for (const [u] of p.holes) { expect(u - 14).toBeGreaterThan(20); expect(u + 14).toBeLessThan(780); }
     }
-  });
-
-  test('구멍은 줄마다 6 · 5개 엇갈림(간격 138) · 덮개 끝에서 떨어져 있다', () => {
-    const p = trenchPattern(200), byRow = new Map();
-    for (const [u, v] of p.holes) byRow.set(v, [...(byRow.get(v) ?? []), u]);
-    expect([...byRow.values()].map(us => us.length)).toEqual([6, 5, 6]);
-    const [a, b] = [...byRow.values()];
-    for (let i = 1; i < a.length; i++) expect(a[i] - a[i - 1]).toBeCloseTo(138);
-    expect(b[0] - a[0]).toBeCloseTo(69);                                         // 반 칸 엇갈림
-    for (const [u] of p.holes) { expect(u - 14).toBeGreaterThan(20); expect(u + 14).toBeLessThan(780); }
-    expect(a[0] + a.at(-1)).toBeCloseTo(800);                                    // 길이 방향도 가운데
   });
 
   test('isTrench는 트렌치 덮개 제품 아이템만 참', () => {
@@ -97,7 +113,7 @@ describe('2D 기호 trench', () => {
     const parts = symbolParts('trench', 2000, 200);
     expect(parts[0]).toMatchObject({ t: 'rect', x: -1000, y: -100, w: 2000, h: 200, fill: '#5f6266' });
     const strips = parts.filter(p => p.t === 'rect' && p.fill === '#f2b705');
-    expect(strips.map(s => [s.y, s.h])).toEqual([[-88, 22], [66, 22]]);
+    expect(strips.map(s => [s.y, s.h])).toEqual([[-87, 18], [69, 18]]);
     expect(parts.filter(p => p.t === 'line').map(l => l.x1)).toEqual([-200, 600]);
   });
 });
