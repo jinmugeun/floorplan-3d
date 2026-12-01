@@ -77,14 +77,14 @@ const KEPT_BASE = [
   P('column-round', '원형 기둥', 'SR-CR', B, '기둥', [400, 400, 2300], 'floor', 'columnRound', { kind: 'column', color: '#b6bdc4', tags: '기둥 원형 구조물' }),
   P('opening-pass', '개구부', 'SR-OP', B, '개구부', [900, 40, 2100], 'wall', 'window', { ...hole('opening', 900, 2100, 0, '#e9e6e0'), tags: '개구부 통로 구멍' }),
   // 건축 요소 — 트렌치(2026-12-01 · 사용자 사진 IMG_8203 + 규격 800×150·200·250·300): 조리실 바닥 배수로 덮개. 한 아이템 = 트렌치 한 줄 —
-  // 길이(너비 칸)를 늘이면 덮개가 800마다 되풀이된다(3D view3d/trench3d.js · 2D 기호 trench). 바닥에 깔리고 기구와 충돌로 세지 않는다(geom/trench.js).
-  // 두께 10 = 아이템 크기 하한(ITEM_RANGE.size).
+  // 길이(너비 칸)를 늘이면 덮개가 800마다 되풀이된다(3D view3d/inset3d.js · 2D 기호 trench). 바닥과 평평하고(턱 없음 — 윗면이 바닥 높이) 기구와 충돌로
+  // 세지 않는다(geom/trench.js). 두께 10 = 아이템 크기 하한(ITEM_RANGE.size) — 3D는 윗면만 그린다.
   ...TRENCH_WIDTHS.map(w => P(trenchId(w), `경량 논슬립 트렌치 덮개 800×${w}`, `TR-800-${w}`, B, '트렌치', [800, w, 10], 'floorLay', 'trench',
     { color: '#5f6266', tags: '트렌치 트렌치커버 덮개 뚜껑 그레이팅 배수로 배수 논슬립 미끄럼방지 경량 텅스텐 조리실 바닥' })),
-  // 건축 요소 — 그레이팅(2026-12-01 · 사용자 사진 IMG_8204 · 국솥 앞 550×500 + 여러 크기): 스테인리스 틀 + 살 + 가로대 형상(view3d/shapes/grating.js).
-  // 트렌치 덮개처럼 바닥에 깔리고 충돌로 세지 않는다(geom/grating.js isFloorInset). 크기는 자유롭게 바꾼다(살 개수가 따라 바뀐다).
+  // 건축 요소 — 그레이팅(2026-12-01 · 사용자 사진 IMG_8204 · 국솥 앞 550×500 + 여러 크기): 스테인리스 틀 + 살 + 가로대를 그린 판(view3d/inset3d.js).
+  // 트렌치 덮개처럼 바닥과 평평하고(턱 없음) 충돌로 세지 않는다(geom/grating.js isFloorInset). 크기는 자유롭게 바꾼다(살 개수가 따라 바뀐다).
   ...GRATING_SIZES.map(([w, d]) => P(gratingId([w, d]), `스텐 그레이팅 ${w}×${d}`, `GR-${w}-${d}`, B, '그레이팅', [w, d, 10], 'floorLay', 'grating',
-    { shape: 'grating', color: '#c9ced3', tags: '그레이팅 스텐 스테인리스 배수 집수정 집수 덮개 뚜껑 국솥 트렌치 조리실 바닥' })),
+    { color: '#c9ced3', tags: '그레이팅 스텐 스테인리스 배수 집수정 집수 덮개 뚜껑 국솥 트렌치 조리실 바닥' })),
   // 후드·환기 — 환기 부속(명세 §11.1). kind: 'equipment' + equip 씨앗 → createItem이 item.props로 옮긴다. 후드는 엑셀 제품이다.
   P('diffuser-650', '디퓨저 650×650', 'VD-6565', V, '디퓨저', [650, 650, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 650, cmh: 3200 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),
   P('diffuser-650-350', '디퓨저 650×350', 'VD-6535', V, '디퓨저', [650, 350, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 350, cmh: 1500 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),

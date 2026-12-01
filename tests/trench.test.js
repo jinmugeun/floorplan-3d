@@ -8,7 +8,7 @@ import { createItem, normalizeItem, itemSizeMax, ITEM_RANGE } from '../src/state
 import { collidingIds, collidingFor } from '../src/geom/collide.js';
 import { symbolParts } from '../src/products/symbols.js';
 import { itemMesh } from '../src/view3d/items3d.js';
-import { trenchGeometry } from '../src/view3d/trench3d.js';
+import { insetGeometry } from '../src/view3d/inset3d.js';
 import { drawOrder } from '../src/view2d/items2d.js';
 
 const mk = (id, patch) => createItem(productById(id), patch);
@@ -109,29 +109,41 @@ describe('2D 그리는 차례', () => {
   });
 });
 
-describe('3D 트렌치 덮개', () => {
-  test('윗면 uv: u = 길이 mm / 800(덮개 장 수만큼 되풀이) · v = 0..1 · 크기 = 아이템 크기', () => {
-    const g = trenchGeometry(2000, 200, 5);
+// 2026-12-01 사용자: "트렌치가 바닥이랑 완전 평평하게 있어야하는데 턱이 생기면 안됨" — 바닥 속에 묻는 공사다. 윗면 한 장만 바닥 높이(item.z)에 그리고
+// 같은 높이의 바닥 면에 깜빡이지 않게 재질에 polygonOffset(앞으로 당김)을 준다. 옆면은 바닥 밑이라 그리지 않는다.
+describe('3D 트렌치 덮개 — 바닥과 평평(턱 없음)', () => {
+  test('insetGeometry: 윗면 한 장 · 아이템 바닥 높이(로컬 y = −H/2) · uv u = 0..되풀이 수 · v = 0..1', () => {
+    const g = insetGeometry(2000, 200, 10, 2.5);
     g.computeBoundingBox();
-    const s = g.boundingBox.getSize(new THREE.Vector3());
-    expect([s.x, s.y, s.z].map(v => +v.toFixed(4))).toEqual([2, 0.005, 0.2]);
-    const top = g.groups.find(x => x.materialIndex === 0), uv = g.attributes.uv, us = [], vs = [];
-    const idx = g.index.array;
-    for (let i = top.start; i < top.start + top.count; i++) { us.push(uv.getX(idx[i])); vs.push(uv.getY(idx[i])); }
-    expect(Math.min(...us)).toBeCloseTo(0); expect(Math.max(...us)).toBeCloseTo(2.5);
-    expect(Math.min(...vs)).toBeCloseTo(0); expect(Math.max(...vs)).toBeCloseTo(1);
+    const { min, max } = g.boundingBox;
+    expect([max.x - min.x, max.y - min.y, max.z - min.z].map(v => +v.toFixed(4))).toEqual([2, 0, 0.2]);
+    expect(min.y).toBeCloseTo(-0.005);
+    const uv = g.attributes.uv, us = [], vs = [];
+    for (let i = 0; i < uv.count; i++) { us.push(uv.getX(i)); vs.push(uv.getY(i)); }
+    expect([Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]).toEqual([0, 2.5, 0, 1]);
+    expect([...g.attributes.normal.array].filter((_, i) => i % 3 === 1).every(y => y === 1)).toBe(true);
   });
 
-  test('itemMesh: 트렌치는 판 하나(윗면 무늬 · 옆면) · 바닥 위 z..z+10 · 같은 폭은 재질을 함께 쓴다', () => {
+  test('itemMesh: 윗면이 바닥(z)과 같은 높이 — 위로 솟은 것이 없다 · 바닥보다 앞에 그린다(polygonOffset) · 같은 폭은 재질을 함께 쓴다', () => {
     const a = itemMesh(mk('trench-cover-250', { pos: [1000, 2000], size: [3200, 250, 10] }));
     const b = itemMesh(mk('trench-cover-250', { pos: [0, 0], size: [800, 250, 10] }));
     expect(a.name).toBe('item');
-    expect(a.position.y).toBeCloseTo(0.005, 5);
+    expect(a.userData.inset).toBe('trench');
     const ma = a.getObjectByName('trench'), mb = b.getObjectByName('trench');
-    expect(ma.isMesh).toBe(true);
-    expect(ma.material[0]).toBe(mb.material[0]);
-    expect(a.userData.trench).toBe(250);
+    expect(ma.material).toBe(mb.material);
+    expect(ma.material.polygonOffset).toBe(true);
+    expect(ma.material.polygonOffsetFactor).toBeLessThan(0);
+    a.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(a), s = box.getSize(new THREE.Vector3());
-    expect([s.x, s.y, s.z].map(v => +v.toFixed(4))).toEqual([3.2, 0.01, 0.25]);
+    expect(box.max.y).toBeCloseTo(0, 6);
+    expect(box.min.y).toBeCloseTo(0, 6);
+    expect([s.x, s.z].map(v => +v.toFixed(4))).toEqual([3.2, 0.25]);
+    expect(ma.geometry.attributes.uv.array.reduce((m, v, i) => (i % 2 ? m : Math.max(m, v)), 0)).toBeCloseTo(4);   // 3,200 / 800
+  });
+
+  test('들어 올린 트렌치(z 100)는 그 높이에 판이 있다', () => {
+    const a = itemMesh(mk('trench-cover-200', { pos: [0, 0], z: 100 }));
+    a.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(a).max.y).toBeCloseTo(0.1, 6);
   });
 });

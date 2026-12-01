@@ -9,7 +9,6 @@ import { collidingIds } from '../src/geom/collide.js';
 import { symbolParts } from '../src/products/symbols.js';
 import { drawOrder } from '../src/view2d/items2d.js';
 import { itemMesh } from '../src/view3d/items3d.js';
-import { fitSpec, shapeParts } from '../src/view3d/shapes/index.js';
 
 const mk = (id, patch) => createItem(productById(id), patch);
 
@@ -52,10 +51,11 @@ describe('그레이팅 살 배열(사진 IMG_8204 — mm · 중심 원점)', () 
 });
 
 describe('그레이팅 제품 6종', () => {
-  test('건축 요소 › 그레이팅 · 크기 × 10 · 바닥에 깔리는 제품 · 기호·형상 grating · 단가 미정(0) · 라이브러리에 보인다', () => {
+  test('건축 요소 › 그레이팅 · 크기 × 10 · 바닥에 깔리는 제품 · 기호 grating · 단가 미정(0) · 라이브러리에 보인다', () => {
     for (const [w, d] of GRATING_SIZES) {
       const p = productById(gratingId([w, d]));
-      expect(p).toMatchObject({ name: `스텐 그레이팅 ${w}×${d}`, code: `GR-${w}-${d}`, category: '건축 요소', sub: '그레이팅', size: [w, d, 10], attach: 'floorLay', symbol: 'grating', shape: 'grating', price: 0 });
+      expect(p).toMatchObject({ name: `스텐 그레이팅 ${w}×${d}`, code: `GR-${w}-${d}`, category: '건축 요소', sub: '그레이팅', size: [w, d, 10], attach: 'floorLay', symbol: 'grating', price: 0 });
+      expect(p.shape).toBeUndefined();   // 형상(입체 살) 아님 — 바닥과 평평한 무늬 판(2026-12-01)
       expect(p.hidden).toBeFalsy();
     }
     expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toEqual(['문', '창문', '기둥', '개구부', '트렌치', '그레이팅']);
@@ -79,20 +79,18 @@ describe('그레이팅 2D 기호', () => {
   });
 });
 
-describe('그레이팅 3D 형상', () => {
-  test('얇아도(높이 10) 판·작업대로 바꾸지 않는다 · 부품은 크기 상자 안 · 살(steel)과 밑판(dark)이 있다', () => {
-    expect(fitSpec({ shape: 'grating', opts: {} }, [550, 500, 10])).toEqual({ shape: 'grating', opts: {} });
-    const parts = shapeParts('grating', {}, [550, 500, 10]);
-    expect(new Set(parts.map(p => p.mat))).toEqual(new Set(['steel', 'dark']));
-    const box = new THREE.Box3(); for (const p of parts) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }
-    const s = box.getSize(new THREE.Vector3());
-    expect([s.x, s.y, s.z].map(v => +v.toFixed(4))).toEqual([0.55, 0.01, 0.5]);
-    expect(parts.filter(p => p.mat === 'steel').length).toBe(4 + 23 + 2);   // 틀 4 · 살 23 · 가로대 2
-  });
-
-  test('itemMesh: 바닥 위 z..z+10 · 형상 grating', () => {
-    const m = itemMesh(mk('grating-600-600', { pos: [1000, 1000] }));
-    expect(m.userData.shape).toBe('grating');
-    expect(m.position.y).toBeCloseTo(0.005, 5);
+// 2026-12-01 사용자 "바닥이랑 완전 평평하게 · 턱이 생기면 안됨": 트렌치 덮개처럼 윗면 한 장을 바닥 높이에 그린다 — 살·틈·가로대·틀은 무늬(질감)다.
+describe('그레이팅 3D — 바닥과 평평(턱 없음)', () => {
+  test('itemMesh: 윗면 한 장이 바닥 높이 · 크기 = 아이템 너비 × 깊이 · uv 0..1(크기마다 무늬 한 장) · 바닥보다 앞에 그린다', () => {
+    const m = itemMesh(mk('grating-550-500', { pos: [1000, 1000] }));
+    expect(m.userData.inset).toBe('grating');
+    m.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3());
+    expect(box.max.y).toBeCloseTo(0, 6);
+    expect([s.x, s.y, s.z].map(v => +v.toFixed(4))).toEqual([0.55, 0, 0.5]);
+    const mesh = m.getObjectByName('grating');
+    expect(mesh.material.polygonOffset).toBe(true);
+    expect(Math.max(...mesh.geometry.attributes.uv.array)).toBe(1);
+    expect(itemMesh(mk('grating-550-500', { pos: [0, 0] })).getObjectByName('grating').material).toBe(mesh.material);   // 같은 크기는 재질 공유
   });
 });

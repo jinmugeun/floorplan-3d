@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { isTrench } from '../geom/trench.js';
-import { trenchMesh } from './trench3d.js';
+import { isFloorInset } from '../geom/grating.js';
+import { insetMesh } from './inset3d.js';
 import { toThree } from './build.js';
 import { productById } from '../products/catalog.js';
 import { itemVisible } from '../view2d/items2d.js';
@@ -88,10 +88,10 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   const tpl = useAsset ? templateOf(product.id) : null;
   if (useAsset && !tpl) requestAsset(product);   // 받는 중·실패한 종류는 requestAsset이 거른다
   // 엑셀 제품·도면 기구는 스테인리스 형상(병합·공유), 문·창·기둥·환기 부속·숨김 단종 제품은 예전 형상 그대로(계획 17 Task 5)
-  // 트렌치 덮개(2026-12-01)는 무늬 판(trench3d.js) — 길이를 늘이면 덮개가 800마다 되풀이된다
-  const trench = !tpl && isTrench(item);
-  const spec = tpl || trench ? null : shapeSpecFor(item, product);
-  const obj = tpl ? assetGroup(tpl, item) : trench ? trenchMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
+  // 바닥에 묻힌 덮개(트렌치 · 그레이팅 — 2026-12-01)는 바닥과 같은 높이의 무늬 판(inset3d.js · 턱 없음)
+  const inset = !tpl && isFloorInset(item);
+  const spec = tpl || inset ? null : shapeSpecFor(item, product);
+  const obj = tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
   obj.position.copy(toThree([item.pos[0], item.pos[1], item.z + item.size[2] / 2]));
   obj.rotation.y = -RAD(item.rot);
   // 2D와 같은 반전: 캔버스가 (translate → rotate → scale)로 아이템 로컬 축을 세우듯
@@ -100,7 +100,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 이것이 없으면 후드 슬릿·냉장고 손잡이·침대 헤드보드가 2D와 3D에서 반대쪽에 온다.
   obj.scale.set(item.flipH ? -1 : 1, 1, item.flipV ? -1 : 1);
   obj.name = 'item';
-  if (edges && !tpl && !spec && !trench) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
+  if (edges && !tpl && !spec && !inset) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
   // 레이캐스트가 자식을 맞혀도 어느 아이템인지 알 수 있게 모든 자손에 id를 박는다(엣지 선까지).
   obj.traverse(o => { o.userData.itemId = item.id; });
   return obj;
