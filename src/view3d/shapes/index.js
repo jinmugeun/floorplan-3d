@@ -13,8 +13,9 @@ import { cabinet, rack, cart } from './store.js';
 import { worktable, counter, table, chair } from './serve.js';
 import { hood, machine, wallunit, panel } from './misc.js';
 import { enclosure } from './enclosure.js';
+import { grating } from './grating.js';
 
-export const FAMILY = { worktable, sink, range, kettle, ricecooker, oven, griddle, dishwasher, cabinet, hood, rack, cart, counter, table, chair, machine, wallunit, panel, enclosure };
+export const FAMILY = { worktable, sink, range, kettle, ricecooker, oven, griddle, dishwasher, cabinet, hood, rack, cart, counter, table, chair, machine, wallunit, panel, enclosure, grating };
 export { SHAPE_FAMILIES };
 export const GENERIC_ID = 'equip-generic';
 
@@ -42,6 +43,7 @@ const customColor = (item, product) => {
 const LOW_OK = new Set(['worktable', 'panel', 'cart', 'wallunit', 'machine', 'sink', 'enclosure']);   // 함체는 비율로 늘어나 낮아도 같은 꼴(기본 높이 310)
 export function fitSpec(spec, sizeMm) {
   if (!spec) return null;
+  if (spec.shape === 'grating') return spec;   // 그레이팅(2026-12-01)은 본디 얇은 판(높이 10) — 판·작업대로 바꾸지 않는다
   if (isThin(sizeMm)) return { shape: 'panel', opts: {} };
   if (sizeMm[2] < 300 && !LOW_OK.has(spec.shape)) return { shape: 'worktable', opts: {} };
   return spec;

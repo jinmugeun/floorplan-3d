@@ -4,7 +4,7 @@ import { productById } from '../products/catalog.js';
 import { norm, sub, add, mul } from '../geom/vec.js';
 import { equipLabel } from '../vent/equipment.js';
 import { LABEL_BG } from './ducts2d.js';
-import { isTrench } from '../geom/trench.js';
+import { isFloorInset } from '../geom/grating.js';
 
 export const ITEM_COLORS = { line: '#3a4351', body: '#eef1f4', sel: '#8b5cf6', locked: '#e5484d', label: '#5b6775', rot: '#1f5fd0' };
 export const HANDLE_PX = 7;      // 크기 핸들 한 변(화면 px)
@@ -18,8 +18,8 @@ export const symbolOf = item => productById(item.productId)?.symbol ?? 'box';
 export const ATTACH_ORDER = { floor: 0, floorLay: 0, wall: 1, ceiling: 2 };
 // 안정 정렬: 같은 순위는 배열 순서(= z 순서)를 지킨다(Array.prototype.sort는 ES2019부터 안정이다).
 // 원본 배열은 바꾸지 않는다 — 호출자가 스토어 스냅샷을 그대로 넘긴다.
-// 트렌치 덮개(2026-12-01)는 바닥에 묻힌 배수로 뚜껑이라 맨 밑(−1)에 그린다 — 기구가 그 위에 서 보이고 클릭도 위의 기구가 먼저 가져간다.
-const rank = it => (isTrench(it) ? -1 : ATTACH_ORDER[it?.attach] ?? 0);
+// 트렌치 덮개·그레이팅(2026-12-01)은 바닥에 묻힌 배수 덮개라 맨 밑(−1)에 그린다 — 기구가 그 위에 서 보이고 클릭도 위의 기구가 먼저 가져간다.
+const rank = it => (isFloorInset(it) ? -1 : ATTACH_ORDER[it?.attach] ?? 0);
 export function drawOrder(items) {
   return [...(items ?? [])].sort((a, b) => rank(a) - rank(b));
 }
