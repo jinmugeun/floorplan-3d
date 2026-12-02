@@ -1,0 +1,55 @@
+// 3D 몸체로 벽걸이 기구 끌기(2026-12-02 · 사용자 "3D 안에서 자리배치가 너무 까다로움 … 사용자가 편하게 · 비슷한 회사·게임 방식을 알아보고").
+// 업계 공통(심즈 · 언리얼 표면 스냅 · 스케치업 glue · 매직플랜 입면): 벽에 붙는 물건은 커서를 따라 벽면에 붙어 움직인다 — 좌우와 높이가 한 번에.
+// 커서 아래 **보이는** 벽면(컷어웨이로 감추거나 투명한 벽은 건너뛴다)으로 옮겨 붙고, 벽이 없으면 지금 벽의 면 평면 위에서 움직인다.
+// 3D 끌기로는 벽에서 떨어지지 않는다(떼기는 2D). 순수 조각만 둔다 — 연결은 bodyDrag.js.
+import * as THREE from 'three';
+import { wallAxis, placeOnWall } from '../geom/items.js';
+import { dot, sub } from '../geom/vec.js';
+import { seatOpts } from '../geom/wallSwing.js';
+import { LIFT_MAX_MM } from './gizmoLift.js';
+
+export const WALL_MESH_NAMES = new Set(['wall', 'wallFace', 'wallRegion']);
+const SNAP = 10;   // bodyDrag의 DRAG_SNAP_MM과 같은 격자(순환 import를 피해 값만 같다)
+const snap = v => Math.round(v / SNAP) * SNAP;
+const opaque = m => [].concat(m.material ?? []).every(x => (x.opacity ?? 1) >= 1);
+
+// 지금 벽의 side 쪽 면 평면과 광선의 교점(월드 mm [x, y, 높이]). 평면과 거의 나란한 광선(위에서 내려다봄)은 높이가 터무니없이 튀므로 null.
+export function wallPlaneHit(ray, wall, side) {
+  const r = ray?.ray ?? ray, { n } = wallAxis(wall), s = side >= 0 ? 1 : -1;
+  const normal = new THREE.Vector3(n[0] * s, 0, n[1] * s);
+  if (!r || Math.abs(r.direction.dot(normal)) < 0.05) return null;
+  const pt = new THREE.Vector3((wall.a[0] + (n[0] * s * wall.thickness) / 2) / 1000, 0, (wall.a[1] + (n[1] * s * wall.thickness) / 2) / 1000);
+  const hit = r.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(normal, pt), new THREE.Vector3());
+  return hit ? [hit.x * 1000, hit.z * 1000, hit.y * 1000] : null;
+}
+
+// 커서 아래 보이는 벽(층 그룹의 바로 아래 자식 — applyCutawayTo와 같은 자리). 맞은 벽과 점, 없으면 null.
+export function wallUnderRay(ray, group, walls) {
+  const cands = (group?.children ?? []).filter(o => o.isMesh && o.visible && WALL_MESH_NAMES.has(o.name) && o.userData?.wallId && opaque(o));
+  const r = ray?.ray ?? ray;
+  if (!r || !cands.length) return null;
+  const rc = new THREE.Raycaster(r.origin, r.direction);
+  for (const h of rc.intersectObjects(cands, false)) {
+    const wall = walls.find(w => w.id === h.object.userData.wallId);
+    if (wall) return { wall, p: [h.point.x * 1000, h.point.z * 1000, h.point.y * 1000] };
+  }
+  return null;
+}
+
+// 잡은 오프셋: 기구의 설치 자리(벽 따라 t)·밑면 높이(z)에서 잡은 벽 점까지. 끄는 동안 이만큼을 빼서 기구가 커서 밑에서 튀지 않게 한다.
+export function grabOffset(wall, item, p) {
+  const { dir, len } = wallAxis(wall);
+  return { along: dot(sub([p[0], p[1]], wall.a), dir) - item.t * len, h: p[2] - item.z };
+}
+
+// 맞은 벽 점 → 새 자리 패치. side는 점이 벽 중심선의 어느 쪽인가(가운데면 sideHint). t는 기구가 벽 끝 밖으로 나가지 않게 자른다
+// (nearestWallPlacement와 같은 규칙) · z는 10 mm · 0 ~ LIFT_MAX_MM · pos·rot은 placeOnWall(seatOpts — 돌린 각도 유지).
+export function wallDragSeat(wall, item, p, grab, sideHint = item.side) {
+  const { dir, n, len } = wallAxis(wall), v = sub([p[0], p[1]], wall.a), off = dot(v, n);
+  const side = Math.abs(off) < 1e-6 ? (sideHint >= 0 ? 1 : -1) : off > 0 ? 1 : -1;
+  const half = item.size[0] / 2, lo = Math.min(half, len / 2), hi = Math.max(len - half, len / 2);
+  const t = len ? Math.max(lo, Math.min(snap(dot(v, dir) - grab.along), hi)) / len : 0;
+  const z = Math.max(0, Math.min(LIFT_MAX_MM, snap(p[2] - grab.h)));
+  const r = placeOnWall(wall, t, side, item.size, seatOpts({ ...item, wallId: wall.id }));
+  return { wallId: wall.id, t, side, z, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot };
+}

@@ -14,7 +14,8 @@ import { GIZMO_COLORS, itemMeshOf, previewItemMesh } from './pick3d.js';
 import { itemVisible3 } from './items3d.js';
 import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
-import { seatOpts, seatPoint } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
+import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
+import { wallPlaneHit, wallUnderRay, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
@@ -114,7 +115,17 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     // 불변식 둘이 이긴다(§17.5): 잠긴 아이템은 어떤 경로로도 움직이지 않고,
     // 벽 부착 제품의 pos는 (wallId, t)의 결과이므로 몸체 드래그를 열지 않는다(핸들이 그 일을 한다).
     if (it.locked) { toast(LOCKED_ITEM_EDIT); return; }
-    if (onBody && it.attach === 'wall' && it.wallId) return;
+    // 벽걸이 몸체(2026-12-02): 벽면 위로 끈다(좌우·높이 · 다른 벽으로 — wallDrag.js). 문·창·개구부는 지금처럼 열지 않는다.
+    // 위에서 똑바로 내려다보면(벽면과 나란한 시선) 높이를 읽을 수 없어 열지 않는다(주황 점·2D가 맡는다).
+    if (onBody && it.attach === 'wall' && it.wallId) {
+      const w = canSwing(it) ? floor().walls.find(x => x.id === it.wallId) : null;
+      const p = w ? wallPlaneHit(ray, w, it.side) : null;
+      if (!p) return;
+      drag = { id: it.id, base: it, onWall: true, grab: grabOffset(w, it, p), wallId: w.id, side: it.side, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
+      if (controls) controls.enabled = false;
+      try { renderer.domElement.setPointerCapture?.(ev.pointerId); } catch { /* 합성 포인터 */ }
+      return;
+    }
     const y = mesh ? mesh.position.y : handle.position.y;
     const at = dragPointOnPlane(ray, y);
     if (!at) return;
@@ -132,7 +143,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   function showPreview() {
     const patch = drag.preview ?? { pos: drag.from, rot: drag.base.rot };
     previewItemMesh(meshFor(drag.id), drag.base, patch);
-    if (handle) { handle.position.copy(toThree([patch.pos[0], patch.pos[1], liftOf(drag.base)])); handle.updateMatrixWorld(); }
+    if (handle) { handle.position.copy(toThree([patch.pos[0], patch.pos[1], liftOf({ ...drag.base, z: patch.z ?? drag.base.z })])); handle.updateMatrixWorld(); }
   }
 
   function onMove(ev) {
@@ -146,6 +157,15 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       if (mesh && !drag.slide) { ghost = makeGhost(mesh); scene.add(ghost); }
     }
     setRay(ev);
+    if (drag.onWall) {   // 벽걸이 몸체: 보이는 벽면 → 없으면 지금 벽의 면 평면
+      const walls = floor().walls, cur = walls.find(x => x.id === drag.wallId);
+      const at = wallUnderRay(ray, getGroup(), walls) ?? (cur ? { wall: cur, p: wallPlaneHit(ray, cur, drag.side) } : null);
+      if (!at?.p) return;
+      drag.preview = wallDragSeat(at.wall, drag.base, at.p, drag.grab, drag.side);
+      drag.wallId = drag.preview.wallId; drag.side = drag.preview.side;
+      showPreview(); requestRender();
+      return;
+    }
     const at = dragPointOnPlane(ray, drag.y);
     if (!at) return;
     const p = [drag.from[0] + (at[0] - drag.grab[0]), drag.from[1] + (at[1] - drag.grab[1])];

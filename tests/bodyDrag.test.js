@@ -223,12 +223,13 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(handles(a.scene)).toHaveLength(0);                // 움직일 수 없는 것에 손잡이를 주지 않는다
   });
 
-  // 불변식("몸체 드래그는 벽 부착 아이템에서 열리지 않는다")과 슬라이드 경로를 **두 케이스로** 나눈다.
+  // 불변식("위에서 내려다보는 시선으로는 벽걸이 몸체 끌기가 열리지 않는다" — 2026-12-02부터 몸체 끌기는 벽면 끌기다(tests/wallDrag.test.js) ·
+  // 위에서 똑바로 보면 벽면과 시선이 나란해 높이를 읽을 수 없다)과 슬라이드 경로를 **두 케이스로** 나눈다.
   // 한 테스트에 붙이면 검증되지 않는다: onDown이 onHandle을 먼저 보므로 lookAtItem으로 핸들을
   // 화면 중앙에 세우면 (100, 100)의 pointerdown이 **슬라이드 경로**로 들어가고, 그 드래그가
   // 아무것도 바꾸지 않는 이유는 몸체 차단이 아니라 60 px 이동이 벽에서 WALL_ATTACH_DIST(300 mm)
   // 밖으로 나가 nearestWallPlacement가 null을 주기 때문이다(사전 검토 I-4).
-  test('벽 부착 제품의 몸체를 잡으면 드래그가 열리지 않는다', () => {
+  test('위에서 똑바로 내려다보면 벽걸이 몸체 끌기는 열리지 않는다(벽면과 나란한 시선 — 높이를 읽을 수 없다)', () => {
     const a = setup({ wallItem: true });                     // lookAtItem 없음 → 핸들이 중앙에서 벗어난다
     const h = handles(a.scene);
     expect(h).toHaveLength(1);
