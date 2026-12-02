@@ -5,7 +5,7 @@ import { LOCKED_ITEM_EDIT, LOCKED_DUCT_EDIT, LOCKED_DUCT_DELETE, LOCKED_DUCT_MOV
 import { LAYERS_HIDDEN, LAYERS_SHOWN, FLOOR_ADDED, CROSS_FLOOR_UNDO, CROSS_FLOOR_REDO } from '../src/ui/messages.js';
 import { WHY_LOCKED_DUCT, WHY_NO_MATERIAL, WHY_NO_ROOM, WHY_NO_SEGMENT, WHY_NO_VERTEX, WHY_NO_CONNECTION, WHY_MIN_TWO, WHY_NOT_GROUPED, WHY_ONE_ONLY, WHY_CLIPBOARD_EMPTY, WHY_MIN_POINTS, WHY_NO_ACTION } from '../src/ui/messages.js';
 import { TEMPLATE_REPLACE_WARN, TEMPLATE_FILTER_RESET, CONFIRM_TEMPLATE_DELETE, TEMPLATE_NAME_TAKEN, NAME_REQUIRED } from '../src/ui/messages.js';
-import { FIRST_ROOM_HINT, WALL_ITEM_SLIDE_HINT } from '../src/ui/messages.js';
+import { FIRST_ROOM_HINT, WALL_ITEM_SLIDE_HINT, WALL_ITEM_SWING_HINT } from '../src/ui/messages.js';
 import { DUCT_DRAWN, DUCT_NO_SYSTEM } from '../src/ui/messages.js';
 import { DRAW_CHAIN_HINT, TYPED_DIM_HINT, DRAW_DIR_HINT } from '../src/ui/messages.js';
 import { LIB_MORE, LIB_MORE_LABEL } from '../src/ui/messages.js';
@@ -180,6 +180,10 @@ test('덕트 완성·계통 경고 문구는 §17.9가 적은 글자 그대로�
 
 test('벽 부착 제품 안내는 §17.5가 적은 글자 그대로다', () => {
   expect(WALL_ITEM_SLIDE_HINT).toBe('벽에 붙는 제품입니다 — 벽을 따라서만 움직입니다 (3D에서는 주황 핸들)');
+});
+// 2026-12-02 벽걸이 기구(문·창 아님)는 3D에서 몸체 끌기·회전 고리가 생겼다 — 안내가 따로다.
+test('벽걸이 기구 안내는 몸체 끌기와 회전 고리를 말한다', () => {
+  expect(WALL_ITEM_SWING_HINT).toBe('벽에 붙는 제품입니다 — 3D에서 몸체를 끌면 벽면을 따라 옮겨지고, 회전 고리로 벽에서 돌립니다');
 });
 
 // §17.8(4) · 감사 §52: 배너 한 줄에 [Enter]가 두 번 나오고 뜻이 달랐다.

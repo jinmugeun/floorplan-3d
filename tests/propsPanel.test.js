@@ -807,8 +807,8 @@ test('다른 층의 대상이 선택된 채 층을 바꾸면 선택이 풀리고
 });
 
 // §17.5(3) · 감사 §6: 벽 부착 제품은 3D에서 기즈모가 조용히 사라졌다 — 사실과 대체 조작을 적는다.
-test('벽 부착 제품 행에 벽 슬라이드 안내가 한 줄 붙는다', async () => {
-  const { WALL_ITEM_SLIDE_HINT } = await import('../src/ui/messages.js');
+test('벽 부착 제품 행에 벽 슬라이드 안내가 한 줄 붙는다(벽걸이 기구는 몸체 끌기·고리 안내 · 문은 주황 핸들 안내 — 2026-12-02)', async () => {
+  const { WALL_ITEM_SLIDE_HINT, WALL_ITEM_SWING_HINT } = await import('../src/ui/messages.js');
   const { nearestWallPlacement, WALL_ATTACH_DIST } = await import('../src/geom/items.js');
   const { store, ui, el } = setupPanel();
   const f = activeFloor(store.get());
@@ -816,8 +816,11 @@ test('벽 부착 제품 행에 벽 슬라이드 안내가 한 줄 붙는다', as
   const seat = nearestWallPlacement(f.walls, [1500.5, 200.25], size, WALL_ATTACH_DIST);
   const id = addItem(store, createItem(productById('hood-wall'), { pos: seat.pos, wallId: seat.wallId, t: seat.t, side: seat.side, rot: seat.rot }));
   ui.set({ selection: { type: 'item', id } });
-  expect(el.textContent).toContain(WALL_ITEM_SLIDE_HINT);
+  expect(el.textContent).toContain(WALL_ITEM_SWING_HINT);
   expect(el.querySelector('[name="posX"]').readOnly).toBe(true);     // pos는 (wallId, t)의 결과다
+  const door = addItem(store, createItem(productById('door-swing-900'), { wallId: seat.wallId, t: 0.7, side: 1 }));
+  ui.set({ selection: { type: 'item', id: door } });
+  expect(el.textContent).toContain(WALL_ITEM_SLIDE_HINT);
   // 바닥에 서는 제품에는 그 줄이 없다.
   const hood = addItem(store, createItem(productById('hood-box'), { pos: [2000.5, 1500.25] }));
   ui.set({ selection: { type: 'item', id: hood } });
