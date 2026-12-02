@@ -80,8 +80,8 @@ describe('이동 기즈모의 핸들', () => {
     const g = a.gizmo._gizmo;
     expect(names(g.gizmo.translate)).toEqual(['X', 'XZ', 'Y', 'Z']);
     expect(names(g.picker.translate)).toEqual(['X', 'XZ', 'Y', 'Z']);
-    // 회전·크기 기즈모는 손대지 않는다.
-    expect(names(g.gizmo.rotate)).toEqual(['E', 'X', 'XYZE', 'Y', 'Z']);
+    // 크기 기즈모는 손대지 않는다. 회전은 축 고리만 남긴다(2026-12-02 벽걸이 고리 셋 — 화면 방향 고리 E · 구 손잡이 XYZE는 gizmoSwing.trimRotateHandles가 뺀다).
+    expect(names(g.gizmo.rotate)).toEqual(['X', 'Y', 'Z']);
     expect(names(g.gizmo.scale)).toContain('XY');
     expect(a.gizmo.showY).toBe(true);
   });

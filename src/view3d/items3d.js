@@ -11,6 +11,7 @@ import { perfSettings } from './perfMode.js';
 import { templateOf, requestAsset, fitClone, assetsChanged } from './itemAssets.js';
 import { shapeSpecFor, buildShape } from './shapes/index.js';
 import { onShapeTexturesReady } from './shapes/materials.js';
+import { wallPose } from '../geom/wallSwing.js';   // 벽걸이 숙이기·눕히기(2026-12-02)
 
 // 헤어라인 텍스처가 도착하면 에셋 도착과 같은 길로 다시 그린다(계획 17 Task 5 — 공유 재질에는 이미 붙었지만 view3d는 알림이 있어야 그린다).
 onShapeTexturesReady(() => assetsChanged());
@@ -92,8 +93,10 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   const inset = !tpl && isFloorInset(item);
   const spec = tpl || inset ? null : shapeSpecFor(item, product);
   const obj = tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
-  obj.position.copy(toThree([item.pos[0], item.pos[1], item.z + item.size[2] / 2]));
-  obj.rotation.y = -RAD(item.rot);
+  // 벽걸이 숙이기·눕히기(2026-12-02 · geom/wallSwing.wallPose): 설치 자리를 축으로 YXZ 회전 · 기울이지 않았으면 옛 식 그대로(rotation.y만)
+  const ps = wallPose(item);
+  obj.position.copy(toThree([ps.pos[0], ps.pos[1], ps.h]));
+  if (ps.tilt || ps.roll) obj.rotation.set(RAD(ps.tilt), -RAD(item.rot), RAD(ps.roll), 'YXZ'); else obj.rotation.y = -RAD(item.rot);
   // 2D와 같은 반전: 캔버스가 (translate → rotate → scale)로 아이템 로컬 축을 세우듯
   // three의 로컬 행렬도 T·R·S라 음수 스케일이 회전 전에, 즉 아이템 로컬 축을 기준으로 먹는다.
   // 로컬 x = 너비(2D의 flipH), 로컬 z = 깊이(2D의 flipV)다. 형상이 비대칭이 된 뒤로는

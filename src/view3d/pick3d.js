@@ -9,8 +9,8 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 // 3D 카메라가 카탈로그·풍량까지 딸린 모듈에 의존하지 않는다(view3d → geom은 이미 여는 방향이다).
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
-import { canSwing, swingOf, swingTracker } from '../geom/wallSwing.js';
-import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate, yawDeg } from './gizmoSwing.js';
+import { canSwing, wallPose } from '../geom/wallSwing.js';
+import { swingPatch, bindFreeRotate, yawDeg, placeWallGizmo, setWallRotation, trimRotateHandles, wallTracks } from './gizmoSwing.js';
 import { createReadout, readoutText } from './dragReadout.js';   // 끄는 동안 숫자(2026-12-02)   // 벽걸이 돌리기·올리기(2026-12-02)
 
 // three 오브젝트(m, y = 위) → 아이템 필드(mm, z = 밑면 높이, rot = 화면 시계 방향 각도)
@@ -32,9 +32,9 @@ export const itemMeshOf = (group, id) => group?.children.find(c => c.name === 'i
 // matrixWorld까지 갱신한다: 레이캐스트(아이템·면 피커)와 다음 렌더가 최신 행렬을 본다.
 export function previewItemMesh(obj, item, patch = {}) {
   if (!obj || !item) return null;
-  const pos = patch.pos ?? item.pos, z = patch.z ?? item.z, rot = patch.rot ?? item.rot;
-  obj.position.set(pos[0] / 1000, (z + item.size[2] / 2) / 1000, pos[1] / 1000);
-  obj.rotation.y = -RAD(rot);
+  const it = { ...item, ...patch }, ps = wallPose(it);   // 벽걸이 숙이기·눕히기(2026-12-02) — 아니면 pos · z + H/2 · rot 그대로
+  obj.position.set(ps.pos[0] / 1000, ps.h / 1000, ps.pos[1] / 1000);
+  obj.rotation.set(RAD(ps.tilt), -RAD(it.rot), RAD(ps.roll), 'YXZ');
   obj.updateMatrixWorld(true);
   return obj;
 }
@@ -145,6 +145,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   const offFreeRotate = bindFreeRotate(gizmo, THREE.MathUtils.degToRad(15));   // Ctrl을 누르는 동안 1° (2026-12-02 · 2D 회전 손잡이와 같은 규칙)
   scene.add(gizmo.getHelper ? gizmo.getHelper() : gizmo);
   trimTranslateHandles(gizmo);           // 이동은 화살표 셋 + 바닥 평면 핸들만(gizmoLift.js)
+  trimRotateHandles(gizmo);              // 회전은 축 고리만(벽걸이 고리 셋 — gizmoSwing.js)
   tintGizmo(gizmo);                      // 첫 렌더 전에 칠한다(§13.6)
   gizmo.enabled = false;
   let current = null, pending = null;   // pending: 기즈모 드래그 중의 미리보기 패치(store에는 드래그가 끝날 때 한 번만 쓴다)
@@ -217,11 +218,11 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     if (!it) return;
     const patch = gizmoPatch(proxy, it), lift = isLift(gizmo), wall = wallOf(it);
     if (wall && !lift && gizmo.mode === 'rotate') {
-      swingTrack ??= swingTracker(swingOf(it), it.rot);   // 드래그 시작 때 프록시 방향 = it.rot
+      swingTrack ??= wallTracks(it);   // 드래그 시작 때의 자세에서 이어 붙인다
       pending = swingPatch(proxy, it, wall, swingTrack);
-      proxy.rotation.set(0, -THREE.MathUtils.degToRad(pending.rot), 0);   // ±90 밖으로 나간 고리를 끝값에 되붙인다
+      setWallRotation(proxy, pending);   // 끝값 밖으로 나간 고리를 끝값에 되붙인다
     } else pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
-    if (wall) readout.show(readoutText(gizmo.mode === 'rotate' && !lift ? { swing: pending.swing } : { z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);
+    if (wall) readout.show(readoutText(gizmo.mode === 'rotate' && !lift ? { swing: pending.swing, tilt: pending.tilt, roll: pending.roll } : { z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);
     if (lift) proxy.position.y = (pending.z + it.size[2] / 2) / 1000;   // 0 아래(8000 위)로 나간 프록시를 아이템에 되붙인다 — 기즈모가 아이템을 떠나지 않는다
     previewItemMesh(itemMeshOf(getGroup(), current), it, pending);   // 씬을 다시 짓지 않고 아이템 메시만 옮긴다
     requestRender();
@@ -238,9 +239,9 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     const wall = it ? wallOf(it) : null;
     if (!it || it.locked || (it.attach === 'wall' && it.wallId && !wall)) { detach(); return; }   // 문·창·개구부는 2D에서 편집한다(명세 8.5)
     current = id;
-    Object.assign(gizmo, wall ? WALL_AXES : gizmoAxes(gizmoMode));
-    if (wall) { const ps = wallProxyPose(it, wall, gizmoMode); proxy.position.set(...ps.position); proxy.rotation.set(0, ps.rotationY, 0); }
+    if (wall) placeWallGizmo(gizmo, proxy, it, wall, gizmoMode);   // 축·공간·프록시 자리(gizmoSwing.js)
     else {
+      Object.assign(gizmo, gizmoAxes(gizmoMode)); gizmo.setSpace?.('world');
       proxy.position.set(it.pos[0] / 1000, (it.z + it.size[2] / 2) / 1000, it.pos[1] / 1000);
       proxy.rotation.set(0, -THREE.MathUtils.degToRad(it.rot), 0);
     }

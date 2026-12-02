@@ -1,4 +1,4 @@
-import { activeFloor, itemSizeMax } from '../state/schema.js'; import { canSwing, swingOf, SWING_MAX } from '../geom/wallSwing.js';
+import { activeFloor, itemSizeMax } from '../state/schema.js'; import { canSwing, swingOf, SWING_MAX, tiltOf, TILT_MAX, rollOf, ROLL_MAX } from '../geom/wallSwing.js';
 import { updateRoom, setActiveFloor, deleteFloor, setRoomWallHeight, updateWallProps, updateItem, resizeItem, pruneSelection } from '../state/floorOps.js';
 import { floorBarHtml, floorDetailsHtml } from './floorBar.js';
 import { wallLength } from '../geom/walls.js';
@@ -85,7 +85,7 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
         <label class="check"><input type="checkbox" name="keepRatio" ${getKeepRatio() ? 'checked' : ''}> 크기 비율 유지</label>
         <button type="button" name="resetSize">수치 초기화</button>
         ${lenField(withUnit('바닥으로부터의 높이', units, showUnit), 'z', it.z, -1000, 8000, false, units)}
-        ${canSwing(it) ? field('벽에서 돌린 각도 (°)', num('swing', swingOf(it), -SWING_MAX, SWING_MAX, 1)) : field('각도 (°)', num('rot', it.rot, 0, 360, 1))}
+        ${canSwing(it) ? field('벽에서 돌린 각도 (°)', num('swing', swingOf(it), -SWING_MAX, SWING_MAX, 1)) + field('아래로 숙인 각도 (°)', num('tilt', tiltOf(it), -TILT_MAX, TILT_MAX, 1)) + field('옆으로 눕힌 각도 (°)', num('roll', rollOf(it), -ROLL_MAX, ROLL_MAX, 1)) : field('각도 (°)', num('rot', it.rot, 0, 360, 1))}
         ${lenField(withUnit('위치 X', units, showUnit), 'posX', it.pos[0], -1e6, 1e6, onWall, units)}
         ${lenField(withUnit('위치 Y', units, showUnit), 'posY', it.pos[1], -1e6, 1e6, onWall, units)}
         ${onWall ? `<p class="hint">${canSwing(it) ? WALL_ITEM_SWING_HINT : WALL_ITEM_SLIDE_HINT}</p>` : ''}

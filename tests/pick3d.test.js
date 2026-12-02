@@ -525,7 +525,8 @@ describe('기즈모 배색(§13.6)', () => {
   // three 0.169에 고정된 이름 규칙: 이 집합이 바뀌면 배색이 조용히 죽으므로 테스트로 못 박는다.
   test('TransformControls 헬퍼의 핸들 이름 집합이 three 0.169 그대로다', () => {
     const a = setupPicker();
-    expect(namesOf(a.gizmo.getHelper())).toEqual(['AXIS', 'DELTA', 'E', 'END', 'START', 'X', 'XY', 'XYZ', 'XYZE', 'XZ', 'Y', 'YZ', 'Z']);
+    // E·XYZE는 회전 기즈모에만 있었고 2026-12-02부터 뺀다(벽걸이 고리 셋에 화면 방향 고리가 끼지 않게 — gizmoSwing.trimRotateHandles).
+    expect(namesOf(a.gizmo.getHelper())).toEqual(['AXIS', 'DELTA', 'END', 'START', 'X', 'XY', 'XYZ', 'XZ', 'Y', 'YZ', 'Z']);
   });
 
   test('gizmoTintFor: X/Y/Z로 시작하면 그 축 색, 평면 핸들은 주황, 나머지는 null', () => {

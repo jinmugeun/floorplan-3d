@@ -11,7 +11,7 @@ import { productById } from '../src/products/catalog.js';
 import { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } from '../src/geom/items.js';
 import { wallBaseRot, wallMount } from '../src/geom/wallSwing.js';
 import { createItemPicker } from '../src/view3d/pick3d.js';
-import { WALL_AXES, yawDeg, wallProxyPose, swingPatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
+import { WALL_AXES, WALL_ROT_AXES, yawDeg, wallProxyPose, swingPatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
 
 const RAD = d => (d * Math.PI) / 180;
 const made = [];
@@ -99,7 +99,8 @@ describe('피커에 연결', () => {
     a.picker.setGizmoMode('rotate');
     expect(a.gizmo.object.position.x).toBeCloseTo(m[0] / 1000, 9);
     expect(a.gizmo.object.position.z).toBeCloseTo(m[1] / 1000, 9);
-    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
+    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_ROT_AXES);   // 좌우 · 숙이기 · 눕히기 고리 셋(2026-12-02)
+    expect(a.gizmo.space).toBe('local');
     a.gizmo.axis = 'Y';
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
     a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(wallBaseRot(w, it.side) + 45));
@@ -125,6 +126,37 @@ describe('피커에 연결', () => {
     }
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
     expect(a.item().swing).toBe(90);
+  });
+
+  // 2026-12-02 사용자 "y축으로는 각도가 안 바뀌는 것 같은데" → 숙이기(빨강 고리 · 벽을 따라 가는 축) · 눕히기(파랑 고리 · 정면 축)
+  test('회전 모드의 빨강 고리는 숙이기, 파랑 고리는 눕히기 — 2D 자리(pos·rot)는 그대로', () => {
+    const a = setup(), it = a.item();
+    a.picker.attach({ type: 'item', id: a.id });
+    a.picker.setGizmoMode('rotate');
+    const turn = (x, z) => {
+      a.gizmo.axis = 'X';
+      a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
+      a.gizmo.object.rotation.set(RAD(x), -RAD(it.rot), RAD(z), 'YXZ');
+      a.gizmo.dispatchEvent({ type: 'objectChange' });
+      a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    };
+    turn(20, 0);
+    expect(a.item()).toMatchObject({ tilt: 20, pos: it.pos, rot: it.rot });
+    expect(a.item().swing).toBeUndefined();
+    turn(20, -30);
+    expect(a.item()).toMatchObject({ tilt: 20, roll: -30 });
+    turn(88, -30);
+    expect(a.item().tilt).toBe(85);                          // 숙이기는 ±85에서 멈춘다
+    a.picker.setGizmoMode('translate');
+    expect(a.gizmo.space).toBe('world');                     // 위아래 화살표는 늘 세로
+    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
+  });
+  test('세 고리를 켜도 화면 방향 고리(E)·구 손잡이(XYZE)는 없다(벽걸이가 마음대로 돌지 않게)', () => {
+    const a = setup(), g = a.gizmo._gizmo;
+    const names = [...g.gizmo.rotate.children, ...g.picker.rotate.children].map(c => c.name);
+    expect(names).not.toContain('E');
+    expect(names).not.toContain('XYZE');
+    expect(names).toContain('X');
   });
 
   test('문은 여전히 기즈모가 없다', () => {
