@@ -12,7 +12,7 @@ import { headingDeg, toWorldXY } from './camera.js';
 import { createFirstPerson } from './firstPerson.js'; import { createFpMode } from './fpMode.js';
 import { orthoViewParams, createItemPicker, createDragLatch } from './pick3d.js';
 import { createFacePicker } from './facePick.js';
-import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js'; import { createPoseFastPath } from './poseFast.js'; import { hideEditOnly } from './swingRing.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
+import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js'; import { createPoseFastPath } from './poseFast.js'; import { hideEditOnly } from './wallManip.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
 import { createOrthoView } from './orthoView.js';
 import { cullLabels, createCameraWatch, labelRefreshKind, LABEL_DEBOUNCE_MS } from './labels3d.js';
 import { labelDensity } from '../ui/prefs.js';
@@ -192,7 +192,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
         const halfH = (cam.top - cam.bottom) / 2, halfW = halfH * (width / height);
         cam.left = -halfW; cam.right = halfW; cam.updateProjectionMatrix();
       }
-      const off = hideEditOnly(scene); try { renderer.render(scene, cam); } finally { for (const o of off) o.visible = true; }   // 편집용 표시(벽걸이 고리 — swingRing.js)는 렌더샷에 찍지 않는다
+      const off = hideEditOnly(scene); try { renderer.render(scene, cam); } finally { for (const o of off) o.visible = true; }   // 편집용 표시(벽걸이 고리 — wallManip.js)는 렌더샷에 찍지 않는다
       return renderer.domElement.toDataURL('image/png');
     } finally {
       if (home) camera.position.copy(home);   // 화면 카메라는 건드리지 않은 것으로 되돌린다

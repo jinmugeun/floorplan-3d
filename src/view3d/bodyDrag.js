@@ -16,14 +16,15 @@ import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
 import { seatOpts, seatPoint, canSwing, wallPose } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
-import { createReadout, readoutText } from './dragReadout.js';
+import { createReadout, readoutText } from './dragReadout.js'; import { onArrowHead, gizmoReach, wallProxyPose } from './gizmoSwing.js'; import { screenRadius } from './wallManip.js';
 import { createWallToolbar } from './wallToolbar.js';   // 벽걸이 아이콘 줄(2026-12-02 — 45° 단추 · 각도 칸 · 벽 앞에서 보기 · 더보기)
-import { createSwingRing } from './swingRing.js'; import { wallFrontView, flyCamera } from './frontView.js';   // 기구 밑 파란 고리 · 카메라 미리 정한 자리(2026-12-02 셋째 판)
+import { createWallManip } from './wallManipDrag.js'; import { wallFrontView, flyCamera } from './frontView.js';   // 기구 둘레 고리 셋(2026-12-02 넷째 판 — 클립 스튜디오 방식) · 카메라 미리 정한 자리
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
 export const GHOST_OPACITY = 0.25;   // cutawayMeshStyle의 벽 투명화 값과 같은 수
 export const SLIDE_HANDLE_R = 0.06;  // 지름 0.12 m
+const SLIDE_MIN_PX = 9;              // 벽걸이 점의 화면 반지름은 적어도 이만큼(px)
 // 아이템 윗면에서 핸들까지(mm). labels3d.js:23의 비공개 LABEL_LIFT와 **의도적으로 같은 값**이다
 // (핸들과 라벨이 같은 높이에서 뜬다 — §17.5). 한쪽을 바꾸면 다른 쪽도 함께 바꾼다(사전 검토 M-14).
 export const SLIDE_LIFT = 150;
@@ -72,10 +73,10 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   const barOk = it => !it.locked && getMode() !== 'fp' && !isOrtho() && ui.get().tool !== 'place' && ui.get().mode !== '2d' && selected()?.id === it.id && itemVisible3(it, store.get().view?.v3 ?? {});
   let stopFly = () => {};
   const flyFront = it => { const w = floor().walls.find(x => x.id === it.wallId), cam = getCamera(); if (!w || !cam) return; stopFly(); stopFly = flyCamera({ controls, getCamera, requestRender }, wallFrontView(w, it, { fov: cam.fov ?? 50 })); };
-  const toolbar = createWallToolbar({ renderer, getCamera, store, canShow: barOk, canFront: () => getMode() !== 'plan', onFront: flyFront, getRingSpec: () => ring?.object()?.userData.spec ?? null });
+  const toolbar = createWallToolbar({ renderer, getCamera, store, canShow: barOk, canFront: () => getMode() !== 'plan', onFront: flyFront, getPoints: () => manip.points() });
   // 고리는 이 파일의 리스너보다 먼저 건다(캡처 단계 순서 — 보이는 고리를 주황 점·몸체 끌기보다 먼저 잡는다). 끄는 동안 막대·주황 점은 숨긴다.
-  const ring = createSwingRing({ renderer, getCamera, scene, store, getGroup, controls, requestRender, dragLatch, onStart: () => { toolbar.setBusy(true); if (handle) handle.visible = false; }, onEnd: () => { toolbar.setBusy(false); onEnd(); } });
-  controls?.addEventListener?.('change', ring.fit);   // 카메라가 멀어지거나 다가가면 고리를 화면 크기에 다시 맞춘다
+  const manip = createWallManip({ renderer, getCamera, scene, store, getGroup, controls, requestRender, dragLatch, onStart: () => { toolbar.setBusy(true); if (handle) handle.visible = false; }, onEnd: () => { toolbar.setBusy(false); onEnd(); } });
+  controls?.addEventListener?.('change', onCamera);   // 카메라가 움직이면 고리·주황 점을 화면 크기에 다시 맞춘다
   const readout = createReadout();   // 벽걸이를 끄는 동안 '바닥에서 ○ mm'(2026-12-02)
   const showReadout = ev => readout.show(readoutText({ z: drag.preview?.z ?? drag.base.z }, { units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
   const floor = () => activeFloor(store.get());
@@ -86,7 +87,15 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   };
   const meshFor = id => itemMeshOf(getGroup(), id);
   // 주황 점 자리: 기구의 맨 윗점 위 SLIDE_LIFT(기울인 벽걸이는 돌린 모양의 맨 윗점 · 3D 가운데 — geom/wallSwing.wallPose · 검토 2026-12-02)
-  const handleAt = it => { const ps = wallPose(it); return toThree([ps.pos[0], ps.pos[1], ps.top + SLIDE_LIFT]); };
+  // 높이 화살표가 함께 뜨는 벽걸이는 화살표 위 끝보다 위에 둔다 — 가까이서 보면 점과 화살표 머리가 겹쳐 서로 잘못 잡혔다(2026-12-02 넷째 판).
+  const handleAt = it => {
+    const ps = wallPose(it), p = toThree([ps.pos[0], ps.pos[1], ps.top + SLIDE_LIFT]);
+    if (canSwing(it) && ui.get().mode !== '2d') { const g = wallProxyPose(it).position; p.y = Math.max(p.y, g[1] + gizmoReach(getCamera(), g) + 2 * SLIDE_HANDLE_R * handleScale(it, p)); }
+    return p;
+  };
+  const handleScale = (it, p) => (canSwing(it) && ui.get().mode !== '2d' ? Math.max(1, screenRadius(getCamera(), p, renderer.domElement.getBoundingClientRect().height, SLIDE_MIN_PX) / 1000 / SLIDE_HANDLE_R) : 1);   // 멀리서도 잡을 만한 크기
+  const placeHandle = it => { handle.scale.setScalar(handleScale(it, handle.position.copy(handleAt(it)))); handle.updateMatrixWorld(); };
+  function onCamera() { manip.fit(); const it = handle && !drag ? selected() : null; if (it) placeHandle(it); }
   const setRay = ev => {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / (r.width || 1)) * 2 - 1, -((ev.clientY - r.top) / (r.height || 1)) * 2 + 1);
@@ -106,11 +115,10 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       handle = new THREE.Mesh(new THREE.SphereGeometry(SLIDE_HANDLE_R, 16, 12), new THREE.MeshBasicMaterial({ color: GIZMO_COLORS.plane }));
       handle.name = 'slideHandle';
       handle.userData.itemId = it.id;
-      handle.position.copy(handleAt(it));
-      handle.updateMatrixWorld();   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
+      placeHandle(it);   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
       scene.add(handle);
     }
-    if (it && canSwing(it) && barOk(it)) { toolbar.show(it); ring.show(it); } else { toolbar.hide(); ring.show(null); }
+    if (it && canSwing(it) && barOk(it)) { manip.show(it); toolbar.show(it); } else { toolbar.hide(); manip.show(null); }
     requestRender();
   }
 
@@ -121,7 +129,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (ev.button !== 0 || drag || !handle || getMode() === 'fp' || isOrtho() || ui.get().matPick || ui.get().tool === 'place') return;
     setRay(ev);
     const hh = ray.intersectObject(handle, false)[0], it = hh && selected(), mesh = it && meshFor(it.id);
-    if (!hh) return;
+    if (!hh || onArrowHead(scene, ray)) return;   // 점과 겹친 높이 화살표 머리는 화살표가 잡는다
     const mh = mesh ? ray.intersectObjects([mesh], true).find(x => x.object.isMesh) : null;
     if (mh && mh.distance < hh.distance) return;   // 점이 기구 몸에 가려 있다 — 몸체 끌기·기즈모가 받는다(검토 2026-12-02)
     ev.stopImmediatePropagation();
@@ -154,6 +162,14 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       try { renderer.domElement.setPointerCapture?.(ev.pointerId); } catch { /* 합성 포인터 */ }
       return;
     }
+    // 벽걸이의 주황 점(좌우로만)도 벽면 위에서 잰다 — 바닥과 나란한 면으로 재면 벽을 정면에서 볼 때 몇 px에 크게 튀거나 열리지 않았다.
+    const w = onHandle && canSwing(it) ? floor().walls.find(x => x.id === it.wallId) : null, wp = w ? wallPlaneHit(ray, w, it.side) : null;
+    if (wp) {
+      drag = { id: it.id, base: it, slide: true, onWall: true, rail: w, grab: grabOffset(w, it, wp), wallId: w.id, side: it.side, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
+      if (controls) controls.enabled = false;
+      try { renderer.domElement.setPointerCapture?.(ev.pointerId); } catch { /* 합성 포인터 */ }
+      return;
+    }
     const y = mesh ? mesh.position.y : handle.position.y;
     const at = dragPointOnPlane(ray, y);
     if (!at) return;
@@ -171,7 +187,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   function showPreview() {
     const patch = drag.preview ?? { pos: drag.from, rot: drag.base.rot };
     previewItemMesh(meshFor(drag.id), drag.base, patch);
-    if (handle) { handle.position.copy(handleAt({ ...drag.base, ...patch })); handle.updateMatrixWorld(); }
+    if (handle) placeHandle({ ...drag.base, ...patch });
   }
 
   function onMove(ev) {
@@ -185,6 +201,13 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       if (mesh && !drag.slide) { ghost = makeGhost(mesh); scene.add(ghost); }
     }
     setRay(ev);
+    if (drag.rail) {     // 주황 점: 같은 벽에서 좌우로만(높이는 그대로)
+      const p = wallPlaneHit(ray, drag.rail, drag.side);
+      if (!p) return;
+      drag.preview = { ...wallDragSeat(drag.rail, drag.base, p, drag.grab, drag.side), z: drag.base.z };
+      showPreview(); showReadout(ev); requestRender();
+      return;
+    }
     if (drag.onWall) {   // 벽걸이 몸체: 보이는 벽면 → 없으면 지금 벽의 면 평면
       const walls = floor().walls, at = wallDragTarget(ray, getGroup(), walls, walls.find(x => x.id === drag.wallId), drag.side);
       if (!at?.p) return;
@@ -247,7 +270,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   window.addEventListener('keydown', onKey, true);   // 캡처: keymap보다 먼저 본다(destroy에서 해제한다)
   return {
     refresh,
-    isDragging: () => !!drag?.open || ring.isDragging(),
+    isDragging: () => !!drag?.open || manip.isDragging(),
     destroy() {
       renderer.domElement.removeEventListener('pointerdown', onHandleDown, true);
       renderer.domElement.removeEventListener('pointerdown', onDown);
@@ -255,8 +278,8 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       renderer.domElement.removeEventListener('pointerup', onUp);
       renderer.domElement.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey, true);
-      controls?.removeEventListener?.('change', ring.fit);
-      stopFly(); dropHandle(); dropGhost(); readout.destroy(); toolbar.destroy(); ring.destroy();
+      controls?.removeEventListener?.('change', onCamera);
+      stopFly(); dropHandle(); dropGhost(); readout.destroy(); toolbar.destroy(); manip.destroy();
     },
   };
 }

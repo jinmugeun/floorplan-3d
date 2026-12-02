@@ -114,3 +114,17 @@ describe('피커에 연결', () => {
     expect(a.gizmo.object).toBeUndefined();
   });
 });
+
+// 2026-12-02 넷째 판: 겹친 주황 점·고리와 다투지 않게 — 보이는 화살표 머리 위에서만 화살표가 이긴다(실제 TransformControls 모양으로).
+test('onArrowHead: 높이 화살표의 머리(위·아래)만 참 · 가는 대와 빈 곳 · 떼어 낸 기즈모는 거짓', async () => {
+  const THREE = await import('three'), { TransformControls } = await import('three/examples/jsm/controls/TransformControls.js'), { onArrowHead } = await import('../src/view3d/gizmoSwing.js');
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100); cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  const scene = new THREE.Scene(), obj = new THREE.Object3D(), tc = new TransformControls(cam, document.createElement('div'));
+  scene.add(obj, tc.getHelper()); tc.setMode('translate'); tc.showX = tc.showZ = false; tc.attach(obj); scene.updateMatrixWorld(true);
+  const f = (5 * Math.min(1.9 * Math.tan((Math.PI * 50) / 360), 7)) / 4, hit = (x, y) => { const r = new THREE.Raycaster(), v = new THREE.Vector3(x, y, 0).project(cam); r.setFromCamera(new THREE.Vector2(v.x, v.y), cam); return onArrowHead(scene, r); };
+  expect([hit(0, 0.5 * f), hit(0, -0.5 * f)]).toEqual([true, true]);
+  expect([hit(0, 0.25 * f), hit(0.1 * f, 0.5 * f)]).toEqual([false, false]);
+  tc.detach(); scene.updateMatrixWorld(true);
+  expect(hit(0, 0.5 * f)).toBe(false);
+  expect(onArrowHead(new THREE.Scene(), new THREE.Raycaster())).toBe(false);
+});

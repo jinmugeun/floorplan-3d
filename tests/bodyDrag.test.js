@@ -317,17 +317,43 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     const { setItemFlag: lock } = await import('../src/state/floorOps.js');
     const a = setup({ wallItem: true });
     const bar = () => document.querySelector('.wall-toolbar');
-    const ring = () => a.scene.getObjectByName('swingRing');   // 기구 밑 파란 고리(2026-12-02 셋째 판)도 같은 때 선다
+    const ring = () => a.scene.getObjectByName('wallManip');   // 기구 둘레 고리 셋(2026-12-02 넷째 판)도 같은 때 보인다
     a.ui.set({ mode: 'iso' }); a.bd.refresh();
     expect(bar()?.hidden).toBe(false);
-    expect(ring()).toBeTruthy();
+    expect(ring().visible).toBe(true);
     a.ui.set({ mode: '2d' }); a.bd.refresh();
     expect(bar().hidden).toBe(true);
-    expect(ring()).toBeUndefined();
+    expect(ring().visible).toBe(false);
     a.ui.set({ mode: 'iso' }); a.bd.refresh();
     lock(a.store, [a.id], 'locked'); a.bd.refresh();
     expect(bar().hidden).toBe(true);
-    expect(ring()).toBeUndefined();
+    expect(ring().visible).toBe(false);
+  });
+
+  // 2026-12-02 넷째 판: 3D 화면의 벽걸이 — 주황 점은 높이 화살표 끝보다 위(겹쳐서 서로 잘못 잡혔다) · 벽을 정면에서 봐도 커서를 따라 좌우로만 간다.
+  test('벽걸이 주황 점은 화살표 위에 뜨고, 정면에서 끌면 벽면 위 커서만큼 좌우로만 옮긴다(한 단계)', async () => {
+    const { gizmoReach, wallProxyPose } = await import('../src/view3d/gizmoSwing.js'), { wallPose } = await import('../src/geom/wallSwing.js');
+    const store = createStore(createEmptyProject()), ui = createUiState();
+    addWalls(store, rectWalls([0, 0], [6000, 4000], 200));
+    const pr = productById('hood-wall'), s = nearestWallPlacement(activeFloor(store.get()).walls, [2500, 200], pr.size, WALL_ATTACH_DIST);
+    const id = addItem(store, createItem(pr, { pos: s.pos, wallId: s.wallId, t: s.t, side: s.side, rot: s.rot, z: 1200 }));
+    const item = () => activeFloor(store.get()).items.find(x => x.id === id), it = item(), ps = wallPose(it), c = new THREE.Vector3(ps.pos[0] / 1000, ps.h / 1000, ps.pos[1] / 1000);
+    const dom = document.createElement('div'); document.body.appendChild(dom); dom.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 800 });
+    const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100); cam.position.copy(c).add(new THREE.Vector3(0, 0.4, 3)); cam.lookAt(c); cam.updateMatrixWorld();
+    const scene = new THREE.Scene(), controls = { enabled: true };
+    const bd = createBodyDrag({ renderer: { domElement: dom }, getCamera: () => cam, getGroup: () => new THREE.Group(), scene, store, ui, controls });
+    made.push({ bd, domElement: dom });
+    ui.set({ mode: 'iso', selection: { type: 'item', id } }); bd.refresh();
+    const dot = scene.getObjectByName('slideHandle'), g = wallProxyPose(it).position;
+    expect(dot.position.y - SLIDE_HANDLE_R * dot.scale.x).toBeGreaterThan(g[1] + gizmoReach(cam, g));
+    const scr = v => { const q = v.clone().project(cam); return [((q.x + 1) / 2) * 800, ((1 - q.y) / 2) * 800]; }, ptr = (type, [x, y]) => dom.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true }));
+    // 점을 지나는 시선이 벽면과 만나는 점에서 벽을 따라 500 mm 옆(동쪽) — 화면에서 조금 위아래로 흔들려도 높이는 그대로
+    const p0 = scr(dot.position), dir = dot.position.clone().sub(cam.position), hit = cam.position.clone().addScaledVector(dir, (0.1 - cam.position.z) / dir.z), p1 = scr(hit.clone().add(new THREE.Vector3(0.5, 0.1, 0)));
+    ptr('pointerdown', p0); ptr('pointermove', [(p0[0] + p1[0]) / 2, p0[1]]); ptr('pointermove', p1); ptr('pointerup', p1);
+    expect(item().pos[0] - it.pos[0]).toBeGreaterThan(490); expect(item().pos[0] - it.pos[0]).toBeLessThan(510);
+    expect([item().z, item().pos[1], item().wallId]).toEqual([it.z, it.pos[1], it.wallId]);
+    store.undo();
+    expect(item()).toEqual(it);
   });
 
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,
