@@ -293,12 +293,13 @@ test('기즈모 모드 버튼은 3D에서 아이템을 골랐을 때만 보이�
   expect(btn.hidden).toBe(true);
 });
 
-test('기즈모 모드 버튼은 벽 부착·잠긴 아이템에는 보이지 않는다(3D에서 기즈모가 붙지 않는 것과 같은 규칙)', () => {
+test('기즈모 모드 버튼은 문·창·잠긴 아이템에는 보이지 않는다(3D에서 기즈모가 붙지 않는 것과 같은 규칙 · 벽걸이 기구는 2026-12-02부터 보인다)', () => {
   const root = document.createElement('div'); document.body.appendChild(root);
   const ui = createUiState(); const store = createStore(createEmptyProject());
   store.dispatch(d => { d.floors[0].items = [
     { id: 'a', attach: 'floor', wallId: null, locked: false, pos: [0.5, 0], size: [600, 600, 600] },
-    { id: 'b', attach: 'wall', wallId: 'w1', locked: false, pos: [0, 0], size: [900, 40, 2100] },
+    { id: 'b', attach: 'wall', wallId: 'w1', locked: false, pos: [0, 0], size: [900, 40, 2100], kind: 'door' },
+    { id: 'd', attach: 'wall', wallId: 'w1', locked: false, pos: [0, 0], size: [460, 220, 480], kind: 'product' },
     { id: 'c', attach: 'floor', wallId: null, locked: true, pos: [0, 0], size: [600, 600, 600] },
   ]; });
   createShell(root, { store, ui });
@@ -306,7 +307,9 @@ test('기즈모 모드 버튼은 벽 부착·잠긴 아이템에는 보이지 �
   ui.set({ mode: 'iso', selection: { type: 'item', id: 'a' } });
   expect(btn.hidden).toBe(false);
   ui.set({ selection: { type: 'item', id: 'b' } });
-  expect(btn.hidden).toBe(true);   // 벽 부착
+  expect(btn.hidden).toBe(true);   // 벽에 박힌 문
+  ui.set({ selection: { type: 'item', id: 'd' } });
+  expect(btn.hidden).toBe(false);  // 벽걸이 기구(올리기·돌리기)
   ui.set({ selection: { type: 'item', id: 'c' } });
   expect(btn.hidden).toBe(true);   // 잠김
   ui.set({ selection: { type: 'item', id: '없음' } });
@@ -346,8 +349,10 @@ test('스토어만 바뀌는 경로(고른 아이템 잠금·벽 부착)에서�
   expect(btn.hidden).toBe(true);
   store.dispatch(d => { d.floors[0].items[0].locked = false; });
   expect(btn.hidden).toBe(false);
-  store.dispatch(d => { Object.assign(d.floors[0].items[0], { attach: 'wall', wallId: 'w1' }); }); // 끌어서 벽에 붙은 경우
+  store.dispatch(d => { Object.assign(d.floors[0].items[0], { attach: 'wall', wallId: 'w1', kind: 'door' }); }); // 벽에 박힌 문(2D에서 편집)
   expect(btn.hidden).toBe(true);
+  store.dispatch(d => { Object.assign(d.floors[0].items[0], { kind: 'product' }); }); // 벽걸이 기구는 3D에서 올리고 돌린다(2026-12-02)
+  expect(btn.hidden).toBe(false);
 });
 
 test('gizmoBtnVisible은 모드·투영·아이템 상태를 함께 본다', () => {
@@ -358,7 +363,8 @@ test('gizmoBtnVisible은 모드·투영·아이템 상태를 함께 본다', () 
   expect(gizmoBtnVisible({ mode: 'iso', ortho: 'top', item })).toBe(false);
   expect(gizmoBtnVisible({ mode: 'iso', item: null })).toBe(false);
   expect(gizmoBtnVisible({ mode: 'iso', item: { ...item, locked: true } })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1' } })).toBe(false);
+  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'door' } })).toBe(false);   // 문·창·개구부
+  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'product' } })).toBe(true);  // 벽걸이 기구(2026-12-02)
   expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: null } })).toBe(true); // 벽에서 떨어진 벽 부착 제품
   expect(gizmoBtnVisible()).toBe(false);
 });
