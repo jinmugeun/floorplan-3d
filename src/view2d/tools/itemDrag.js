@@ -6,7 +6,8 @@ import { itemVisible, itemHandles, drawOrder, HANDLE_HIT_PX } from '../items2d.j
 import { collidingFor } from '../../geom/collide.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
-import { seatOpts, seatPoint, swingOf } from '../../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
+import { seatOpts, seatPoint, swingOf, canSwing, swingToPoint } from '../../geom/wallSwing.js';
+import { swingSeat } from '../../state/wallSwingOps.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // 아이템 드래그 한 묶음. selectTool은 "무엇을 잡았나"만 판단하고 나머지를 여기로 넘긴다.
 // drag.kind: 'items'(이동) | 'scale'(크기 핸들, Task 9) | 'rotate'(회전 핸들, Task 9)
@@ -39,7 +40,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
   function handleHit(item, p) {
     if (!item || item.locked) return null;
     const h = itemHandles(item, view.camera.scale);
-    const onWall = item.attach === 'wall' && item.wallId; // 벽 부착 제품은 벽 방향에 고정된다(명세 8.5): 회전 핸들이 없다
+    const onWall = item.attach === 'wall' && item.wallId && !canSwing(item); // 문·창·개구부는 벽 방향에 고정된다(명세 8.5): 회전 핸들이 없다 · 벽걸이는 돈다(2026-12-02)
     if (!onWall && dist(p, h.rotHandle) <= px(HANDLE_HIT_PX)) return { kind: 'rotate' };
     const index = h.handles.findIndex(q => dist(p, q) <= px(HANDLE_HIT_PX));
     return index >= 0 ? { kind: 'scale', index } : null;
@@ -109,6 +110,12 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     // 핸들을 잡자마자 생기는 손떨림은 크기·각도를 바꾸지 않는다(1mm 데드존은 확대 배율에 따라 너무 작다).
     if (!drag.moved && drag.kind !== 'items' && dist(p, drag.startP) < px(2)) return;
     if (drag.kind === 'rotate') {
+      const b = drag.base[0], w = canSwing(b) ? floor().walls.find(x => x.id === b.wallId) : null;
+      if (w) {   // 벽걸이: 설치 자리를 축으로(swing) — pos·rot은 벽에 다시 앉힌 결과다
+        drag.moved = true;
+        updateItems(store, [{ id: b.id, patch: swingSeat(w, b, swingToPoint(w, b, p, ev?.ctrlKey ? 0 : 15)) }], { record: false });
+        return;
+      }
       const rot = rotateToPoint(drag.base[0], p, { snapDeg: ev?.ctrlKey ? 0 : 15 });
       drag.moved = true;
       updateItems(store, [{ id: drag.ids[0], patch: { rot } }], { record: false });

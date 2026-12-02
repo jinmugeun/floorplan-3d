@@ -197,6 +197,32 @@ describe('아이템 회전·크기 드래그', () => {
     expect(item(store, ids[0]).rot).not.toBe(0);
   });
 
+  test('벽걸이 제품도 회전 손잡이로 벽 설치 자리를 축으로 돈다(15° · Ctrl 1°)', async () => {
+    const { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } = await import('../src/geom/items.js');
+    const { wallBaseRot, wallMount } = await import('../src/geom/wallSwing.js');
+    const { itemHandles } = await import('../src/view2d/items2d.js');
+    const { store, ui, t, floor } = setup();
+    const p = productById('hood-wall');
+    const seat = nearestWallPlacement(floor().walls, [2000, 200], p.size, WALL_ATTACH_DIST);
+    const id = addItem(store, createItem(p, { pos: seat.pos, wallId: seat.wallId, t: seat.t, side: seat.side, rot: seat.rot }));
+    ui.set({ selection: { type: 'item', id } });
+    const w = floor().walls.find(x => x.id === seat.wallId), base = wallBaseRot(w, seat.side), m = wallMount(w, seat.t, seat.side);
+    const toward = deg => { const r = ((base + deg) * Math.PI) / 180; return [m[0] - Math.sin(r) * 800, m[1] + Math.cos(r) * 800]; };
+    t.onPointerDown(itemHandles(item(store, id), fakeView.camera.scale).rotHandle, {});
+    expect(t.getDrag().kind).toBe('rotate');
+    t.onPointerMove(toward(33), {});
+    t.onPointerUp(toward(33), {});
+    expect(item(store, id).swing).toBe(30);
+    expect(item(store, id).rot).toBeCloseTo(normDeg(base + 30), 9);
+    expect(item(store, id).wallId).toBe(seat.wallId);
+    t.onPointerDown(itemHandles(item(store, id), fakeView.camera.scale).rotHandle, {});
+    t.onPointerMove(toward(-41), { ctrlKey: true });
+    t.onPointerUp(toward(-41), { ctrlKey: true });
+    expect(item(store, id).swing).toBe(-41);
+    store.undo();
+    expect(item(store, id).swing).toBe(30);   // 드래그 하나 = 되돌리기 한 단계
+  });
+
   test('Q는 90°씩 돌리고 벽 부착 아이템은 돌지 않는다', () => {
     const { store, ui, t, ids, floor } = setup([['sofa-3', { pos: [2000, 1500] }], ['door-swing-900', { pos: [2000, 0] }]]);
     ui.set({ selection: { type: 'item', id: ids[0] } });
