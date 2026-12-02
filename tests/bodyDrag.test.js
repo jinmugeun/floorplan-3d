@@ -317,13 +317,17 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     const { setItemFlag: lock } = await import('../src/state/floorOps.js');
     const a = setup({ wallItem: true });
     const bar = () => document.querySelector('.wall-toolbar');
+    const ring = () => a.scene.getObjectByName('swingRing');   // 기구 밑 파란 고리(2026-12-02 셋째 판)도 같은 때 선다
     a.ui.set({ mode: 'iso' }); a.bd.refresh();
     expect(bar()?.hidden).toBe(false);
+    expect(ring()).toBeTruthy();
     a.ui.set({ mode: '2d' }); a.bd.refresh();
     expect(bar().hidden).toBe(true);
+    expect(ring()).toBeUndefined();
     a.ui.set({ mode: 'iso' }); a.bd.refresh();
     lock(a.store, [a.id], 'locked'); a.bd.refresh();
     expect(bar().hidden).toBe(true);
+    expect(ring()).toBeUndefined();
   });
 
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,
