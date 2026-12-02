@@ -273,6 +273,23 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(a.item().pos).toEqual(from);
   });
 
+  // 2026-12-02 회귀(사용자 "워터릴을 누르고 주황색 원형을 눌러도 아무 반응이 없음"): 벽걸이에 기즈모(위아래 화살표)가 붙으면서
+  // 화살표가 주황 점을 덮어, 점을 누르면 TransformControls가 먼저 받아 갔다. 점은 캡처 단계에서 먼저 잡고 다른 리스너(기즈모·궤도)에 넘기지 않는다.
+  test('주황 점을 누르면 기즈모·궤도보다 먼저 잡힌다(다른 pointerdown 리스너에 가지 않는다)', () => {
+    const a = setup({ wallItem: true, lookAtItem: true });
+    const seen = [];
+    a.domElement.addEventListener('pointerdown', () => seen.push('other'));   // 기즈모(TransformControls)·궤도 조작 자리
+    const t0 = a.item().t;
+    a.ptr('pointerdown', 100, 100);
+    expect(seen).toEqual([]);                                // 점을 누른 것은 다른 리스너에 가지 않는다
+    a.ptr('pointermove', 150, 100);
+    a.ptr('pointerup', 150, 100);
+    expect(a.item().t).not.toBe(t0);                         // 벽을 따라 밀렸다
+    a.ptr('pointerdown', 20, 20);                            // 점 밖(몸체 · 빈 곳)은 그대로 다른 리스너도 받는다
+    expect(seen).toEqual(['other']);
+    a.ptr('pointerup', 20, 20);
+  });
+
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,
   // setOrthoView가 걸어 둔 궤도 잠금(controls.enabled = false)을 pointerup이 되살리지 않는다.
   test('2D 투영 뷰에서는 핸들도 드래그도 없고 고정 뷰의 잠금이 풀리지 않는다 (리뷰 I-1)', () => {

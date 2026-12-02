@@ -102,6 +102,16 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     requestRender();
   }
 
+  // 주황 점은 캡처 단계에서 먼저 잡는다(2026-12-02 회귀 · 사용자 "워터릴을 누르고 주황색 원형을 눌러도 아무 반응이 없음"):
+  // 벽걸이에 기즈모(위아래 화살표)가 붙으면서 화살표가 점을 덮어 TransformControls가 pointerdown을 먼저 가져갔다.
+  // 점 위면 다른 리스너(기즈모·궤도·클릭 선택)에 넘기지 않고 슬라이드를 연다. 점 밖은 아래 onDown(버블)이 그대로 맡는다.
+  function onHandleDown(ev) {
+    if (ev.button !== 0 || drag || !handle || getMode() === 'fp' || isOrtho() || ui.get().matPick || ui.get().tool === 'place') return;
+    setRay(ev);
+    if (!ray.intersectObject(handle, false).length) return;
+    ev.stopImmediatePropagation();
+    onDown(ev);
+  }
   function onDown(ev) {
     // controls.enabled === false이면 기즈모 축 드래그가 이 pointerdown을 이미 먹었다(리뷰 I-3):
     // TransformControls의 리스너가 먼저 돌아 dragging-changed가 궤도 조작을 끈 상태다. 같은 이벤트로
@@ -214,6 +224,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     requestRender();
   }
 
+  renderer.domElement.addEventListener('pointerdown', onHandleDown, true);
   renderer.domElement.addEventListener('pointerdown', onDown);
   renderer.domElement.addEventListener('pointermove', onMove);
   renderer.domElement.addEventListener('pointerup', onUp);
@@ -223,6 +234,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     refresh,
     isDragging: () => !!drag?.open,
     destroy() {
+      renderer.domElement.removeEventListener('pointerdown', onHandleDown, true);
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointermove', onMove);
       renderer.domElement.removeEventListener('pointerup', onUp);
