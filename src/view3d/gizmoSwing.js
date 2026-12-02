@@ -3,7 +3,7 @@
 // 회전 모드에서 벽 설치 자리(geom/wallSwing.wallMount)에 세로축 고리다. 돌린 각도는 ±90에서 멈춘다.
 // Ctrl을 누르는 동안 회전 눈금을 끈다(2D 회전 손잡이 · 아키스케치와 같은 규칙) — 바닥 기구의 고리에도 같다.
 import { normDeg } from '../geom/items.js';
-import { wallMount, wallBaseRot, swingFromRot, clampSwing, swingOf, swingTracker, wallPose, tiltOf, rollOf, clampTilt, clampRoll } from '../geom/wallSwing.js';
+import { wallMount, clampSwing, swingOf, wallPose, tiltOf, rollOf, clampTilt, clampRoll } from '../geom/wallSwing.js';
 import { swingSeat } from '../state/wallSwingOps.js';
 
 export const WALL_AXES = Object.freeze({ showX: false, showY: true, showZ: false });
@@ -26,13 +26,14 @@ export function wallProxyPose(item, wall, mode) {
 }
 // 오브젝트 자세 = 좌우(rot) · 숙이기 · 눕히기(items3d와 같은 YXZ).
 export const setWallRotation = (o, { rot, tilt = 0, roll = 0 }) => o.rotation.set(tilt * D2R, -rot * D2R, roll * D2R, 'YXZ');
-// 벽걸이에 기즈모를 맞춘다: 이동 = 위아래 화살표(세계 공간 — 늘 세로) · 회전 = 고리 셋(로컬 공간 — 기구 자세에 맞춘 축).
+// 벽걸이에 기즈모를 맞춘다: 이동 = 위아래 화살표(세계 공간 — 늘 세로) · 회전 = 고리 셋(로컬 공간).
+// 회전 프록시는 좌우·숙이기만 맞추고 눕히기는 뺀다(검토 2026-12-02): 그래야 빨강 고리 축 = 숙이기 축, 파랑 고리 축 = 눕히기 축이 정확히 맞는다.
 export function placeWallGizmo(gizmo, proxy, item, wall, mode) {
   Object.assign(gizmo, mode === 'rotate' ? WALL_ROT_AXES : WALL_AXES);
   gizmo.setSpace?.(mode === 'rotate' ? 'local' : 'world');
   const ps = wallProxyPose(item, wall, mode);
   proxy.position.set(...ps.position);
-  setWallRotation(proxy, { rot: item.rot, tilt: ps.tilt, roll: ps.roll });
+  setWallRotation(proxy, { rot: item.rot, tilt: ps.tilt });
 }
 // 세 축을 다 켜면 three가 화면 방향 고리(E)와 구 손잡이(XYZE)도 띄운다 — 벽걸이가 마음대로 돌지 않게 뺀다(바닥 기구는 세로축 하나만 켜서 원래 안 보였다).
 export function trimRotateHandles(gizmo) {
@@ -40,17 +41,15 @@ export function trimRotateHandles(gizmo) {
   for (const grp of [g?.gizmo?.rotate, g?.picker?.rotate]) for (const o of [...(grp?.children ?? [])]) if (o.name === 'E' || o.name === 'XYZE') { grp.remove(o); o.geometry?.dispose?.(); n += 1; }
   return n;
 }
-// 고리 드래그의 이어 붙이기(좌우 · 눕히기는 ±180에서 접힌다 — 숙이기는 YXZ 분해가 ±90 안이라 필요 없다).
-export const wallTracks = item => ({ yaw: swingTracker(swingOf(item), item.rot), roll: swingTracker(rollOf(item), rollOf(item)) });
 
-// 회전 드래그의 미리보기 패치: 프록시 방향 → swing → 벽에 다시 앉힌 pos·rot. 높이는 그대로.
-// track(geom/wallSwing.swingTracker)을 주면 드래그 시작부터 이어 붙인 각도를 쓴다 — 고리는 시작 기준으로 끝없이 돌아서
-// 절대 각도를 접어 자르면 +90 너머로 더 끌 때 −90으로 뒤집혔다(검토 2026-12-02). 없으면 절대 각도(한 번 읽기).
-// 프록시 쿼터니언을 YXZ로 나눠 좌우(rot) · 숙이기 · 눕히기를 읽는다(어느 고리를 끌었든 보이는 자세 그대로). 숙이기 ±85 · 눕히기 ±90.
-export function swingPatch(object, item, wall, track = null) {
-  const e = object.rotation.clone().setFromQuaternion(object.quaternion, 'YXZ'), rot = normDeg(-e.y / D2R), rl = e.z / D2R;
-  const sw = track ? clampSwing((track.yaw ?? track)(rot)) : swingFromRot(wallBaseRot(wall, item.side), rot);
-  return { ...swingSeat(wall, item, sw), tilt: clampTilt(e.x / D2R), roll: clampRoll(track?.roll ? track.roll(rl) : rl), z: item.z };
+
+// 회전 드래그의 미리보기 패치: **잡은 고리(axis)의 각도 하나만** three가 돌린 양(rotationAngle · 드래그 시작부터 누적 · 눈금 적용)만큼 바꾼다.
+// 초록 Y = 좌우(+각 = rot 감소 — rotation.y = −rot) · 빨강 X = 숙이기 · 파랑 Z = 눕히기. 각각 끝값(±90 · ±85 · ±90)에서 멈춘다.
+// 돌린 뒤의 자세 전체를 YXZ로 되읽던 옛 식은 숙이기가 90°를 넘으면 좌우·눕히기가 ±180 뒤집히고, 기울인 뒤에는 고리가 엉뚱한 각도를
+// 바꿨다(검토 2026-12-02). item = 드래그 시작 때의 아이템(드래그 중에는 store에 쓰지 않는다).
+export function wallRotatePatch(item, wall, axis, angle) {
+  const d = (Number(angle) || 0) / D2R, sw = swingOf(item), tl = tiltOf(item), rl = rollOf(item);
+  return { ...swingSeat(wall, item, axis === 'Y' ? clampSwing(sw - d) : sw), tilt: axis === 'X' ? clampTilt(tl + d) : tl, roll: axis === 'Z' ? clampRoll(rl + d) : rl, z: item.z };
 }
 
 // Ctrl을 누르는 동안 회전 눈금을 끈다. 창이 흐려지면(Alt+Tab 등 keyup을 못 받는다) 되돌린다. 해제 함수를 돌려준다.

@@ -277,6 +277,8 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
   // 화살표가 주황 점을 덮어, 점을 누르면 TransformControls가 먼저 받아 갔다. 점은 캡처 단계에서 먼저 잡고 다른 리스너(기즈모·궤도)에 넘기지 않는다.
   test('주황 점을 누르면 기즈모·궤도보다 먼저 잡힌다(다른 pointerdown 리스너에 가지 않는다)', () => {
     const a = setup({ wallItem: true, lookAtItem: true });
+    a.mesh.scale.setScalar(0.001);   // 이 시험의 몸체 메시(20 m 상자)가 점을 덮지 않게 — 덮는 경우는 아래 시험
+    a.mesh.updateMatrixWorld(true);
     const seen = [];
     a.domElement.addEventListener('pointerdown', () => seen.push('other'));   // 기즈모(TransformControls)·궤도 조작 자리
     const t0 = a.item().t;
@@ -288,6 +290,26 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     a.ptr('pointerdown', 20, 20);                            // 점 밖(몸체 · 빈 곳)은 그대로 다른 리스너도 받는다
     expect(seen).toEqual(['other']);
     a.ptr('pointerup', 20, 20);
+  });
+
+  // 검토 2026-12-02: 점이 기구 몸에 가려 있으면(많이 눕힌 기구 · 아래에서 본 시점) 클릭을 가로채지 않는다 — 몸체 끌기·기즈모가 받는다.
+  test('주황 점이 기구 몸에 가려 있으면 가로채지 않는다', () => {
+    const a = setup({ wallItem: true, lookAtItem: true });   // 20 m 몸체 메시가 점을 덮는다
+    const seen = [];
+    a.domElement.addEventListener('pointerdown', () => seen.push('other'));
+    a.ptr('pointerdown', 100, 100);
+    expect(seen).toEqual(['other']);
+    a.ptr('pointerup', 100, 100);
+  });
+  test('기울인 벽걸이의 주황 점은 돌린 모양의 맨 윗점 위에 뜬다', async () => {
+    const { wallPose } = await import('../src/geom/wallSwing.js');
+    const { updateItem } = await import('../src/state/floorOps.js');
+    const a = setup({ wallItem: true });
+    updateItem(a.store, a.id, { roll: 90 });
+    a.bd.refresh();
+    const h = handles(a.scene)[0], ps = wallPose(a.item());
+    expect(h.position.y).toBeCloseTo((ps.top + SLIDE_LIFT) / 1000, 6);
+    expect(h.position.x).toBeCloseTo(ps.pos[0] / 1000, 6);
   });
 
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,

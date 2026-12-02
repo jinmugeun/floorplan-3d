@@ -53,17 +53,17 @@ function rotYXZ(a, b, c) {
     return [x1 * ca + z2 * sa, y2, -x1 * sa + z2 * ca];         // Ry
   };
 }
-// 3D 자세: 가운데(앱 mm [x, y] · 높이 h)와 숙이기·눕히기. 기울이지 않았으면 pos · z + H/2 그대로(옛 모습 — 부동소수까지).
+// 3D 자세: 가운데(앱 mm [x, y] · 높이 h) · 맨 윗점 높이(top — 주황 점·이름표 자리)와 숙이기·눕히기. 기울이지 않았으면 pos · z + H/2 · z + H 그대로(옛 모습 — 부동소수까지).
 // 기울이면 설치 자리 M을 축으로 돌리고, 벽 속으로 들어간 꼭짓점만큼 벽면 바깥으로 띄운다(placeOnWall의 swing과 같은 규칙).
 export function wallPose(item) {
   const tilt = tiltOf(item), roll = rollOf(item), h = item.z + item.size[2] / 2;
-  if (!tilt && !roll) return { pos: item.pos, h, tilt: 0, roll: 0 };
+  if (!tilt && !roll) return { pos: item.pos, h, top: item.z + item.size[2], tilt: 0, roll: 0 };
   const [W, D, H] = item.size, m = mountOf(item), b = ((item.rot - swingOf(item)) * Math.PI) / 180, u = [-Math.sin(b), Math.cos(b)];
   const R = rotYXZ(-(item.rot * Math.PI) / 180, (tilt * Math.PI) / 180, (roll * Math.PI) / 180);
-  let low = 0;
-  for (const x of [-W / 2, W / 2]) for (const y of [-H / 2, H / 2]) for (const z of [0, D]) { const v = R([x, y, z]); low = Math.min(low, v[0] * u[0] + v[2] * u[1]); }
+  let low = 0, up = -Infinity;
+  for (const x of [-W / 2, W / 2]) for (const y of [-H / 2, H / 2]) for (const z of [0, D]) { const v = R([x, y, z]); low = Math.min(low, v[0] * u[0] + v[2] * u[1]); up = Math.max(up, v[1]); }
   const c = R([0, 0, D / 2]);
-  return { pos: [m[0] - u[0] * low + c[0], m[1] - u[1] * low + c[2]], h: h + c[1], tilt, roll };
+  return { pos: [m[0] - u[0] * low + c[0], m[1] - u[1] * low + c[2]], h: h + c[1], top: h + up, tilt, roll };
 }
 // 끄는 동안 각도를 이어 붙인다: 시작 swing + 누적 회전(자르기 전 값). 매번 절대 각도를 (−180, 180]으로 접어 자르면
 // 끝값(90) 너머로 더 끌 때 반대 끝(−90)으로 튀었다(검토 2026-12-02). 한 번에 180° 넘게 움직이지 않는다고 본다(포인터 이동 한 번).

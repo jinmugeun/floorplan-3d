@@ -14,7 +14,7 @@ import { GIZMO_COLORS, itemMeshOf, previewItemMesh } from './pick3d.js';
 import { itemVisible3 } from './items3d.js';
 import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
-import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
+import { seatOpts, seatPoint, canSwing, wallPose } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 import { createReadout, readoutText } from './dragReadout.js';
 
@@ -75,7 +75,8 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     return id ? (floor().items.find(x => x.id === id) ?? null) : null;
   };
   const meshFor = id => itemMeshOf(getGroup(), id);
-  const liftOf = it => (Number(it.z) || 0) + (Number(it.size?.[2]) || 0) + SLIDE_LIFT;
+  // 주황 점 자리: 기구의 맨 윗점 위 SLIDE_LIFT(기울인 벽걸이는 돌린 모양의 맨 윗점 · 3D 가운데 — geom/wallSwing.wallPose · 검토 2026-12-02)
+  const handleAt = it => { const ps = wallPose(it); return toThree([ps.pos[0], ps.pos[1], ps.top + SLIDE_LIFT]); };
   const setRay = ev => {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / (r.width || 1)) * 2 - 1, -((ev.clientY - r.top) / (r.height || 1)) * 2 + 1);
@@ -95,7 +96,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       handle = new THREE.Mesh(new THREE.SphereGeometry(SLIDE_HANDLE_R, 16, 12), new THREE.MeshBasicMaterial({ color: GIZMO_COLORS.plane }));
       handle.name = 'slideHandle';
       handle.userData.itemId = it.id;
-      handle.position.copy(toThree([it.pos[0], it.pos[1], liftOf(it)]));
+      handle.position.copy(handleAt(it));
       handle.updateMatrixWorld();   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
       scene.add(handle);
     }
@@ -108,7 +109,10 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   function onHandleDown(ev) {
     if (ev.button !== 0 || drag || !handle || getMode() === 'fp' || isOrtho() || ui.get().matPick || ui.get().tool === 'place') return;
     setRay(ev);
-    if (!ray.intersectObject(handle, false).length) return;
+    const hh = ray.intersectObject(handle, false)[0], it = hh && selected(), mesh = it && meshFor(it.id);
+    if (!hh) return;
+    const mh = mesh ? ray.intersectObjects([mesh], true).find(x => x.object.isMesh) : null;
+    if (mh && mh.distance < hh.distance) return;   // 점이 기구 몸에 가려 있다 — 몸체 끌기·기즈모가 받는다(검토 2026-12-02)
     ev.stopImmediatePropagation();
     onDown(ev);
   }
@@ -156,7 +160,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   function showPreview() {
     const patch = drag.preview ?? { pos: drag.from, rot: drag.base.rot };
     previewItemMesh(meshFor(drag.id), drag.base, patch);
-    if (handle) { handle.position.copy(toThree([patch.pos[0], patch.pos[1], liftOf({ ...drag.base, z: patch.z ?? drag.base.z })])); handle.updateMatrixWorld(); }
+    if (handle) { handle.position.copy(handleAt({ ...drag.base, ...patch })); handle.updateMatrixWorld(); }
   }
 
   function onMove(ev) {

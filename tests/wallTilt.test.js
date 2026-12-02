@@ -34,7 +34,13 @@ const faceDist = p => p[1] - 100;   // 북쪽 벽 안쪽 면 y = 100
 describe('wallPose — 숙이기·눕히기 3D 자세', () => {
   test('숙이기·눕히기가 0이면 2D 자리 그대로(부동소수까지)', () => {
     const it = seat(30);
-    expect(wallPose(it)).toEqual({ pos: it.pos, h: 1240, tilt: 0, roll: 0 });
+    expect(wallPose(it)).toEqual({ pos: it.pos, h: 1240, top: 1480, tilt: 0, roll: 0 });
+  });
+  // 검토 2026-12-02: 주황 점·이름표가 기울이기 전 윗면에 남아 많이 눕힌 기구에서는 몸 안에 들어갔다 — 돌린 모양의 맨 윗점(top)을 준다.
+  test('top: 돌린 모양의 맨 윗점(옆으로 90° 눕히면 가운데 + 너비/2)', () => {
+    const ps = wallPose(seat(0, { roll: 90 }));
+    expect(ps.top).toBeCloseTo(1240 + 230, 6);
+    expect(wallPose(seat(0, { tilt: 30 })).top).toBeGreaterThan(wallPose(seat(0, { tilt: 30 })).h);
   });
   test('mountOf: 어떤 swing에서도 설치 자리를 되짚는다(swing 0 포함)', () => {
     for (const sw of [0, 30, -60]) { const m = mountOf(seat(sw)); expect(m[0]).toBeCloseTo(2000, 6); expect(m[1]).toBeCloseTo(100, 6); }

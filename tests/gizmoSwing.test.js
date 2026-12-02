@@ -11,7 +11,7 @@ import { productById } from '../src/products/catalog.js';
 import { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } from '../src/geom/items.js';
 import { wallBaseRot, wallMount } from '../src/geom/wallSwing.js';
 import { createItemPicker } from '../src/view3d/pick3d.js';
-import { WALL_AXES, WALL_ROT_AXES, yawDeg, wallProxyPose, swingPatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
+import { WALL_AXES, WALL_ROT_AXES, yawDeg, wallProxyPose, wallRotatePatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
 
 const RAD = d => (d * Math.PI) / 180;
 const made = [];
@@ -49,12 +49,16 @@ describe('순수 조각', () => {
     expect(ro.position).toEqual([m[0] / 1000, y, m[1] / 1000]);
     expect(ro.rotationY).toBeCloseTo(-RAD(it.rot), 12);
   });
-  test('swingPatch: 프록시 각도 → swing(±90에서 멈춤) · z는 그대로', () => {
-    const a = setup(), it = a.item(), w = a.wall(), base = wallBaseRot(w, it.side), o = new THREE.Object3D();
-    o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + 45));
-    expect(swingPatch(o, it, w)).toMatchObject({ swing: 45, z: it.z });
-    o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + 130));
-    expect(swingPatch(o, it, w).swing).toBe(90);
+  // 검토 2026-12-02: 돌린 뒤의 자세 전체를 YXZ로 되읽으면 숙이기가 90°를 넘을 때 좌우·눕히기가 ±180 뒤집히고, 기울인 뒤에는 고리가
+  // 엉뚱한 각도를 바꿨다 — 잡은 고리(axis)의 각도 하나만 three가 돌린 양(rotationAngle · 시작 기준 누적)만큼 바꾼다.
+  test('wallRotatePatch: 잡은 고리의 각도 하나만 바꾸고 끝값에서 멈춘다 · z는 그대로', () => {
+    const a = setup(), it = { ...a.item(), tilt: 10, roll: 5 }, w = a.wall();
+    expect(wallRotatePatch(it, w, 'Y', RAD(-45))).toMatchObject({ swing: 45, tilt: 10, roll: 5, z: it.z });
+    expect(wallRotatePatch(it, w, 'X', RAD(30))).toMatchObject({ swing: 0, tilt: 40, roll: 5 });
+    expect(wallRotatePatch(it, w, 'Z', RAD(-30))).toMatchObject({ swing: 0, tilt: 10, roll: -25 });
+    expect(wallRotatePatch(it, w, 'X', RAD(120))).toMatchObject({ swing: 0, tilt: 85, roll: 5 });   // 90 너머도 뒤집히지 않는다
+    expect(wallRotatePatch(it, w, 'Y', RAD(-240)).swing).toBe(90);
+    expect(wallRotatePatch(it, w, null, RAD(30))).toMatchObject({ swing: 0, tilt: 10, roll: 5 });
   });
   test('bindFreeRotate: Ctrl을 누르는 동안 회전 눈금을 끄고, 떼면(창이 흐려져도) 되돌린다', () => {
     const g = { rotationSnap: RAD(15), setRotationSnap(v) { this.rotationSnap = v; } };
@@ -103,7 +107,7 @@ describe('피커에 연결', () => {
     expect(a.gizmo.space).toBe('local');
     a.gizmo.axis = 'Y';
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-    a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(wallBaseRot(w, it.side) + 45));
+    a.gizmo.rotationAngle = RAD(-45);
     a.gizmo.dispatchEvent({ type: 'objectChange' });
     expect(document.querySelector('.drag-readout')?.textContent).toBe('벽에서 45°');
     expect(a.mesh.rotation.y).toBeCloseTo(-RAD(normDeg(wallBaseRot(w, it.side) + 45)), 9);   // 미리보기
@@ -121,7 +125,7 @@ describe('피커에 연결', () => {
     a.gizmo.axis = 'Y';
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
     for (const d of [30, 60, 90, 120, 150, 180, 210, 240]) {
-      a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + d));
+      a.gizmo.rotationAngle = RAD(-d);
       a.gizmo.dispatchEvent({ type: 'objectChange' });
     }
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
@@ -133,20 +137,23 @@ describe('피커에 연결', () => {
     const a = setup(), it = a.item();
     a.picker.attach({ type: 'item', id: a.id });
     a.picker.setGizmoMode('rotate');
-    const turn = (x, z) => {
-      a.gizmo.axis = 'X';
+    const turn = (axis, deg) => {
+      a.gizmo.axis = axis;
       a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-      a.gizmo.object.rotation.set(RAD(x), -RAD(it.rot), RAD(z), 'YXZ');
+      a.gizmo.rotationAngle = RAD(deg);
       a.gizmo.dispatchEvent({ type: 'objectChange' });
       a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
     };
-    turn(20, 0);
+    turn('X', 20);
     expect(a.item()).toMatchObject({ tilt: 20, pos: it.pos, rot: it.rot });
     expect(a.item().swing).toBeUndefined();
-    turn(20, -30);
+    turn('Z', -30);
     expect(a.item()).toMatchObject({ tilt: 20, roll: -30 });
-    turn(88, -30);
-    expect(a.item().tilt).toBe(85);                          // 숙이기는 ±85에서 멈춘다
+    turn('Y', -45);                                          // 기울인 뒤 초록 고리도 좌우만 바꾼다(검토 2026-12-02)
+    expect(a.item()).toMatchObject({ swing: 45, tilt: 20, roll: -30 });
+    turn('X', 105);                                          // 끝값 너머로 더 끌어도
+    expect(a.item()).toMatchObject({ swing: 45, tilt: 85, roll: -30 });   // 숙이기만 ±85에서 멈추고 다른 각도는 그대로
+    expect(a.gizmo.object.rotation.z).toBeCloseTo(0, 12);   // 고리 축 = 숙이기·눕히기 축(프록시는 눕히기를 빼고 맞춘다)
     a.picker.setGizmoMode('translate');
     expect(a.gizmo.space).toBe('world');                     // 위아래 화살표는 늘 세로
     expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
