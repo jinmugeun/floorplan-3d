@@ -9,7 +9,7 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 // 3D 카메라가 카탈로그·풍량까지 딸린 모듈에 의존하지 않는다(view3d → geom은 이미 여는 방향이다).
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
-import { canSwing } from '../geom/wallSwing.js';
+import { canSwing, swingOf, swingTracker } from '../geom/wallSwing.js';
 import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate, yawDeg } from './gizmoSwing.js';
 import { createReadout, readoutText } from './dragReadout.js';   // 끄는 동안 숫자(2026-12-02)   // 벽걸이 돌리기·올리기(2026-12-02)
 
@@ -151,6 +151,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   // 드래그가 살아 있는가. gizmo.dragging을 그대로 보지 않는다: 취소([Esc]·Ctrl+Z) 뒤에도 손은
   // 아직 버튼을 누르고 있어 three의 dragging은 참으로 남는다 — 우리 쪽 "이 드래그는 끝났다"다.
   let dragging = false;
+  let swingTrack = null;   // 벽걸이 고리 드래그의 이어 붙인 각도(드래그마다 새로 — gizmoSwing.swingPatch)
   const readout = createReadout(); let lastPtr = [0, 0];   // 벽걸이를 끄는 동안 커서 옆 숫자(2026-12-02) — 기즈모 드래그에는 커서 좌표가 없어 마지막 pointermove를 쓴다
   const onPtrMove = ev => { lastPtr = [ev.clientX, ev.clientY]; };
 
@@ -197,7 +198,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
 
   gizmo.addEventListener('dragging-changed', e => {
     controls.enabled = !e.value;
-    if (e.value) { dragging = true; dragLatch.arm(); pending = null; store.beginTransaction(); return; }
+    if (e.value) { dragging = true; dragLatch.arm(); pending = null; swingTrack = null; store.beginTransaction(); return; }
     // 취소된 드래그는 트랜잭션도 미리보기도 이미 닫혔다(onKey): 놓는 순간 아무것도 쓰지 않는다.
     // 프록시만 아이템 자리로 되맞춘다 — 취소 뒤에도 three는 프록시를 계속 끌고 다녔다.
     readout.hide();
@@ -216,7 +217,8 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     if (!it) return;
     const patch = gizmoPatch(proxy, it), lift = isLift(gizmo), wall = wallOf(it);
     if (wall && !lift && gizmo.mode === 'rotate') {
-      pending = swingPatch(proxy, it, wall);
+      swingTrack ??= swingTracker(swingOf(it), it.rot);   // 드래그 시작 때 프록시 방향 = it.rot
+      pending = swingPatch(proxy, it, wall, swingTrack);
       proxy.rotation.set(0, -THREE.MathUtils.degToRad(pending.rot), 0);   // ±90 밖으로 나간 고리를 끝값에 되붙인다
     } else pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
     if (wall) readout.show(readoutText(gizmo.mode === 'rotate' && !lift ? { swing: pending.swing } : { z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);

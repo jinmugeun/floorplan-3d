@@ -29,10 +29,22 @@ export function seatPoint(item) {
   const r = (item.rot * Math.PI) / 180, b = ((item.rot - sw) * Math.PI) / 180, k = (item.size[0] / 2) * Math.abs(Math.sin((sw * Math.PI) / 180));
   return [item.pos[0] + Math.sin(r) * item.size[1] / 2 + Math.sin(b) * k, item.pos[1] - Math.cos(r) * item.size[1] / 2 - Math.cos(b) * k];
 }
-// 2D 회전 손잡이: 설치 자리에서 커서 쪽이 정면(로컬 +y)이 되는 swing. rotateToPoint와 같은 규약(손잡이 = 로컬 +y → 커서 각도 − 90°).
-export function swingToPoint(wall, item, p, snapDeg = 15) {
-  const v = sub(p, wallMount(wall, item.t, item.side));
-  if (!v[0] && !v[1]) return swingOf(item);
-  const d = foldDeg(DEG(Math.atan2(v[1], v[0])) - 90 - wallBaseRot(wall, item.side));
-  return clampSwing(snapDeg ? Math.round(d / snapDeg) * snapDeg : d);
+// 끄는 동안 각도를 이어 붙인다: 시작 swing + 누적 회전(자르기 전 값). 매번 절대 각도를 (−180, 180]으로 접어 자르면
+// 끝값(90) 너머로 더 끌 때 반대 끝(−90)으로 튀었다(검토 2026-12-02). 한 번에 180° 넘게 움직이지 않는다고 본다(포인터 이동 한 번).
+export function swingTracker(startSwing, startDeg) {
+  let last = startDeg, cum = 0;
+  return deg => { cum += foldDeg(deg - last); last = deg; return startSwing + cum; };
+}
+// 2D 회전 손잡이: 잡은 자리에서 설치 자리를 중심으로 움직인 각도만큼 돈다(잡자마자 튀지 않는다 — 손잡이는 기구 가운데 앞쪽이라
+// 설치 자리에서 잰 절대 각도가 지금 각도와 다르다 · 검토 2026-12-02). snapDeg = 0이면 정수 도. 설치 자리 바로 위는 그대로.
+export function swingDragger(wall, item, startP) {
+  const m = wallMount(wall, item.t, item.side), ang = p => DEG(Math.atan2(p[1] - m[1], p[0] - m[0]));
+  const track = swingTracker(swingOf(item), ang(startP));
+  let now = swingOf(item);
+  return (p, snapDeg = 15) => {
+    const v = sub(p, m);
+    if (!v[0] && !v[1]) return now;
+    const raw = track(ang(p));
+    return (now = clampSwing(snapDeg ? Math.round(raw / snapDeg) * snapDeg : raw));
+  };
 }

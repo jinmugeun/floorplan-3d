@@ -15,7 +15,7 @@ import { itemVisible3 } from './items3d.js';
 import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
 import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
-import { wallPlaneHit, wallUnderRay, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
+import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 import { createReadout, readoutText } from './dragReadout.js';
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
@@ -161,10 +161,9 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     }
     setRay(ev);
     if (drag.onWall) {   // 벽걸이 몸체: 보이는 벽면 → 없으면 지금 벽의 면 평면
-      const walls = floor().walls, cur = walls.find(x => x.id === drag.wallId);
-      const at = wallUnderRay(ray, getGroup(), walls) ?? (cur ? { wall: cur, p: wallPlaneHit(ray, cur, drag.side) } : null);
+      const walls = floor().walls, at = wallDragTarget(ray, getGroup(), walls, walls.find(x => x.id === drag.wallId), drag.side);
       if (!at?.p) return;
-      drag.preview = wallDragSeat(at.wall, drag.base, at.p, drag.grab, drag.side);
+      drag.preview = wallDragSeat(at.wall, drag.base, at.p, drag.grab, at.side ?? drag.side);
       drag.wallId = drag.preview.wallId; drag.side = drag.preview.side;
       showPreview(); showReadout(ev); requestRender();
       return;

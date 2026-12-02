@@ -112,6 +112,21 @@ describe('피커에 연결', () => {
     a.store.undo();
     expect(a.item().swing).toBeUndefined();
   });
+  // 검토 2026-12-02: 고리는 시작 기준으로 끝없이 돈다 — 절대 각도를 접어 자르면 +90 너머로 더 끌 때 −90으로 뒤집혔다.
+  test('회전 고리를 끝값 너머로 더 끌어도 +90에서 멈춘다(반대 끝으로 튀지 않음)', () => {
+    const a = setup(), it = a.item(), w = a.wall(), base = wallBaseRot(w, it.side);
+    a.picker.attach({ type: 'item', id: a.id });
+    a.picker.setGizmoMode('rotate');
+    a.gizmo.axis = 'Y';
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
+    for (const d of [30, 60, 90, 120, 150, 180, 210, 240]) {
+      a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + d));
+      a.gizmo.dispatchEvent({ type: 'objectChange' });
+    }
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    expect(a.item().swing).toBe(90);
+  });
+
   test('문은 여전히 기즈모가 없다', () => {
     const a = setup();
     const door = addItem(a.store, createItem(productById('door-swing-900'), { pos: [3000, 0], wallId: a.item().wallId, t: 0.5 }));

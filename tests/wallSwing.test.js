@@ -3,7 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { placeOnWall, itemCorners, wallAxis, normDeg } from '../src/geom/items.js';
 import { dot, sub } from '../src/geom/vec.js';
-import { SWING_MAX, canSwing, clampSwing, swingOf, seatOpts, wallBaseRot, foldDeg, swingFromRot, swingToPoint, wallMount, seatPoint } from '../src/geom/wallSwing.js';
+import { SWING_MAX, canSwing, clampSwing, swingOf, seatOpts, wallBaseRot, foldDeg, swingFromRot, swingTracker, swingDragger, wallMount, seatPoint } from '../src/geom/wallSwing.js';
 
 const W = { id: 'w1', a: [0, 0], b: [4000, 0], thickness: 200 };        // 북쪽 벽: 안쪽(+y) 면 y = 100
 const OBL = { id: 'w2', a: [0, 0], b: [3000, 4000], thickness: 200 };   // 비스듬한 벽(53.13°)
@@ -91,12 +91,26 @@ describe('도우미', () => {
     expect(wallMount(W, 0.5, -1)).toEqual([2000, -100]);
   });
 
-  test('swingToPoint: 설치 자리에서 커서 쪽이 정면이 되는 각도(15° 눈금 · 0이면 정수)', () => {
-    const it = { attach: 'wall', wallId: 'w1', t: 0.5, side: 1, size: SIZE };
-    const base = wallBaseRot(W, 1), at = deg => { const r = ((base + deg) * Math.PI) / 180; return [2000 - Math.sin(r) * 500, 100 + Math.cos(r) * 500]; };
-    expect(swingToPoint(W, it, at(33))).toBe(30);
-    expect(swingToPoint(W, it, at(33), 0)).toBe(33);
-    expect(swingToPoint(W, it, at(-170))).toBe(-90);
-    expect(swingToPoint(W, { ...it, swing: 45 }, [2000, 100])).toBe(45);   // 설치 자리 바로 위면 그대로
+  test('swingTracker: 끄는 동안 각도를 이어 붙인다(±180 경계에서 뒤집히지 않는다)', () => {
+    const tr = swingTracker(60, 10);
+    expect(tr(40)).toBe(90);
+    expect(tr(100)).toBe(150);
+    expect(tr(200)).toBe(250);    // 자르기 전 값 — 끝값 너머로 더 끌어도 반대 끝으로 튀지 않는다
+    expect(tr(-170)).toBe(240);   // 190 = -170 (한 바퀴 접힘)도 이어진다
+    expect(tr(150)).toBe(200);
+    expect(tr(10)).toBe(60);      // 시작 각도로 돌아오면 시작 값
+  });
+
+  // 검토 2026-12-02: 손잡이는 기구 가운데 앞쪽에 있어 설치 자리에서 잰 절대 각도가 지금 각도와 달랐다 — 잡자마자 45°가 30°로 튀었다.
+  test('swingDragger: 잡은 자리에서 움직인 만큼만 돈다(잡자마자 튀지 않음 · 15° 눈금 · 0이면 정수 · 끝값에서 멈춤)', () => {
+    const it = { attach: 'wall', wallId: 'w1', t: 0.5, side: 1, size: SIZE, swing: 45 };
+    const m = wallMount(W, 0.5, 1), at = deg => { const r = (deg * Math.PI) / 180; return [m[0] + Math.cos(r) * 500, m[1] + Math.sin(r) * 500]; };
+    const drag = swingDragger(W, it, at(100));
+    expect(drag(at(101))).toBe(45);          // 1°만 움직이면 그대로(옛 식은 30으로 튀었다)
+    expect(drag(at(118))).toBe(60);          // +18 → 63 → 15° 눈금
+    expect(drag(at(118), 0)).toBe(63);
+    expect(drag(at(200))).toBe(90);
+    expect(drag(at(290))).toBe(90);          // 더 끌어도 −90으로 뒤집히지 않는다
+    expect(drag(m)).toBe(90);                // 설치 자리 바로 위는 각도를 모른다 — 그대로
   });
 });

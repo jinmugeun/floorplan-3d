@@ -6,7 +6,7 @@ import { itemVisible, itemHandles, drawOrder, HANDLE_HIT_PX } from '../items2d.j
 import { collidingFor } from '../../geom/collide.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
-import { seatOpts, seatPoint, swingOf, canSwing, swingToPoint } from '../../geom/wallSwing.js';
+import { seatOpts, seatPoint, swingOf, canSwing, swingDragger } from '../../geom/wallSwing.js';
 import { swingSeat } from '../../state/wallSwingOps.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // 아이템 드래그 한 묶음. selectTool은 "무엇을 잡았나"만 판단하고 나머지를 여기로 넘긴다.
@@ -113,7 +113,8 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
       const b = drag.base[0], w = canSwing(b) ? floor().walls.find(x => x.id === b.wallId) : null;
       if (w) {   // 벽걸이: 설치 자리를 축으로(swing) — pos·rot은 벽에 다시 앉힌 결과다
         drag.moved = true;
-        updateItems(store, [{ id: b.id, patch: swingSeat(w, b, swingToPoint(w, b, p, ev?.ctrlKey ? 0 : 15)) }], { record: false });
+        drag.swing ??= swingDragger(w, b, drag.startP);   // 잡은 자리 기준(잡자마자 튀지 않게 · 끝값 너머에서 뒤집히지 않게)
+        updateItems(store, [{ id: b.id, patch: swingSeat(w, b, drag.swing(p, ev?.ctrlKey ? 0 : 15)) }], { record: false });
         return;
       }
       const rot = rotateToPoint(drag.base[0], p, { snapDeg: ev?.ctrlKey ? 0 : 15 });

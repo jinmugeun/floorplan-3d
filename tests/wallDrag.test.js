@@ -11,7 +11,7 @@ import { productById } from '../src/products/catalog.js';
 import { nearestWallPlacement, placeOnWall, wallAxis, WALL_ATTACH_DIST } from '../src/geom/items.js';
 import { createDragLatch } from '../src/view3d/pick3d.js';
 import { createBodyDrag } from '../src/view3d/bodyDrag.js';
-import { wallPlaneHit, wallUnderRay, grabOffset, wallDragSeat, WALL_MESH_NAMES } from '../src/view3d/wallDrag.js';
+import { wallPlaneHit, wallUnderRay, wallDragTarget, grabOffset, wallDragSeat, WALL_MESH_NAMES } from '../src/view3d/wallDrag.js';
 
 const N = { id: 'n', a: [0, 0], b: [6000, 0], thickness: 200 };   // 북쪽 벽(안쪽 면 y = 100)
 const E = { id: 'e', a: [6000, 0], b: [6000, 4000], thickness: 200 };
@@ -24,6 +24,7 @@ describe('순수 조각', () => {
     const p = wallPlaneHit(rayMm([2500, 3000, 1500], [2500, 0, 1500]), N, 1);
     expect(p[0]).toBeCloseTo(2500, 6); expect(p[1]).toBeCloseTo(100, 6); expect(p[2]).toBeCloseTo(1500, 6);
     expect(wallPlaneHit(rayMm([2500, 3000, 5000], [2500, 3000, 0]), N, 1)).toBeNull();   // 위에서 똑바로 내려다봄
+    expect(wallPlaneHit(rayMm([2500, 3000, 1500], [2500, 100, 1500 - 29000]), N, 1)).toBeNull();   // 거의 내려다봄(1 px에 높이 수백 mm — 검토 2026-12-02)
   });
   test('grabOffset · wallDragSeat: 잡은 점이 기구 위에서 그대로 · 10 mm · 벽 끝에서 멈춤 · 높이 0 아래 없음', () => {
     const p0 = [3100, 100, 1300], g = grabOffset(N, IT, p0);
@@ -58,6 +59,31 @@ describe('순수 조각', () => {
     east.visible = true; east.material.opacity = 0.25;
     expect(wallUnderRay(ray, group, [N, E])).toBeNull();
     expect([...WALL_MESH_NAMES].sort()).toEqual(['wall', 'wallFace', 'wallRegion']);
+  });
+  // 검토 2026-12-02: 벽 윗면·끝 마구리를 맞히면 높이가 튀고 반대 면으로 넘어갔다 — 세로 면만 받는다.
+  test('wallUnderRay: 벽 윗면과 끝 마구리는 받지 않고, 면의 방향으로 side를 준다', () => {
+    const group = new THREE.Group();
+    const east = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 4), new THREE.MeshBasicMaterial()); east.name = 'wall'; east.userData.wallId = 'e'; east.position.set(6, 1.5, 2); group.add(east);
+    group.updateMatrixWorld(true);
+    expect(wallUnderRay(rayMm([5950, 2000, 9000], [5950, 2000, 0]), group, [E])).toBeNull();          // 윗면
+    expect(wallUnderRay(rayMm([5950, 9000, 1500], [5950, 0, 1500]), group, [E])).toBeNull();          // 끝 마구리(y = 4000 쪽)
+    expect(wallUnderRay(rayMm([3000, 2000, 1500], [7000, 2000, 1500]), group, [E]).side).toBe(1);   // 안쪽(−x) 면 = E의 +n 쪽
+    expect(wallUnderRay(rayMm([9000, 2000, 1500], [5000, 2000, 1500]), group, [E]).side).toBe(-1);
+  });
+  // 검토 2026-12-02: 지금 벽이 컷어웨이로 숨으면 첫 움직임에 맞은편 벽으로 순간이동했다 — 지금 벽 범위 안이면 지금 벽에 남는다.
+  test('wallDragTarget: 지금 벽 범위 안이면 뒤의 다른 벽을 맞혀도 지금 벽 · 벽 끝을 벗어나면 맞은 다른 벽', () => {
+    const S = { id: 's', a: [0, 4000], b: [6000, 4000], thickness: 200, height: 2700 }, N2 = { ...N, height: 2700 };
+    const group = new THREE.Group();
+    const north = new THREE.Mesh(new THREE.BoxGeometry(6, 2.7, 0.2), new THREE.MeshBasicMaterial()); north.name = 'wall'; north.userData.wallId = 'n'; north.position.set(3, 1.35, 0); group.add(north);
+    group.updateMatrixWorld(true);
+    // 남쪽 벽(숨김 — 메시 없음) 바깥에서 방 안을 본다: 광선은 남쪽 벽 면을 지나 북쪽 벽에 맞는다
+    const hit = wallDragTarget(rayMm([3000, 6000, 1500], [3000, 0, 1500]), group, [N2, S], S, -1);
+    expect(hit.wall.id).toBe('s');
+    expect(hit.p[1]).toBeCloseTo(3900, 3);   // 남쪽 벽의 방 안쪽 면(side −1)
+    // 남쪽 벽 끝(x 6000) 밖을 지나는 광선은 맞은 북쪽 벽으로 옮긴다(안쪽 면 · side 1)
+    const off = wallDragTarget(rayMm([8000, 6000, 1500], [5000, 0, 1500]), group, [N2, S], S, -1);
+    expect(off).toMatchObject({ wall: { id: 'n' }, side: 1 });
+    expect(off.p[1]).toBeCloseTo(100, 3);
   });
 });
 

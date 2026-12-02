@@ -215,10 +215,16 @@ describe('아이템 회전·크기 드래그', () => {
     expect(item(store, id).swing).toBe(30);
     expect(item(store, id).rot).toBeCloseTo(normDeg(base + 30), 9);
     expect(item(store, id).wallId).toBe(seat.wallId);
-    t.onPointerDown(itemHandles(item(store, id), fakeView.camera.scale).rotHandle, {});
+    // 두 번째는 잡은 자리에서 움직인 각도만큼(검토 2026-12-02: 잡자마자 튀지 않게) — Ctrl이면 1°
+    const h2 = itemHandles(item(store, id), fakeView.camera.scale).rotHandle, ang = q => (Math.atan2(q[1] - m[1], q[0] - m[0]) * 180) / Math.PI;
+    t.onPointerDown(h2, {});
+    t.onPointerMove([h2[0] + 1, h2[1]], {});
+    expect(item(store, id).swing).toBe(30);   // 잡자마자 튀지 않는다
     t.onPointerMove(toward(-41), { ctrlKey: true });
     t.onPointerUp(toward(-41), { ctrlKey: true });
-    expect(item(store, id).swing).toBe(-41);
+    const want = Math.round(30 + ((((ang(toward(-41)) - ang(h2)) % 360) + 540) % 360 - 180));
+    expect(item(store, id).swing).toBe(want);
+    expect(want % 15).not.toBe(0);
     store.undo();
     expect(item(store, id).swing).toBe(30);   // 드래그 하나 = 되돌리기 한 단계
   });
