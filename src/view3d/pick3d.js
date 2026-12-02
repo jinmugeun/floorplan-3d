@@ -10,15 +10,16 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
 import { canSwing } from '../geom/wallSwing.js';
-import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate } from './gizmoSwing.js';   // 벽걸이 돌리기·올리기(2026-12-02)
+import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate, yawDeg } from './gizmoSwing.js';   // 벽걸이 돌리기·올리기(2026-12-02)
 
 // three 오브젝트(m, y = 위) → 아이템 필드(mm, z = 밑면 높이, rot = 화면 시계 방향 각도)
 // rot은 정수 도로 반올림한다: 15° 스냅의 부동소수 오차가 문서에 남지 않게.
+// 쿼터니언이 있으면 거기서 읽는다(2026-12-02 버그: rotation.y는 Euler XYZ라 90°를 넘으면 (π, 180−θ, π)로 뒤집혀 120°가 60°로 들어갔다).
 export function gizmoPatch(object, item) {
   return {
     pos: [object.position.x * 1000, object.position.z * 1000],
     z: object.position.y * 1000 - item.size[2] / 2,
-    rot: normDeg(Math.round(-DEG(object.rotation.y))),
+    rot: normDeg(Math.round(object.quaternion ? yawDeg(object) : -DEG(object.rotation.y))),
   };
 }
 

@@ -38,6 +38,18 @@ describe('3D 편집 계산', () => {
     expect(wrapped.rot).toBe(330); // 음수 각도도 0~360으로 정규화된다
   });
 
+  // 2026-12-02 버그: 회전 고리는 쿼터니언을 돌리고 three가 Euler XYZ로 되읽는다 — 수평 각도가 90°를 넘으면
+  // rotation이 (π, 180−θ, π)로 뒤집혀 읽혀 120°를 돌려도 60°가 저장됐다. 쿼터니언에서 직접 읽는다.
+  test('회전 고리로 90°를 넘게 돌려도 그 각도가 그대로 들어간다(Euler 뒤집힘)', () => {
+    const it = createItem(productById('storage-box'), { pos: [0, 0] });
+    for (const rot of [120, 180, 225, 300]) {
+      const o = new THREE.Object3D();
+      o.position.set(0, 0.2, 0);
+      o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -THREE.MathUtils.degToRad(rot));
+      expect(gizmoPatch(o, it).rot).toBe(rot);
+    }
+  });
+
   // 2026-11-27: 이동에 위아래(초록 Y 화살표)가 더해졌다 — 세로 평면·가운데 점은 빠진다(tests/gizmoLift.test.js).
   test('기즈모 축: 이동은 세 축(바닥면 + 위아래), 회전은 수직축(Y)만 보여 준다', () => {
     expect(gizmoAxes('translate')).toEqual({ showX: true, showY: true, showZ: true });
