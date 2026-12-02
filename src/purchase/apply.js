@@ -35,7 +35,9 @@ export function applyPairs(items, walls, todo, { byId, rows = [], extra = true }
       c = true;
     } else if (it.dxfProduct === it.productId) { delete it.dxfProduct; c = true; }
     const p = byId(it.productId);
-    if (it.code !== p.code || it.kind !== p.kind) { it.code = p.code; it.kind = p.kind; c = true; }   // 제품 코드가 바뀐 뒤(변형 코드 2026-11-27)에도 맞춘다
+    if (it.code !== p.code || it.kind !== p.kind) { it.code = p.code; it.kind = p.kind; c = true; }
+    // 벽걸이 기본 각도(productTuning.js · 2026-12-02 워터릴 "기본세팅"): 각도 값이 하나도 없는 짝에만(DXF 가져오기는 처음부터 그 제품으로 들어온다) — 사람이 돌린 각도는 그대로 둔다
+    if (p.wallAngles && it.attach === 'wall' && it.wallId && !['swing', 'tilt', 'roll'].some(k => k in it)) { Object.assign(it, p.wallAngles); c = true; }   // 제품 코드가 바뀐 뒤(변형 코드 2026-11-27)에도 맞춘다
     if (fitItem(it, p, walls, { want: rowSize.get(pr.no) ?? p.size, others: neighbors(items, it), drawn: pr.drawn })) { fitted++; c = true; }
     if (c) changed++;
   }

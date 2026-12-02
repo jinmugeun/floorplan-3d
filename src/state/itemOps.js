@@ -54,11 +54,12 @@ export function replaceProduct(store, ids, product, opts = {}) {
     const patch = { productId: product.id, name: product.name, code: product.code, kind, size, attach: product.attach, color: product.color ?? it.color, z: product.zDefault ?? 0, dxfProduct: undefined };
     if (product.equip) patch.props = { ...product.equip };   // 설비를 다른 종류로 바꾸면 옛 종류의 props가 남지 않는다
     else if (kind !== 'equipment') patch.props = undefined;
+    if (product.wallAngles && product.attach === 'wall' && it.wallId) Object.assign(patch, product.wallAngles);   // 벽걸이 기본 각도(productTuning.js · 2026-12-02)
     if (product.attach !== 'wall') patch.wallId = null;
     else {
       const w = it.wallId ? f.walls.find(x => x.id === it.wallId) : null;
       // 벽을 못 찾으면 부착을 푼다: pos만 남기고 wallId를 들고 있으면 "pos는 (wallId, t)의 결과"가 깨진다.
-      if (w) { const r = placeOnWall(w, it.t, it.side, size, seatOpts({ ...it, kind, attach: product.attach })); patch.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; patch.rot = r.rot; }
+      if (w) { const r = placeOnWall(w, it.t, it.side, size, seatOpts({ ...it, ...patch, kind, attach: product.attach })); patch.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; patch.rot = r.rot; }
       else { patch.wallId = null; patch.t = 0; }
     }
     return { id: it.id, patch };

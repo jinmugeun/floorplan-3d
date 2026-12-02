@@ -17,9 +17,11 @@ export function placeGhost(floor, product, p, { noSnap = false } = {}) {
     return { item, guides: [] };
   }
   if (product.attach === 'wall') {
-    const hit = nearestWallPlacement(floor.walls, p, item.size, WALL_ATTACH_DIST, { embed });
+    // 벽걸이 기본 각도(productTuning.js — 2026-12-02 워터릴 "기본세팅"): 그 각도로 돌린 자리에 앉힌다(2D 자리 = (벽 · t · side · 크기 · swing)).
+    const ang = !embed && product.wallAngles ? product.wallAngles : null;
+    const hit = nearestWallPlacement(floor.walls, p, item.size, WALL_ATTACH_DIST, { embed, swing: ang?.swing ?? 0 });
     if (!hit) return { item, guides: [] };
-    return { item: { ...item, pos: [hit.pos[0], hit.pos[1]], rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side }, guides: [] };
+    return { item: { ...item, pos: [hit.pos[0], hit.pos[1]], rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side, ...(ang ?? {}) }, guides: [] };
   }
   if (noSnap) return { item, guides: [] };
   const s = snapItemPos(item, { walls: floor.walls, items: floor.items.filter(i => !i.hidden) });

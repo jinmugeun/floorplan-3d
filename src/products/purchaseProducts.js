@@ -7,14 +7,15 @@
 // productById로는 풀려 신상중 템플릿이 그대로 보인다(2026-11-09 계획 20 최종 리뷰 · 사용자 결정: 라이브러리에는 식별번호 제품만).
 // 제품 하나·변형 하나 펼치기(purchaseProduct · purchaseVariant)는 앱이 엑셀에서 만든 프로젝트 제품(projectProducts.js · 2026-11-27)과 한 구현이다.
 import { expandRow } from './kitchenRules.js';
+import { tuneProduct } from './productTuning.js';   // 사용자가 정한 기본값(벽걸이 각도 — 2026-12-02) — 카탈로그·엑셀에서 만든 프로젝트 제품이 함께 받는다
 
 // 구입목록 제품 하나 p = { id, kid, no, name, size, round, price, contract, vendor, sub } → 제품. school = 학교 이름(extra · 검색 낱말).
 export function purchaseProduct(p, school) {
   const rec = [p.kid ?? `ss${p.no}`, p.name, 0, ...p.size, p.round ? 1 : 0, p.price, 0, '', p.contract];
   const e = expandRow(rec, { vendors: [p.vendor], subs: [p.sub] });
   const from = { school, purchaseNo: p.no }, tags = `${e.tags} ${school}`;
-  return p.kid ? { ...e, tags, extra: { ...e.extra, ...from } }
-    : { ...e, id: p.id, code: `SS-${p.no}`, tags, hidden: true, extra: { ...e.extra, kid: null, ...from } };
+  return tuneProduct(p.kid ? { ...e, tags, extra: { ...e.extra, ...from } }
+    : { ...e, id: p.id, code: `SS-${p.no}`, tags, hidden: true, extra: { ...e.extra, kid: null, ...from } });
 }
 
 export const purchaseProducts = data => data.products.filter(p => !p.inCatalog || p.override).map(p => purchaseProduct(p, data.school));

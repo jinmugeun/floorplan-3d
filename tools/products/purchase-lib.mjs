@@ -16,7 +16,7 @@ export const COL = Object.freeze({ no: 0, dwg: 1, name: 2, spec: 3, qty: 5, pric
 export const OVERRIDES = Object.freeze(['25255110']);   // 구입목록·S2B 사진 = 고정식 작업대 1500×750×850 · 카탈로그 = 다단식 선반 900×500×1900
 // 규격 칸에 크기가 없는 행의 크기(mm [w, d, h])와 근거. 열쇠 = 물품식별번호, 식별번호가 없는 행(수의·재사용)은 'no:<번호>'.
 export const SIZE_FILL = Object.freeze({
-  202303206019265: Object.freeze({ size: Object.freeze([460, 220, 480]), why: '자동워터릴(코릴 TWA-1315W · 15 m) — 제조사 치수 미확인(2026-11-06 검색) · S2B 사진 비율로 추정' }),
+  202303206019265: Object.freeze({ size: Object.freeze([380, 160, 280]), why: '자동워터릴(코릴 TWA-1315W · 15 m) — 사용자 지정 2026-12-02 "워터릴은 너비 380, 깊이 160, 높이 280"(옛 추정 460×220×480은 S2B 사진 비율 추정이었다)' }),
   'no:41': Object.freeze({ size: Object.freeze([450, 255, 600]), why: '살균수 제조장치(재사용) — 규격 칸은 20L/min뿐 · 도면 블록 이름 "살균수제조 450-255"(W×D) · 높이 600은 도면 기구 상자 높이' }),
 });
 

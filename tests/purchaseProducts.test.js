@@ -53,7 +53,7 @@ test('덮어쓰기 25255110 = 구입목록 값(고정식 작업대) · 엑셀 �
 test('새 제품: 취반기(S2B)는 엑셀 제품과 같은 규칙 — 형상·설비 씨앗 · 단가 = 구입목록 · 자동워터릴은 벽(아랫면 1000)', () => {
   expect(productById('k-202606158754353')).toMatchObject({ name: '전기 인덕션 취반기', code: 'K-202606158754353', sub: '취반기', shape: 'ricecooker', size: [572, 800, 1500],
     price: 7000000, kind: 'equipment', equip: { type: 'appliance', kind: 'ricecooker', heat: 'electric' } });
-  expect(productById('k-202303206019265')).toMatchObject({ attach: 'wall', zDefault: 1000, shape: 'wallunit', size: [460, 220, 480], price: 440000 });
+  expect(productById('k-202303206019265')).toMatchObject({ attach: 'wall', zDefault: 1000, shape: 'wallunit', size: [380, 160, 280], price: 440000 });   // 크기 = 사용자 지정(2026-12-02 · 옛 추정 460×220×480)
   expect(PRICES['k-202606158754353']).toBe(7000000);
 });
 
