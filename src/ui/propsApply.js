@@ -6,6 +6,8 @@ import { updateWall, updateRoom, setRoomWallThickness, updateFloor, setWallLengt
 import { toast } from './toast.js';
 import { LOCKED_ITEM_EDIT } from './messages.js';
 import { wallLength } from '../geom/walls.js';
+import { canSwing, swingOf, clampSwing } from '../geom/wallSwing.js';
+import { swingItem } from '../state/wallSwingOps.js';
 
 // "크기 비율 유지"는 체크박스를 읽는 쪽(propsPanel의 렌더·change)과 값을 쓰는 쪽(applyNumber)이
 // 같은 칸을 봐야 한다: 모듈 스코프에 두고 접근자로 주고받는다.
@@ -51,6 +53,7 @@ export function applyNumber(store, sel, name, v) {
     }
     if (name === 'posX') { if (same(it.pos[0], v)) return false; updateItem(store, sel.id, { pos: [v, it.pos[1]] }); return true; }
     if (name === 'posY') { if (same(it.pos[1], v)) return false; updateItem(store, sel.id, { pos: [it.pos[0], v] }); return true; }
+    if (name === 'swing') { if (!canSwing(it) || swingOf(it) === clampSwing(v)) return false; swingItem(store, sel.id, v); return true; }   // 벽걸이 돌리기(2026-12-02)
     if (name === 'rot' && it.attach === 'wall' && it.wallId) return false; // 벽 부착 제품은 벽 방향에 고정(명세 8.5)
     // 각도도 "쓰일 값"으로 비교한다: updateItem → normalizeItem이 deg360으로 정규화하므로
     // 0° 칸에 360을 확정하면(칸의 max가 360이라 화살표로도 닿는다) 저장값은 0 그대로다(리뷰 I-1).

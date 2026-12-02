@@ -1023,3 +1023,30 @@ test('트렌치 덮개 너비 칸은 20,000까지 · 다른 제품은 5,000 · �
   ui.set({ selection: { type: 'item', id: d.id } });
   expect(el.querySelector('input[name="w"]').max).toBe('5000');
 });
+
+// 2026-12-02 벽걸이 돌리기: 벽걸이 제품의 '각도' 칸은 '벽에서 돌린 각도'(−90..90)다. 문은 그대로다.
+test('벽걸이 제품은 "벽에서 돌린 각도" 칸으로 돌리고, 문은 옛 각도 칸 그대로다', async () => {
+  const { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } = await import('../src/geom/items.js');
+  const { wallBaseRot } = await import('../src/geom/wallSwing.js');
+  const { store, ui, el } = setupPanel();
+  const f = activeFloor(store.get()), p = productById('hood-wall');
+  const seat = nearestWallPlacement(f.walls, [1500.5, 200.25], p.size, WALL_ATTACH_DIST);
+  const id = addItem(store, createItem(p, { pos: seat.pos, wallId: seat.wallId, t: seat.t, side: seat.side, rot: seat.rot }));
+  ui.set({ selection: { type: 'item', id } });
+  const sw = el.querySelector('[name="swing"]');
+  expect(sw).toBeTruthy();
+  expect([sw.min, sw.max, sw.value]).toEqual(['-90', '90', '0']);
+  expect(el.querySelector('[name="rot"]')).toBeNull();
+  expect(el.textContent).toContain('벽에서 돌린 각도');
+  expect(applyNumber(store, { type: 'item', id }, 'swing', 45)).toBe(true);
+  const it = activeFloor(store.get()).items.find(x => x.id === id), w = activeFloor(store.get()).walls.find(x => x.id === it.wallId);
+  expect(it.swing).toBe(45);
+  expect(it.rot).toBeCloseTo(normDeg(wallBaseRot(w, it.side) + 45), 9);
+  expect(applyNumber(store, { type: 'item', id }, 'swing', 45)).toBe(false);    // 같은 값은 빈 단계 없음
+  expect(applyNumber(store, { type: 'item', id }, 'rot', 10)).toBe(false);      // 벽걸이의 절대 각도는 여전히 벽이 정한다
+  const door = addItem(store, createItem(productById('door-swing-900'), { wallId: seat.wallId, t: 0.7, side: 1 }));
+  ui.set({ selection: { type: 'item', id: door } });
+  expect(el.querySelector('[name="swing"]')).toBeNull();
+  expect(el.querySelector('[name="rot"]')).toBeTruthy();
+  expect(applyNumber(store, { type: 'item', id: door }, 'swing', 30)).toBe(false);
+});
