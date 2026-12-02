@@ -6,6 +6,7 @@ import { itemVisible, itemHandles, drawOrder, HANDLE_HIT_PX } from '../items2d.j
 import { collidingFor } from '../../geom/collide.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
+import { seatOpts, seatPoint, swingOf } from '../../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // 아이템 드래그 한 묶음. selectTool은 "무엇을 잡았나"만 판단하고 나머지를 여기로 넘긴다.
 // drag.kind: 'items'(이동) | 'scale'(크기 핸들, Task 9) | 'rotate'(회전 핸들, Task 9)
@@ -60,7 +61,8 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     const primary = drag.base[0];
     let moved;
     if (drag.base.length === 1 && primary.attach === 'wall') {
-      const hit = nearestWallPlacement(f.walls, p, primary.size, WALL_ATTACH_DIST, { embed: isEmbed(primary) });
+      // 돌린 벽걸이(2026-12-02)는 가운데·앞쪽이 벽에서 멀다: 설치 자리 + 끈 만큼으로 벽을 찾는다(안 돌렸으면 커서 그대로 — 옛 동작)
+      const hit = nearestWallPlacement(f.walls, swingOf(primary) ? add(seatPoint(primary), d) : p, primary.size, WALL_ATTACH_DIST, seatOpts(primary));
       moved = [hit
         ? { ...primary, pos: hit.pos, rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side }
         : { ...primary, pos: add(primary.pos, d), wallId: null, t: 0 }]; // 벽 범위를 벗어나면 부착을 푼다(3D 개구부가 옛 자리에 남지 않게)

@@ -1,4 +1,4 @@
-import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js';
+import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { swingOf } from '../geom/wallSwing.js';
 import { detectRooms, ROOM_FLOOR_COLOR, ROOM_CEILING_COLOR } from '../geom/rooms.js';
 import { materialById } from '../materials/catalog.js';
 import { normalizeEquipProps, hoodCmh } from '../vent/equipment.js';
@@ -79,8 +79,7 @@ function normalizeWall(w) {
 }
 export const ITEM_RANGE = { size: [10, 5000], rot: [0, 360], z: [-1000, 8000], t: [0, 1] };
 export const itemSizeMax = (item, i) => (i === 0 && isTrench(item) ? TRENCH_MAX_LEN : ITEM_RANGE.size[1]);   // 축 i 상한 — 트렌치 길이만 20 m(2026-12-01 사용자 결정)
-// 각도 정규화(0 이상 360 미만). ui/propsApply가 "쓰일 값"으로 비교하려고 같은 함수를 쓴다(§16.1).
-export const deg360 = v => { const n = Number(v); return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 0; };
+export const deg360 = v => { const n = Number(v); return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 0; };   // 각도 정규화(0 이상 360 미만) — ui/propsApply가 "쓰일 값"으로 비교하려고 같은 함수를 쓴다(§16.1)
 const ATTACH = ['floor', 'floorLay', 'wall', 'ceiling'];
 
 // 아이템 하나를 앱이 기대하는 모양으로 맞춘다(아키텍처 §8). 모르는 필드는 그대로 남긴다.
@@ -105,6 +104,7 @@ export function normalizeItem(it) {
     side: src.side === -1 ? -1 : 1,
     flipH: !!src.flipH, flipV: !!src.flipV, locked: !!src.locked, hidden: !!src.hidden,
   };
+  if ('swing' in out) { const s = swingOf(out); if (s) out.swing = s; else delete out.swing; }   // 벽걸이 돌린 각도(2026-12-02 · geom/wallSwing.js) — 0 · 벽 없음 · 문·창은 버린다
   // 설비(kind: 'equipment')만 props를 갖는다(아키텍처 §11.1). 후드 풍량은 표시 전용 파생값이라
   // 크기·면풍속이 바뀔 때마다 여기서 다시 계산한다 — updateItems도 이 함수를 지나므로 어긋날 수 없다.
   if (out.kind === 'equipment') {

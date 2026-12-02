@@ -3,7 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { placeOnWall, itemCorners, wallAxis, normDeg } from '../src/geom/items.js';
 import { dot, sub } from '../src/geom/vec.js';
-import { SWING_MAX, canSwing, clampSwing, swingOf, seatOpts, wallBaseRot, foldDeg, swingFromRot, swingToPoint, wallMount } from '../src/geom/wallSwing.js';
+import { SWING_MAX, canSwing, clampSwing, swingOf, seatOpts, wallBaseRot, foldDeg, swingFromRot, swingToPoint, wallMount, seatPoint } from '../src/geom/wallSwing.js';
 
 const W = { id: 'w1', a: [0, 0], b: [4000, 0], thickness: 200 };        // 북쪽 벽: 안쪽(+y) 면 y = 100
 const OBL = { id: 'w2', a: [0, 0], b: [3000, 4000], thickness: 200 };   // 비스듬한 벽(53.13°)
@@ -73,6 +73,17 @@ describe('도우미', () => {
     expect(swingFromRot(0, 359)).toBe(-1);
     expect(swingFromRot(270, 0)).toBe(90);
     expect(swingFromRot(0, 200)).toBe(-90);
+  });
+
+  test('seatPoint: 돌린 기구의 설치 자리를 pos·rot에서 되짚는다(벽 찾기 기준점) · 안 돌렸으면 pos 그대로', () => {
+    for (const wall of [W, OBL]) for (const side of [1, -1]) for (const swing of [30, -90, 45]) {
+      const r = placeOnWall(wall, 0.4, side, SIZE, { swing });
+      const p = seatPoint({ attach: 'wall', wallId: wall.id, swing, pos: r.pos, rot: r.rot, size: SIZE });
+      const m = wallMount(wall, 0.4, side);
+      expect(p[0]).toBeCloseTo(m[0], 6); expect(p[1]).toBeCloseTo(m[1], 6);
+    }
+    const it = { attach: 'wall', wallId: 'w1', pos: [1, 2], rot: 0, size: SIZE };
+    expect(seatPoint(it)).toBe(it.pos);
   });
 
   test('wallMount: 설치 자리는 벽면(side 쪽) 위 점이다', () => {

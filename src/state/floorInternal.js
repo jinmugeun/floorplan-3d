@@ -6,6 +6,7 @@ import { detectRooms, centroid } from '../geom/rooms.js';
 import { dist } from '../geom/vec.js';
 import { placeOnWall, isEmbed, nearestWallPlacement, WALL_ATTACH_DIST } from '../geom/items.js';
 import { wallLength } from '../geom/walls.js';
+import { seatOpts, seatPoint } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 export const reroom = f => { f.walls = normalizeWalls(f.walls); f.rooms = detectRooms(f.walls, f.rooms); };
 
@@ -20,7 +21,7 @@ export function reattach(f) {
     if (it.attach !== 'wall' || !it.wallId) continue;
     const w = f.walls.find(x => x.id === it.wallId);
     if (!w) { f.items[i] = { ...it, wallId: null }; continue; }
-    const r = placeOnWall(w, it.t, it.side, it.size, { embed: isEmbed(it) });
+    const r = placeOnWall(w, it.t, it.side, it.size, seatOpts(it));
     f.items[i] = { ...it, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot };
   }
 }
@@ -49,13 +50,13 @@ export function seatCopy(draft, { walls = null, idMap = null, items = [] } = {})
   const it = normalizeItem({ ...draft, id: uid('i') });
   if (it.attach !== 'wall' || !it.wallId) return it;
   if (idMap) { const id = idMap.get(it.wallId) ?? null; return normalizeItem({ ...it, wallId: id, t: id ? it.t : 0 }); }
-  const hit = walls?.length ? nearestWallPlacement(walls, it.pos, it.size, WALL_ATTACH_DIST, { embed: isEmbed(it) }) : null;
+  const hit = walls?.length ? nearestWallPlacement(walls, seatPoint(it), it.size, WALL_ATTACH_DIST, seatOpts(it)) : null;
   if (!hit) return normalizeItem({ ...it, wallId: null, t: 0 });
   const wall = walls.find(w => w.id === hit.wallId);
   const taken = items.filter(o => o.attach === 'wall' && o.wallId === hit.wallId && o.id !== it.id).map(o => ({ t: o.t, w: o.size[0] }));
   const t = freeT(wall, hit.t, it.size[0], taken);
   if (t === null) return normalizeItem({ ...it, wallId: null, t: 0 });
-  const r = placeOnWall(wall, t, hit.side, it.size, { embed: isEmbed(it) });
+  const r = placeOnWall(wall, t, hit.side, it.size, seatOpts(it));
   return normalizeItem({ ...it, wallId: hit.wallId, t, side: hit.side, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot });
 }
 // 사용자가 만든 사본의 초안(2026-10-13 · 계획 14 Task D · 근거: 계획 13 최종 재리뷰 M-1 이월 "복사본은 0원이 남는 edge"):

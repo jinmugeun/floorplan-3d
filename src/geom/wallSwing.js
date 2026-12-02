@@ -20,6 +20,15 @@ export function wallMount(wall, t, side) {
   const { dir, n, len } = wallAxis(wall), s = side >= 0 ? 1 : -1;
   return add(add(wall.a, mul(dir, Math.max(0, Math.min(1, t)) * len)), mul(n, (s * wall.thickness) / 2));
 }
+// 돌린 벽걸이의 설치 자리를 pos·rot·size·swing에서 되짚는다(벽을 몰라도 된다) — 벽 찾기(nearestWallPlacement)의 기준점.
+// 돌리면 가운데가 벽면에서 (W/2)|sin θ| + (D/2)cos θ까지 떨어져 벽 찾기 거리(300)를 넘을 수 있다(복사·밀기가 벽에서 떨어졌다).
+// 안 돌렸으면 pos 그대로다(옛 동작).
+export function seatPoint(item) {
+  const sw = swingOf(item);
+  if (!sw) return item.pos;
+  const r = (item.rot * Math.PI) / 180, b = ((item.rot - sw) * Math.PI) / 180, k = (item.size[0] / 2) * Math.abs(Math.sin((sw * Math.PI) / 180));
+  return [item.pos[0] + Math.sin(r) * item.size[1] / 2 + Math.sin(b) * k, item.pos[1] - Math.cos(r) * item.size[1] / 2 - Math.cos(b) * k];
+}
 // 2D 회전 손잡이: 설치 자리에서 커서 쪽이 정면(로컬 +y)이 되는 swing. rotateToPoint와 같은 규약(손잡이 = 로컬 +y → 커서 각도 − 90°).
 export function swingToPoint(wall, item, p, snapDeg = 15) {
   const v = sub(p, wallMount(wall, item.t, item.side));

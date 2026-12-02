@@ -7,6 +7,7 @@
 // 가운데 570 간격이라 너비 축으로 나란히 선 것이다. 신상중 짝 가운데 0.05~0.1에 드는 것은 이 두 대뿐이다.
 import { placeOnWall, isEmbed, normDeg, RAD } from '../geom/items.js';
 import { SKIP_KINDS } from './match.js';
+import { seatOpts } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 export const SWAP_MARGIN = 0.05, FACE_MM = 1500;
 export const frontDir = (rot, flipV = false) => { const s = flipV ? -1 : 1; return [-Math.sin(RAD(rot)) * s, Math.cos(RAD(rot)) * s]; };
@@ -75,7 +76,7 @@ export function fitItem(it, p, walls = [], { want = p?.size, others = [], drawn 
     const w = it.wallId && walls.find(x => x.id === it.wallId);
     if (w) {
       size = want.slice(0, 3);
-      const r = placeOnWall(w, it.t, it.side, size, { embed: isEmbed(it) });
+      const r = placeOnWall(w, it.t, it.side, size, seatOpts(it));
       it.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; it.rot = r.rot;
     } else size[2] = want[2];
   } else {

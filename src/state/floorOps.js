@@ -4,6 +4,7 @@ import { transformWalls, wallDir } from '../geom/walls.js';
 import { eq, dot } from '../geom/vec.js';
 import { wallAxis, placeOnWall, isEmbed } from '../geom/items.js';
 import { reroom, reattach, seatCopies, userCopy, movable, ROOM_PROPS, cloneProp, pruneDuctConnections } from './floorInternal.js';
+import { seatOpts } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // mirrorItems, setItemFlag, replaceProduct, pasteItems, sameProductIds는 300줄을 넘어 itemOps.js로 나눴다.
 export * from './itemOps.js';
@@ -224,7 +225,7 @@ export function nudgeItems(store, ids, delta, opts = {}) {
     if (w) {
       const { dir, len } = wallAxis(w);
       const t = Math.max(0, Math.min(1, it.t + dot(delta, dir) / (len || 1)));
-      const { pos, rot } = placeOnWall(w, t, it.side, it.size, { embed: isEmbed(it) });
+      const { pos, rot } = placeOnWall(w, t, it.side, it.size, seatOpts(it));
       return { id: it.id, patch: { t, pos: [Math.round(pos[0]), Math.round(pos[1])], rot } };
     }
     return { id: it.id, patch: { pos: [it.pos[0] + delta[0], it.pos[1] + delta[1]] } };
@@ -266,7 +267,7 @@ export function resizeItem(store, id, size, opts = {}) {
   const patch = { size };
   const w = it.attach === 'wall' && it.wallId ? f.walls.find(x => x.id === it.wallId) : null;
   if (w) {
-    const r = placeOnWall(w, it.t, it.side, size, { embed: isEmbed(it) });
+    const r = placeOnWall(w, it.t, it.side, size, seatOpts(it));
     patch.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])];
     patch.rot = r.rot;
   }

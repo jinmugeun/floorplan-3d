@@ -14,6 +14,7 @@ import { GIZMO_COLORS, itemMeshOf, previewItemMesh } from './pick3d.js';
 import { itemVisible3 } from './items3d.js';
 import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
+import { seatOpts, seatPoint } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
@@ -54,7 +55,8 @@ export function makeGhost(object, opacity = GHOST_OPACITY) {
 // 깊이/2)만큼 띄워, 벽 구멍(t·size만 보는 openingsOnWall)과 문짝이 어긋난다. 2D 드래그·재부착·
 // 복제·화살표 이동(itemDrag.js:63 · floorInternal.js:23 · floorOps.js:227)이 모두 넘기는 그 플래그다.
 export function slidePlacement(floor, item, p) {
-  const hit = nearestWallPlacement(floor?.walls ?? [], p, item.size, WALL_ATTACH_DIST, { embed: isEmbed(item) });
+  const k = seatPoint(item);   // 돌린 벽걸이(2026-12-02)는 가운데가 벽에서 멀다 — 설치 자리 기준으로 벽을 찾는다(안 돌렸으면 k = pos라 그대로)
+  const hit = nearestWallPlacement(floor?.walls ?? [], [p[0] + k[0] - item.pos[0], p[1] + k[1] - item.pos[1]], item.size, WALL_ATTACH_DIST, seatOpts(item));
   if (!hit || hit.wallId !== item.wallId) return null;
   return { t: hit.t, pos: [Math.round(hit.pos[0]), Math.round(hit.pos[1])], side: hit.side, rot: hit.rot };
 }

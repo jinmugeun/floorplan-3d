@@ -6,6 +6,7 @@ import { placeOnWall, isEmbed } from '../geom/items.js';
 import { productById } from '../products/catalog.js';
 import { itemsOf, movableItems, updateItems } from './floorOps.js';
 import { reattach, seatCopies, pruneEquipRefs, userCopy } from './floorInternal.js';
+import { seatOpts } from '../geom/wallSwing.js';   // 제품을 바꿔도 돌린 각도는 남는다(2026-12-02)
 
 export const sameProductIds = (floor, productId) => floor.items.filter(i => i.productId === productId).map(i => i.id);
 // "같은 …선택"이 고를 아이템(2026-10-13 · 계획 14 Task D · 근거: 계획 13 최종 리뷰 F-11 — 사동 '도면 기구' 83개 · 신상A 50개를 하나씩 바꿔야 했다).
@@ -57,7 +58,7 @@ export function replaceProduct(store, ids, product, opts = {}) {
     else {
       const w = it.wallId ? f.walls.find(x => x.id === it.wallId) : null;
       // 벽을 못 찾으면 부착을 푼다: pos만 남기고 wallId를 들고 있으면 "pos는 (wallId, t)의 결과"가 깨진다.
-      if (w) { const r = placeOnWall(w, it.t, it.side, size, { embed: isEmbed({ kind }) }); patch.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; patch.rot = r.rot; }
+      if (w) { const r = placeOnWall(w, it.t, it.side, size, seatOpts({ ...it, kind, attach: product.attach })); patch.pos = [Math.round(r.pos[0]), Math.round(r.pos[1])]; patch.rot = r.rot; }
       else { patch.wallId = null; patch.t = 0; }
     }
     return { id: it.id, patch };
