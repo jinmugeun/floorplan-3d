@@ -37,13 +37,21 @@ export function wallAxis(wall) {
 }
 // t(0~1)와 side(±1)로 벽 부착 아이템의 중심과 각도를 만든다.
 // embed = true(문·창·개구부)는 벽 두께 안에 놓이고, false는 뒷면을 벽면에 딱 붙인다.
-export function placeOnWall(wall, t, side, size, { embed = false } = {}) {
+// swing(2026-12-02 · geom/wallSwing.js): 벽 설치 자리(뒷면 가운데 M)를 축으로 돌린 각도. 돌리면 뒷면 모서리 하나가 벽 쪽으로 가므로
+// 그만큼((W/2)|sin θ|) 바깥으로 띄워 그 모서리가 벽면에 닿게 한다. swing 0은 아래 옛 식 그대로다(부동소수까지 같게).
+export function placeOnWall(wall, t, side, size, { embed = false, swing = 0 } = {}) {
   const { dir, n, len, rot } = wallAxis(wall);
   const s = side >= 0 ? 1 : -1;
   const base = add(wall.a, mul(dir, Math.max(0, Math.min(1, t)) * len));
-  const off = embed ? 0 : (wall.thickness / 2 + size[1] / 2) * s;
-  // 아이템 로컬 -y가 뒷면, 로컬 +y는 +n. side = -1이면 180° 돌려 뒷면이 벽을 보게 한다.
-  return { pos: add(base, mul(n, off)), rot: s > 0 ? rot : normDeg(rot + 180) };
+  const baseRot = s > 0 ? rot : normDeg(rot + 180);
+  if (embed || !swing) {
+    const off = embed ? 0 : (wall.thickness / 2 + size[1] / 2) * s;
+    // 아이템 로컬 -y가 뒷면, 로컬 +y는 +n. side = -1이면 180° 돌려 뒷면이 벽을 보게 한다.
+    return { pos: add(base, mul(n, off)), rot: baseRot };
+  }
+  const u = mul(n, s), r = normDeg(baseRot + swing), f = [-Math.sin(RAD(r)), Math.cos(RAD(r))];
+  const mount = add(base, mul(u, wall.thickness / 2));
+  return { pos: add(add(mount, mul(u, (size[0] / 2) * Math.abs(Math.sin(RAD(swing))))), mul(f, size[1] / 2)), rot: r };
 }
 // 점 p에서 가장 가까운 벽의 부착 자리. 벽면까지 maxDist(mm) 밖이면 null.
 // 아이템이 벽 밖으로 튀어나가지 않게 벽을 따라 미끄러진다(t 클램프).
