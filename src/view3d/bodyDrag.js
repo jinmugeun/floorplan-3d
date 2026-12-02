@@ -16,6 +16,7 @@ import { toast as showToast } from '../ui/toast.js';
 import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
 import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 import { wallPlaneHit, wallUnderRay, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
+import { createReadout, readoutText } from './dragReadout.js';
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
@@ -65,6 +66,8 @@ export function slidePlacement(floor, item, p) {
 export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui, controls = null, requestRender = () => {}, dragLatch = null, toast = showToast, getMode = () => 'iso', isOrtho = () => false, onEnd = () => {} }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let handle = null, ghost = null, drag = null;
+  const readout = createReadout();   // 벽걸이를 끄는 동안 '바닥에서 ○ mm'(2026-12-02)
+  const showReadout = ev => readout.show(readoutText({ z: drag.preview?.z ?? drag.base.z }, { units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
   const floor = () => activeFloor(store.get());
   const selected = () => {
     const s = ui.get().selection;
@@ -163,7 +166,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       if (!at?.p) return;
       drag.preview = wallDragSeat(at.wall, drag.base, at.p, drag.grab, drag.side);
       drag.wallId = drag.preview.wallId; drag.side = drag.preview.side;
-      showPreview(); requestRender();
+      showPreview(); showReadout(ev); requestRender();
       return;
     }
     const at = dragPointOnPlane(ray, drag.y);
@@ -176,6 +179,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!next) return;             // 벽에서 300 mm 밖: 이동을 무시한다(부착을 풀지 않는다 — §17.5)
     drag.preview = next;
     showPreview();
+    if (drag.slide) showReadout(ev);
     requestRender();
   }
 
@@ -183,7 +187,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!drag || (ev?.type === 'pointerup' && ev.button !== 0)) return;   // 오른쪽 버튼을 떼는 것은 이 드래그의 끝이 아니다(M-6)
     const { id, open, preview, wasEnabled } = drag;
     drag = null;
-    dropGhost();
+    dropGhost(); readout.hide();
     if (controls) controls.enabled = wasEnabled;   // 드래그 전 값으로만 되돌린다(고정 투영 뷰의 잠금을 되살리지 않는다 — 리뷰 I-1)
     if (open) {
       // 드래그당 dispatch는 이 하나다. 트랜잭션 안이므로 record: false이고 endTransaction이 그것을
@@ -205,7 +209,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     const { open, wasEnabled } = drag;
     if (open) { drag.preview = null; showPreview(); }
     drag = null;
-    dropGhost();
+    dropGhost(); readout.hide();
     if (controls) controls.enabled = wasEnabled;
     if (open) { store.cancelTransaction(); ev.stopPropagation(); ev.preventDefault(); }
     requestRender();
@@ -225,7 +229,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       renderer.domElement.removeEventListener('pointerup', onUp);
       renderer.domElement.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey, true);
-      dropHandle(); dropGhost();
+      dropHandle(); dropGhost(); readout.destroy();
     },
   };
 }

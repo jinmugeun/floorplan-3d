@@ -85,7 +85,9 @@ describe('피커에 연결', () => {
     a.gizmo.axis = 'Y';
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
     a.gizmo.object.position.y += 0.2; a.gizmo.dispatchEvent({ type: 'objectChange' });
+    expect(document.querySelector('.drag-readout')?.textContent).toBe(`바닥에서 ${before.z + 200} mm`);   // 끄는 동안 숫자
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    expect(document.querySelector('.drag-readout')?.hidden).toBe(true);
     expect(a.item().z).toBe(before.z + 200);
     expect([a.item().wallId, a.item().t, a.item().pos, a.item().rot]).toEqual([before.wallId, before.t, before.pos, before.rot]);
     a.store.undo();
@@ -102,6 +104,7 @@ describe('피커에 연결', () => {
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
     a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(wallBaseRot(w, it.side) + 45));
     a.gizmo.dispatchEvent({ type: 'objectChange' });
+    expect(document.querySelector('.drag-readout')?.textContent).toBe('벽에서 45°');
     expect(a.mesh.rotation.y).toBeCloseTo(-RAD(normDeg(wallBaseRot(w, it.side) + 45)), 9);   // 미리보기
     a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
     expect(a.item().swing).toBe(45);

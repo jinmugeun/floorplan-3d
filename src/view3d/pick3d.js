@@ -10,7 +10,8 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
 import { canSwing } from '../geom/wallSwing.js';
-import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate, yawDeg } from './gizmoSwing.js';   // 벽걸이 돌리기·올리기(2026-12-02)
+import { WALL_AXES, wallProxyPose, swingPatch, bindFreeRotate, yawDeg } from './gizmoSwing.js';
+import { createReadout, readoutText } from './dragReadout.js';   // 끄는 동안 숫자(2026-12-02)   // 벽걸이 돌리기·올리기(2026-12-02)
 
 // three 오브젝트(m, y = 위) → 아이템 필드(mm, z = 밑면 높이, rot = 화면 시계 방향 각도)
 // rot은 정수 도로 반올림한다: 15° 스냅의 부동소수 오차가 문서에 남지 않게.
@@ -150,6 +151,8 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   // 드래그가 살아 있는가. gizmo.dragging을 그대로 보지 않는다: 취소([Esc]·Ctrl+Z) 뒤에도 손은
   // 아직 버튼을 누르고 있어 three의 dragging은 참으로 남는다 — 우리 쪽 "이 드래그는 끝났다"다.
   let dragging = false;
+  const readout = createReadout(); let lastPtr = [0, 0];   // 벽걸이를 끄는 동안 커서 옆 숫자(2026-12-02) — 기즈모 드래그에는 커서 좌표가 없어 마지막 pointermove를 쓴다
+  const onPtrMove = ev => { lastPtr = [ev.clientX, ev.clientY]; };
 
   const pointFrom = ev => {
     const r = renderer.domElement.getBoundingClientRect();
@@ -187,6 +190,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     openMenu(ev.clientX, ev.clientY, itemMenuItems({ store, ui, ids: [id], itemActions }) ?? []);
   };
   renderer.domElement.addEventListener('pointerdown', onDown);
+  renderer.domElement.addEventListener('pointermove', onPtrMove);
   renderer.domElement.addEventListener('pointerup', onUp);
   const offMenu = attachRightClickMenu(renderer.domElement, onMenu);   // 제자리 오른쪽 클릭에만(끌기 = 궤도 이동 · ui/rightClick.js)
   window.addEventListener('keydown', onKey, true);   // 캡처: keymap보다 먼저 본다(destroy에서 해제한다)
@@ -196,6 +200,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     if (e.value) { dragging = true; dragLatch.arm(); pending = null; store.beginTransaction(); return; }
     // 취소된 드래그는 트랜잭션도 미리보기도 이미 닫혔다(onKey): 놓는 순간 아무것도 쓰지 않는다.
     // 프록시만 아이템 자리로 되맞춘다 — 취소 뒤에도 three는 프록시를 계속 끌고 다녔다.
+    readout.hide();
     if (!dragging) { pending = null; attach(current ? { type: 'item', id: current } : null); return; }
     dragging = false;
     // 드래그당 dispatch는 이 하나다(§15.2의 프리뷰 계약 · 리뷰 I-4). 10 mm마다 쓰면 sceneSignature가
@@ -214,6 +219,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
       pending = swingPatch(proxy, it, wall);
       proxy.rotation.set(0, -THREE.MathUtils.degToRad(pending.rot), 0);   // ±90 밖으로 나간 고리를 끝값에 되붙인다
     } else pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
+    if (wall) readout.show(readoutText(gizmo.mode === 'rotate' && !lift ? { swing: pending.swing } : { z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);
     if (lift) proxy.position.y = (pending.z + it.size[2] / 2) / 1000;   // 0 아래(8000 위)로 나간 프록시를 아이템에 되붙인다 — 기즈모가 아이템을 떠나지 않는다
     previewItemMesh(itemMeshOf(getGroup(), current), it, pending);   // 씬을 다시 짓지 않고 아이템 메시만 옮긴다
     requestRender();
@@ -254,6 +260,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     const it = current ? activeFloor(store.get()).items.find(x => x.id === current) : null;
     if (it) previewItemMesh(itemMeshOf(getGroup(), current), it);   // 미리보기를 모델 값으로 되돌린다
     store.cancelTransaction();
+    readout.hide();
     ev.stopPropagation(); ev.preventDefault();
     requestRender();
   }
@@ -272,6 +279,7 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     destroy() {
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointerup', onUp);
+      renderer.domElement.removeEventListener('pointermove', onPtrMove); readout.destroy();
       offMenu();
       window.removeEventListener('keydown', onKey, true);
       offFreeRotate();
