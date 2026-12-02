@@ -345,7 +345,8 @@ describe('view3d 배선', () => {
   const v3 = read('../src/view3d/view3d.js');
 
   test('store 구독은 문에 알리기만 하고, ui 구독은 보일 때를 알리고, 그리기 요청은 숨김이면 버린다', () => {
-    expect(v3).toMatch(/store\.subscribe\(\(\) => \{ gate\.onStoreChange\(\); applyViewSettings\(\); requestRender\(\); \}\)/);
+    // 2026-12-02: 벽걸이 자세만 바뀐 변경은 빠른 길(poseFast.js)이 기구 하나만 옮기고 문이 그 서명을 받아들인다 — 아니면 지금처럼 문에 알린다.
+    expect(v3).toMatch(/store\.subscribe\(\(\) => \{ if \(poseFast\.tryApply\(\)\) \{ gate\.accept\(\); reattachPicker\(\); \} else gate\.onStoreChange\(\); applyViewSettings\(\); requestRender\(\); \}\)/);
     expect(v3).toMatch(/signature: \(\) => sceneSignature\(store\.get\(\)\)/);       // 서명은 문이 필요할 때만 잰다
     expect(v3).toMatch(/ui\.subscribe\(\(\) => \{[^}]*gate\.onVisible\(\)/);
     expect(v3).toMatch(/function requestRender\(\) \{ if \(!raf && gate\.isVisible\(\)\)/);

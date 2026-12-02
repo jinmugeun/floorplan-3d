@@ -77,6 +77,8 @@ export function createRebuildGate({ isVisible, signature, rebuild, render = () =
       render(); warmAfterVisibleBuild();
       return true;
     },
+    // 빠른 길(poseFast.js — 벽걸이 자세만 바뀐 변경)이 장면을 맞췄다: 지금 서명을 지은 것으로 받아들인다(2026-12-02).
+    accept() { lastSig = signature(); stale = false; },
     // 숨긴 채 3D 씬을 읽기 전에 부른다. 보류가 있을 때만 서명을 잰다. 렌더샷이 곧바로 그 프로그램을 쓰므로 예열은 걸지 않는다.
     ensureFresh() { return pending() ? check() : false; },
     // fn을 부르기 전에 ensureFresh한다(view3d의 renderImage·capture — 렌더샷·시방서 입면·캡처가 함께 쓴다).

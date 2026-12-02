@@ -1,0 +1,55 @@
+// 벽걸이 자세만 바뀐 변경은 장면 전체를 다시 짓지 않고 그 기구 하나만 옮긴다(2026-12-02 · 사용자 "회전하는게 … 버벅거리는 경우도 너무 많음").
+// 신상중 도면에서 도구 막대 단추 한 번에 장면 전체 리빌드(벽 · 기구 수백 개 · 모델 복제)로 화면 반영까지 0.17~0.63 s가 걸렸다.
+// 조건(하나라도 아니면 지금처럼 다시 짓는다 — rebuildGate):
+//  - 활성 층 · 벽 · 방 · 덕트 · 보기 설정이 그대로이고, 아이템 목록의 id·순서가 그대로다.
+//  - 바뀐 아이템이 정확히 하나이고 앞뒤 모두 벽걸이(canSwing)이며 설비(kind 'equipment' — 덕트에 이어질 수 있다)가 아니다.
+//  - 바뀐 필드가 자세뿐이다(pos · rot · z · t · side · wallId · swing · tilt · roll).
+//  - 3D 치수·간격 치수를 켜지 않았다(그 선은 아이템 자리로 지은 것이다).
+// 하는 일: 아이템 오브젝트를 새 자세로(previewItemMesh — items3d와 같은 식) · 이름표를 새 윗점 위로. 서명은 부르는 쪽이 받아들인다(gate.accept).
+import { activeFloor } from '../state/schema.js';
+import { canSwing, wallPose } from '../geom/wallSwing.js';
+import { previewItemMesh, itemMeshOf } from './pick3d.js';
+
+const POSE = new Set(['pos', 'rot', 'z', 't', 'side', 'wallId', 'swing', 'tilt', 'roll']);
+const LABEL_LIFT = 150;   // labels3d.js의 LABEL_LIFT와 같은 값
+const rest = s => { const f = activeFloor(s) ?? {}; return JSON.stringify([f.walls, f.rooms, f.ducts ?? [], s.activeFloor ?? 0, s.view ?? {}]); };
+
+// 앞뒤 상태가 "벽걸이 하나의 자세만" 다르면 바뀐(뒤) 아이템, 아니면 null.
+export function poseOnlyChange(prev, next) {
+  if (!prev || !next || prev === next) return null;
+  const a = activeFloor(prev)?.items ?? [], b = activeFloor(next)?.items ?? [];
+  if (a.length !== b.length) return null;
+  let hit = null;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].id !== b[i].id) return null;
+    if (a[i] === b[i] || JSON.stringify(a[i]) === JSON.stringify(b[i])) continue;
+    if (hit) return null;
+    hit = i;
+  }
+  if (hit === null) return null;
+  const x = a[hit], y = b[hit];
+  if (!canSwing(x) || !canSwing(y) || y.kind === 'equipment') return null;
+  for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (!POSE.has(k) && JSON.stringify(x[k]) !== JSON.stringify(y[k])) return null;
+  const v3 = next.view?.v3 ?? {};
+  if (v3.dims || v3.gapDims || rest(prev) !== rest(next)) return null;
+  return y;
+}
+
+// store 구독에서 부른다: 매번 직전 상태를 기억하고, 자세만 바뀌었으면 옮기고 true. 3D가 숨겨져 있으면 하지 않는다(보일 때 문이 다시 짓는다).
+export function createPoseFastPath({ store, getGroup, isVisible }) {
+  let prev = store.get();
+  return {
+    tryApply() {
+      const next = store.get(), old = prev;
+      prev = next;
+      if (!isVisible()) return false;
+      const it = poseOnlyChange(old, next), g = getGroup();
+      const obj = it && g ? itemMeshOf(g, it.id) : null;
+      if (!obj) return false;
+      previewItemMesh(obj, it);
+      const ps = wallPose(it);
+      g.traverse(o => { if (o.isSprite && o.userData?.itemId === it.id) { o.position.set(ps.pos[0] / 1000, (ps.top + LABEL_LIFT) / 1000, ps.pos[1] / 1000); o.updateMatrixWorld(); } });
+      return true;
+    },
+  };
+}

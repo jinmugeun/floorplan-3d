@@ -10,7 +10,7 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { isLift, liftPatch, trimTranslateHandles } from './gizmoLift.js';   // 위아래 이동(초록 화살표 · 2026-11-27)
 import { canSwing, wallPose } from '../geom/wallSwing.js';
-import { wallRotatePatch, bindFreeRotate, yawDeg, placeWallGizmo, setWallRotation, trimRotateHandles } from './gizmoSwing.js';
+import { bindFreeRotate, yawDeg, placeWallGizmo } from './gizmoSwing.js';
 import { createReadout, readoutText } from './dragReadout.js';   // 끄는 동안 숫자(2026-12-02)   // 벽걸이 돌리기·올리기(2026-12-02)
 
 // three 오브젝트(m, y = 위) → 아이템 필드(mm, z = 밑면 높이, rot = 화면 시계 방향 각도)
@@ -145,7 +145,6 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
   const offFreeRotate = bindFreeRotate(gizmo, THREE.MathUtils.degToRad(15));   // Ctrl을 누르는 동안 1° (2026-12-02 · 2D 회전 손잡이와 같은 규칙)
   scene.add(gizmo.getHelper ? gizmo.getHelper() : gizmo);
   trimTranslateHandles(gizmo);           // 이동은 화살표 셋 + 바닥 평면 핸들만(gizmoLift.js)
-  trimRotateHandles(gizmo);              // 회전은 축 고리만(벽걸이 고리 셋 — gizmoSwing.js)
   tintGizmo(gizmo);                      // 첫 렌더 전에 칠한다(§13.6)
   gizmo.enabled = false;
   let current = null, pending = null;   // pending: 기즈모 드래그 중의 미리보기 패치(store에는 드래그가 끝날 때 한 번만 쓴다)
@@ -216,11 +215,9 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     const it = activeFloor(store.get()).items.find(x => x.id === current);
     if (!it) return;
     const patch = gizmoPatch(proxy, it), lift = isLift(gizmo), wall = wallOf(it);
-    if (wall && !lift && gizmo.mode === 'rotate') {
-      pending = wallRotatePatch(it, wall, gizmo.axis, gizmo.rotationAngle);   // 잡은 고리의 각도 하나만(gizmoSwing.js)
-      setWallRotation(proxy, { rot: pending.rot, tilt: pending.tilt });   // 끝값 밖으로 나간 고리를 끝값에 되붙인다(눕히기는 프록시에 넣지 않는다)
-    } else pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
-    if (wall) readout.show(readoutText(gizmo.mode === 'rotate' && !lift ? { swing: pending.swing, tilt: pending.tilt, roll: pending.roll } : { z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);
+    if (wall && !lift) return;   // 벽걸이는 위아래 화살표만(벽에서 떼지 않는다 · 돌리기는 도구 막대 — wallToolbar.js)
+    pending = lift ? liftPatch(proxy, it) : { pos: [Math.round(patch.pos[0]), Math.round(patch.pos[1])], z: Math.round(patch.z), rot: patch.rot };
+    if (wall) readout.show(readoutText({ z: pending.z }, { units: store.get().units ?? 'mm' }), lastPtr[0], lastPtr[1]);
     if (lift) proxy.position.y = (pending.z + it.size[2] / 2) / 1000;   // 0 아래(8000 위)로 나간 프록시를 아이템에 되붙인다 — 기즈모가 아이템을 떠나지 않는다
     previewItemMesh(itemMeshOf(getGroup(), current), it, pending);   // 씬을 다시 짓지 않고 아이템 메시만 옮긴다
     requestRender();
@@ -237,9 +234,9 @@ export function createItemPicker({ renderer, getCamera, controls, scene, store, 
     const wall = it ? wallOf(it) : null;
     if (!it || it.locked || (it.attach === 'wall' && it.wallId && !wall)) { detach(); return; }   // 문·창·개구부는 2D에서 편집한다(명세 8.5)
     current = id;
-    if (wall) placeWallGizmo(gizmo, proxy, it, wall, gizmoMode);   // 축·공간·프록시 자리(gizmoSwing.js)
+    if (wall) placeWallGizmo(gizmo, proxy, it);   // 늘 위아래 화살표(gizmoSwing.js)
     else {
-      Object.assign(gizmo, gizmoAxes(gizmoMode)); gizmo.setSpace?.('world');
+      gizmo.setMode(gizmoMode); Object.assign(gizmo, gizmoAxes(gizmoMode)); gizmo.setSpace?.('world');   // 벽걸이가 바꿔 둔 이동 모드를 되돌린다
       proxy.position.set(it.pos[0] / 1000, (it.z + it.size[2] / 2) / 1000, it.pos[1] / 1000);
       proxy.rotation.set(0, -THREE.MathUtils.degToRad(it.rot), 0);
     }

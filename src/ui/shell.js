@@ -9,12 +9,11 @@ import { createBottomBar } from './bottomBar.js';
 import { createBanner } from './banner.js';
 import { CLAMP_MAX, CLAMP_MIN } from './messages.js';
 import { fmtLen } from '../util/units.js';
-import { canSwing } from '../geom/wallSwing.js';
 
 // 기즈모 모드 토글은 3D 궤도 뷰에서 기즈모가 실제로 붙는 아이템 하나를 골랐을 때만 쓸 일이 있다.
 // 1인칭·2D 투영(ortho)에는 기즈모가 없고, 벽 부착·잠긴 아이템에도 붙지 않으므로 버튼도 숨긴다.
 export function gizmoBtnVisible({ mode = '2d', ortho = null, item = null } = {}) {
-  return mode !== '2d' && mode !== 'fp' && !ortho && !!item && !item.locked && (!(item.attach === 'wall' && item.wallId) || canSwing(item));   // 벽걸이 기구는 3D에서 올리고 돌린다(2026-12-02) · 문·창·개구부는 2D
+  return mode !== '2d' && mode !== 'fp' && !ortho && !!item && !item.locked && !(item.attach === 'wall' && item.wallId);   // 벽 부착(문·창·벽걸이)에는 이동/회전 전환이 없다 — 벽걸이 돌리기는 도구 막대(2026-12-02)
 }
 
 // onToolChange: 옵션 바의 치수 칸이 도구 상태를 바꿨다(§16.7). 배선이 캔버스를 다시 그리게 한다 —

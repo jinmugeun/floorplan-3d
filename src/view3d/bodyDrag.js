@@ -17,6 +17,7 @@ import { LOCKED_ITEM_EDIT } from '../ui/messages.js';
 import { seatOpts, seatPoint, canSwing, wallPose } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 import { createReadout, readoutText } from './dragReadout.js';
+import { createWallToolbar } from './wallToolbar.js';   // 벽걸이 도구 막대(2026-12-02 — 눌러서 돌리기·올리기)
 
 export const DRAG_SNAP_MM = 10;      // 기즈모의 setTranslationSnap(0.01)과 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
@@ -66,6 +67,9 @@ export function slidePlacement(floor, item, p) {
 export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui, controls = null, requestRender = () => {}, dragLatch = null, toast = showToast, getMode = () => 'iso', isOrtho = () => false, onEnd = () => {} }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let handle = null, ghost = null, drag = null;
+  // 벽걸이 도구 막대는 주황 점과 같은 때 뜬다(3D 화면 · 잠금 아님 · 보임 · 배치 중 아님) — 매 프레임 이 조건을 다시 본다(모드가 바뀌어도 저절로 숨게).
+  const barOk = it => !it.locked && getMode() !== 'fp' && !isOrtho() && ui.get().tool !== 'place' && ui.get().mode !== '2d' && selected()?.id === it.id && itemVisible3(it, store.get().view?.v3 ?? {});
+  const toolbar = createWallToolbar({ renderer, getCamera, store, canShow: barOk });
   const readout = createReadout();   // 벽걸이를 끄는 동안 '바닥에서 ○ mm'(2026-12-02)
   const showReadout = ev => readout.show(readoutText({ z: drag.preview?.z ?? drag.base.z }, { units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
   const floor = () => activeFloor(store.get());
@@ -100,6 +104,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       handle.updateMatrixWorld();   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
       scene.add(handle);
     }
+    if (it && canSwing(it) && barOk(it)) toolbar.show(it); else toolbar.hide();
     requestRender();
   }
 
@@ -244,7 +249,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       renderer.domElement.removeEventListener('pointerup', onUp);
       renderer.domElement.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey, true);
-      dropHandle(); dropGhost(); readout.destroy();
+      dropHandle(); dropGhost(); readout.destroy(); toolbar.destroy();
     },
   };
 }

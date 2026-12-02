@@ -11,7 +11,8 @@ import { productById } from '../src/products/catalog.js';
 import { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } from '../src/geom/items.js';
 import { wallBaseRot, wallMount } from '../src/geom/wallSwing.js';
 import { createItemPicker } from '../src/view3d/pick3d.js';
-import { WALL_AXES, WALL_ROT_AXES, yawDeg, wallProxyPose, wallRotatePatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
+import { WALL_AXES, yawDeg, wallProxyPose, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
+import { wallPose } from '../src/geom/wallSwing.js';
 
 const RAD = d => (d * Math.PI) / 180;
 const made = [];
@@ -42,23 +43,11 @@ describe('순수 조각', () => {
     const o = new THREE.Object3D();
     for (const rot of [0, 30, 120, 200, 300]) { o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(rot)); expect(yawDeg(o)).toBeCloseTo(rot, 6); }
   });
-  test('프록시: 이동은 기구 가운데, 회전은 벽 설치 자리(높이는 가운데)', () => {
-    const a = setup(), it = a.item(), w = a.wall();
-    const tr = wallProxyPose(it, w, 'translate'), ro = wallProxyPose(it, w, 'rotate'), m = wallMount(w, it.t, it.side), y = (it.z + it.size[2] / 2) / 1000;
-    expect(tr.position).toEqual([it.pos[0] / 1000, y, it.pos[1] / 1000]);
-    expect(ro.position).toEqual([m[0] / 1000, y, m[1] / 1000]);
-    expect(ro.rotationY).toBeCloseTo(-RAD(it.rot), 12);
-  });
-  // 검토 2026-12-02: 돌린 뒤의 자세 전체를 YXZ로 되읽으면 숙이기가 90°를 넘을 때 좌우·눕히기가 ±180 뒤집히고, 기울인 뒤에는 고리가
-  // 엉뚱한 각도를 바꿨다 — 잡은 고리(axis)의 각도 하나만 three가 돌린 양(rotationAngle · 시작 기준 누적)만큼 바꾼다.
-  test('wallRotatePatch: 잡은 고리의 각도 하나만 바꾸고 끝값에서 멈춘다 · z는 그대로', () => {
-    const a = setup(), it = { ...a.item(), tilt: 10, roll: 5 }, w = a.wall();
-    expect(wallRotatePatch(it, w, 'Y', RAD(-45))).toMatchObject({ swing: 45, tilt: 10, roll: 5, z: it.z });
-    expect(wallRotatePatch(it, w, 'X', RAD(30))).toMatchObject({ swing: 0, tilt: 40, roll: 5 });
-    expect(wallRotatePatch(it, w, 'Z', RAD(-30))).toMatchObject({ swing: 0, tilt: 10, roll: -25 });
-    expect(wallRotatePatch(it, w, 'X', RAD(120))).toMatchObject({ swing: 0, tilt: 85, roll: 5 });   // 90 너머도 뒤집히지 않는다
-    expect(wallRotatePatch(it, w, 'Y', RAD(-240)).swing).toBe(90);
-    expect(wallRotatePatch(it, w, null, RAD(30))).toMatchObject({ swing: 0, tilt: 10, roll: 5 });
+  test('프록시는 기구 가운데(기울였으면 3D 가운데 · 높이는 z + H/2)', () => {
+    const a = setup(), it = { ...a.item(), roll: 30 }, ps = wallProxyPose(it), wp = wallPose(it);
+    expect(ps.position[0]).toBeCloseTo(wp.pos[0] / 1000, 9);
+    expect(ps.position[1]).toBeCloseTo((it.z + it.size[2] / 2) / 1000, 9);
+    expect(ps.rotationY).toBeCloseTo(-RAD(it.rot), 12);
   });
   test('bindFreeRotate: Ctrl을 누르는 동안 회전 눈금을 끄고, 떼면(창이 흐려져도) 되돌린다', () => {
     const g = { rotationSnap: RAD(15), setRotationSnap(v) { this.rotationSnap = v; } };
@@ -97,75 +86,27 @@ describe('피커에 연결', () => {
     a.store.undo();
     expect(a.item()).toEqual(before);
   });
-  test('회전 모드: 고리가 설치 자리에 서고, 돌리면 swing · rot · pos가 함께 바뀐다', () => {
-    const a = setup(), it = a.item(), w = a.wall(), m = wallMount(w, it.t, it.side);
-    a.picker.attach({ type: 'item', id: a.id });
+  // 2026-12-02 사용자 "회전하는게 너무 불편하고 어려워" → 벽걸이 돌리기는 도구 막대(wallToolbar.js). 기즈모 회전 모드여도 벽걸이에는 고리가 없다.
+  test('회전 모드여도 벽걸이에는 고리 없이 위아래 화살표만 · 바닥 기구로 가면 회전 모드가 돌아온다', () => {
+    const a = setup();
     a.picker.setGizmoMode('rotate');
-    expect(a.gizmo.object.position.x).toBeCloseTo(m[0] / 1000, 9);
-    expect(a.gizmo.object.position.z).toBeCloseTo(m[1] / 1000, 9);
-    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_ROT_AXES);   // 좌우 · 숙이기 · 눕히기 고리 셋(2026-12-02)
-    expect(a.gizmo.space).toBe('local');
-    a.gizmo.axis = 'Y';
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-    a.gizmo.rotationAngle = RAD(-45);
-    a.gizmo.dispatchEvent({ type: 'objectChange' });
-    expect(document.querySelector('.drag-readout')?.textContent).toBe('벽에서 45°');
-    expect(a.mesh.rotation.y).toBeCloseTo(-RAD(normDeg(wallBaseRot(w, it.side) + 45)), 9);   // 미리보기
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
-    expect(a.item().swing).toBe(45);
-    expect(a.item().rot).toBeCloseTo(normDeg(wallBaseRot(w, it.side) + 45), 9);
-    a.store.undo();
-    expect(a.item().swing).toBeUndefined();
-  });
-  // 검토 2026-12-02: 고리는 시작 기준으로 끝없이 돈다 — 절대 각도를 접어 자르면 +90 너머로 더 끌 때 −90으로 뒤집혔다.
-  test('회전 고리를 끝값 너머로 더 끌어도 +90에서 멈춘다(반대 끝으로 튀지 않음)', () => {
-    const a = setup(), it = a.item(), w = a.wall(), base = wallBaseRot(w, it.side);
     a.picker.attach({ type: 'item', id: a.id });
-    a.picker.setGizmoMode('rotate');
-    a.gizmo.axis = 'Y';
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-    for (const d of [30, 60, 90, 120, 150, 180, 210, 240]) {
-      a.gizmo.rotationAngle = RAD(-d);
-      a.gizmo.dispatchEvent({ type: 'objectChange' });
-    }
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
-    expect(a.item().swing).toBe(90);
-  });
-
-  // 2026-12-02 사용자 "y축으로는 각도가 안 바뀌는 것 같은데" → 숙이기(빨강 고리 · 벽을 따라 가는 축) · 눕히기(파랑 고리 · 정면 축)
-  test('회전 모드의 빨강 고리는 숙이기, 파랑 고리는 눕히기 — 2D 자리(pos·rot)는 그대로', () => {
-    const a = setup(), it = a.item();
-    a.picker.attach({ type: 'item', id: a.id });
-    a.picker.setGizmoMode('rotate');
-    const turn = (axis, deg) => {
-      a.gizmo.axis = axis;
-      a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-      a.gizmo.rotationAngle = RAD(deg);
-      a.gizmo.dispatchEvent({ type: 'objectChange' });
-      a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
-    };
-    turn('X', 20);
-    expect(a.item()).toMatchObject({ tilt: 20, pos: it.pos, rot: it.rot });
-    expect(a.item().swing).toBeUndefined();
-    turn('Z', -30);
-    expect(a.item()).toMatchObject({ tilt: 20, roll: -30 });
-    turn('Y', -45);                                          // 기울인 뒤 초록 고리도 좌우만 바꾼다(검토 2026-12-02)
-    expect(a.item()).toMatchObject({ swing: 45, tilt: 20, roll: -30 });
-    turn('X', 105);                                          // 끝값 너머로 더 끌어도
-    expect(a.item()).toMatchObject({ swing: 45, tilt: 85, roll: -30 });   // 숙이기만 ±85에서 멈추고 다른 각도는 그대로
-    expect(a.gizmo.object.rotation.z).toBeCloseTo(0, 12);   // 고리 축 = 숙이기·눕히기 축(프록시는 눕히기를 빼고 맞춘다)
-    a.picker.setGizmoMode('translate');
-    expect(a.gizmo.space).toBe('world');                     // 위아래 화살표는 늘 세로
+    expect(a.gizmo.mode).toBe('translate');
     expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
+    const sofa = addItem(a.store, createItem(productById('sofa-3'), { pos: [3000, 2000] }));
+    a.picker.attach({ type: 'item', id: sofa });
+    expect(a.gizmo.mode).toBe('rotate');
+    expect(a.picker.getGizmoMode()).toBe('rotate');
   });
-  test('세 고리를 켜도 화면 방향 고리(E)·구 손잡이(XYZE)는 없다(벽걸이가 마음대로 돌지 않게)', () => {
-    const a = setup(), g = a.gizmo._gizmo;
-    const names = [...g.gizmo.rotate.children, ...g.picker.rotate.children].map(c => c.name);
-    expect(names).not.toContain('E');
-    expect(names).not.toContain('XYZE');
-    expect(names).toContain('X');
+  test('벽걸이에서 화살표가 아닌 축 이동은 무시한다(벽에서 떼지 않는다)', () => {
+    const a = setup(), before = a.item();
+    a.picker.attach({ type: 'item', id: a.id });
+    a.gizmo.axis = 'X';
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
+    a.gizmo.object.position.x += 0.5; a.gizmo.dispatchEvent({ type: 'objectChange' });
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    expect(a.item()).toEqual(before);
   });
-
   test('문은 여전히 기즈모가 없다', () => {
     const a = setup();
     const door = addItem(a.store, createItem(productById('door-swing-900'), { pos: [3000, 0], wallId: a.item().wallId, t: 0.5 }));

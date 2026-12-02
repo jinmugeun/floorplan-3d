@@ -312,6 +312,20 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(h.position.x).toBeCloseTo(ps.pos[0] / 1000, 6);
   });
 
+  // 2026-12-02 도구 막대(wallToolbar.js): 3D에서 벽걸이를 고르면 옆에 뜬다 — 2D 화면 · 잠금 · 문 · 1인칭에서는 없다.
+  test('벽걸이를 고르면 도구 막대가 뜨고, 2D·잠금·문에서는 숨는다', async () => {
+    const { setItemFlag: lock } = await import('../src/state/floorOps.js');
+    const a = setup({ wallItem: true });
+    const bar = () => document.querySelector('.wall-toolbar');
+    a.ui.set({ mode: 'iso' }); a.bd.refresh();
+    expect(bar()?.hidden).toBe(false);
+    a.ui.set({ mode: '2d' }); a.bd.refresh();
+    expect(bar().hidden).toBe(true);
+    a.ui.set({ mode: 'iso' }); a.bd.refresh();
+    lock(a.store, [a.id], 'locked'); a.bd.refresh();
+    expect(bar().hidden).toBe(true);
+  });
+
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,
   // setOrthoView가 걸어 둔 궤도 잠금(controls.enabled = false)을 pointerup이 되살리지 않는다.
   test('2D 투영 뷰에서는 핸들도 드래그도 없고 고정 뷰의 잠금이 풀리지 않는다 (리뷰 I-1)', () => {

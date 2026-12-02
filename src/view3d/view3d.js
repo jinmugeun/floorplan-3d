@@ -12,7 +12,7 @@ import { headingDeg, toWorldXY } from './camera.js';
 import { createFirstPerson } from './firstPerson.js'; import { createFpMode } from './fpMode.js';
 import { orthoViewParams, createItemPicker, createDragLatch } from './pick3d.js';
 import { createFacePicker } from './facePick.js';
-import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
+import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js'; import { createPoseFastPath } from './poseFast.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
 import { createOrthoView } from './orthoView.js';
 import { cullLabels, createCameraWatch, labelRefreshKind, LABEL_DEBOUNCE_MS } from './labels3d.js';
 import { labelDensity } from '../ui/prefs.js';
@@ -66,7 +66,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   const reattachPicker = () => { if (mode === 'fp' || ov.isActive()) picker.detach(); else if (!picker.isDragging() && !bodyDrag?.isDragging()) picker.attach(ui.get().selection); bodyDrag?.refresh(); };
   // 컷어웨이가 감춘 벽을 모두 되돌린다(1인칭·투영 뷰는 벽을 숨기지 않는다). 밑동 윤곽만 계속 숨긴다.
   const showAllWalls = () => group?.children.forEach(m => { if (m.userData.wallId) m.visible = m.name !== 'wallFoot'; });
-  const dragLatch = createDragLatch(); // 기즈모 드래그가 끝난 클릭은 두 피커 모두 무시한다
+  const dragLatch = createDragLatch(); const poseFast = createPoseFastPath({ store, getGroup: () => group, isVisible: () => gate.isVisible() && mode !== 'fp' }); // 빗장: 기즈모 드래그가 끝난 클릭은 두 피커 모두 무시한다 · 빠른 길: 벽걸이 자세만 바뀌면 다시 짓지 않는다(poseFast.js · 1인칭은 충돌 상자를 지을 때 만들어 제외)
   const picker = createItemPicker({ renderer, getCamera: () => ov.camera() ?? camera, controls, scene, store, ui, getGroup: () => group, getMode: () => mode, requestRender, openMenu, itemActions, dragLatch });
   // 아이템 피커 다음에 등록한다: 아이템을 맞히지 못한 클릭이 비워 놓은 선택을 면 피커가 덮어쓴다.
   const facePicker = createFacePicker({ renderer, getCamera: () => ov.camera() ?? camera, scene, getGroup: () => group, store, ui, openMenu, surfaceActions, getMode: () => mode, requestRender, dragLatch });
@@ -285,7 +285,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   }
   // 기하·표시 모드가 실제로 바뀐 경우에만 씬을 다시 만든다(슬라이더 드래그 같은 { record: false } 연속 dispatch로 재빌드하지 않게).
   // 서명 비교와 "2D를 보는 동안은 보류만" 규칙은 문(rebuildGate.js)이 갖는다. 숨김이면 requestRender도 버려진다.
-  const unsub = store.subscribe(() => { gate.onStoreChange(); applyViewSettings(); requestRender(); });
+  const unsub = store.subscribe(() => { if (poseFast.tryApply()) { gate.accept(); reattachPicker(); } else gate.onStoreChange(); applyViewSettings(); requestRender(); });
   const unsubUi = ui.subscribe(() => {
     gate.onVisible(); reattachPicker(); // 2D → 평면/3D/1인칭(ui.set({ mode }))이면 보류한 리빌드를 먼저 한 번(숨김·깨끗하면 no-op). 기즈모를 붙일지 뗄지는 한 곳(reattachPicker)에서만 판단한다
     requestRender();

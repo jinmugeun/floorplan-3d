@@ -293,7 +293,7 @@ test('기즈모 모드 버튼은 3D에서 아이템을 골랐을 때만 보이�
   expect(btn.hidden).toBe(true);
 });
 
-test('기즈모 모드 버튼은 문·창·잠긴 아이템에는 보이지 않는다(3D에서 기즈모가 붙지 않는 것과 같은 규칙 · 벽걸이 기구는 2026-12-02부터 보인다)', () => {
+test('기즈모 모드 버튼은 벽 부착·잠긴 아이템에는 보이지 않는다(벽걸이 돌리기는 2026-12-02부터 기구 옆 도구 막대)', () => {
   const root = document.createElement('div'); document.body.appendChild(root);
   const ui = createUiState(); const store = createStore(createEmptyProject());
   store.dispatch(d => { d.floors[0].items = [
@@ -309,7 +309,7 @@ test('기즈모 모드 버튼은 문·창·잠긴 아이템에는 보이지 않�
   ui.set({ selection: { type: 'item', id: 'b' } });
   expect(btn.hidden).toBe(true);   // 벽에 박힌 문
   ui.set({ selection: { type: 'item', id: 'd' } });
-  expect(btn.hidden).toBe(false);  // 벽걸이 기구(올리기·돌리기)
+  expect(btn.hidden).toBe(true);   // 벽걸이 기구도(돌리기는 도구 막대)
   ui.set({ selection: { type: 'item', id: 'c' } });
   expect(btn.hidden).toBe(true);   // 잠김
   ui.set({ selection: { type: 'item', id: '없음' } });
@@ -351,8 +351,8 @@ test('스토어만 바뀌는 경로(고른 아이템 잠금·벽 부착)에서�
   expect(btn.hidden).toBe(false);
   store.dispatch(d => { Object.assign(d.floors[0].items[0], { attach: 'wall', wallId: 'w1', kind: 'door' }); }); // 벽에 박힌 문(2D에서 편집)
   expect(btn.hidden).toBe(true);
-  store.dispatch(d => { Object.assign(d.floors[0].items[0], { kind: 'product' }); }); // 벽걸이 기구는 3D에서 올리고 돌린다(2026-12-02)
-  expect(btn.hidden).toBe(false);
+  store.dispatch(d => { Object.assign(d.floors[0].items[0], { kind: 'product' }); }); // 벽걸이 기구도 숨긴다(돌리기는 도구 막대 — 2026-12-02)
+  expect(btn.hidden).toBe(true);
 });
 
 test('gizmoBtnVisible은 모드·투영·아이템 상태를 함께 본다', () => {
@@ -364,7 +364,7 @@ test('gizmoBtnVisible은 모드·투영·아이템 상태를 함께 본다', () 
   expect(gizmoBtnVisible({ mode: 'iso', item: null })).toBe(false);
   expect(gizmoBtnVisible({ mode: 'iso', item: { ...item, locked: true } })).toBe(false);
   expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'door' } })).toBe(false);   // 문·창·개구부
-  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'product' } })).toBe(true);  // 벽걸이 기구(2026-12-02)
+  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'product' } })).toBe(false); // 벽걸이 기구도(도구 막대 — 2026-12-02)
   expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: null } })).toBe(true); // 벽에서 떨어진 벽 부착 제품
   expect(gizmoBtnVisible()).toBe(false);
 });
