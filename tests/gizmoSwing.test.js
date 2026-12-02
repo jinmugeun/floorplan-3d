@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+// 3D 기즈모로 벽걸이 기구 돌리기·올리기(2026-12-02 · 사용자 "기준축을 통해서 각도 조절 · 높이조절도 · 3D 안에서 자리배치가 까다로움").
+import { describe, test, expect, afterEach } from 'vitest';
+import * as THREE from 'three';
+import { createStore } from '../src/state/store.js';
+import { createUiState } from '../src/state/uistate.js';
+import { createEmptyProject, activeFloor, createItem } from '../src/state/schema.js';
+import { addWalls, addItem } from '../src/state/floorOps.js';
+import { rectWalls } from '../src/geom/walls.js';
+import { productById } from '../src/products/catalog.js';
+import { nearestWallPlacement, normDeg, WALL_ATTACH_DIST } from '../src/geom/items.js';
+import { wallBaseRot, wallMount } from '../src/geom/wallSwing.js';
+import { createItemPicker } from '../src/view3d/pick3d.js';
+import { WALL_AXES, yawDeg, wallProxyPose, swingPatch, bindFreeRotate } from '../src/view3d/gizmoSwing.js';
+
+const RAD = d => (d * Math.PI) / 180;
+const made = [];
+afterEach(() => { for (const m of made) { m.picker.destroy(); m.domElement.remove(); } made.length = 0; });
+function setup() {
+  const store = createStore(createEmptyProject()), ui = createUiState();
+  addWalls(store, rectWalls([0, 0], [6000, 4000], 200));
+  const f = activeFloor(store.get()), p = productById('hood-wall');
+  const seat = nearestWallPlacement(f.walls, [2000, 200], p.size, WALL_ATTACH_DIST);
+  const id = addItem(store, createItem(p, { pos: seat.pos, wallId: seat.wallId, t: seat.t, side: seat.side, rot: seat.rot }));
+  const domElement = document.createElement('div'); document.body.appendChild(domElement);
+  domElement.setPointerCapture = () => {}; domElement.releasePointerCapture = () => {}; domElement.hasPointerCapture = () => false;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  const group = new THREE.Group(), items = new THREE.Group(); items.name = 'items'; group.add(items); scene.add(group);
+  const it0 = activeFloor(store.get()).items[0];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); mesh.userData.itemId = id;
+  mesh.position.set(it0.pos[0] / 1000, (it0.z + it0.size[2] / 2) / 1000, it0.pos[1] / 1000); items.add(mesh);
+  const picker = createItemPicker({ renderer: { domElement }, getCamera: () => camera, controls: { enabled: true }, scene, store, ui, getGroup: () => group, requestRender: () => {} });
+  made.push({ picker, domElement });
+  const gizmo = scene.children.find(c => c.isTransformControlsRoot).controls;
+  const item = () => activeFloor(store.get()).items.find(x => x.id === id);
+  const wall = () => activeFloor(store.get()).walls.find(w => w.id === item().wallId);
+  return { store, picker, gizmo, mesh, id, item, wall };
+}
+
+describe('순수 조각', () => {
+  test('yawDeg는 120° 같은 큰 각도도 바로 읽는다(Euler 뒤집힘 없음)', () => {
+    const o = new THREE.Object3D();
+    for (const rot of [0, 30, 120, 200, 300]) { o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(rot)); expect(yawDeg(o)).toBeCloseTo(rot, 6); }
+  });
+  test('프록시: 이동은 기구 가운데, 회전은 벽 설치 자리(높이는 가운데)', () => {
+    const a = setup(), it = a.item(), w = a.wall();
+    const tr = wallProxyPose(it, w, 'translate'), ro = wallProxyPose(it, w, 'rotate'), m = wallMount(w, it.t, it.side), y = (it.z + it.size[2] / 2) / 1000;
+    expect(tr.position).toEqual([it.pos[0] / 1000, y, it.pos[1] / 1000]);
+    expect(ro.position).toEqual([m[0] / 1000, y, m[1] / 1000]);
+    expect(ro.rotationY).toBeCloseTo(-RAD(it.rot), 12);
+  });
+  test('swingPatch: 프록시 각도 → swing(±90에서 멈춤) · z는 그대로', () => {
+    const a = setup(), it = a.item(), w = a.wall(), base = wallBaseRot(w, it.side), o = new THREE.Object3D();
+    o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + 45));
+    expect(swingPatch(o, it, w)).toMatchObject({ swing: 45, z: it.z });
+    o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(base + 130));
+    expect(swingPatch(o, it, w).swing).toBe(90);
+  });
+  test('bindFreeRotate: Ctrl을 누르는 동안 회전 눈금을 끄고, 떼면(창이 흐려져도) 되돌린다', () => {
+    const g = { rotationSnap: RAD(15), setRotationSnap(v) { this.rotationSnap = v; } };
+    const off = bindFreeRotate(g, RAD(15));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control' }));
+    expect(g.rotationSnap).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
+    expect(g.rotationSnap).toBeCloseTo(RAD(15), 12);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control' }));
+    window.dispatchEvent(new Event('blur'));
+    expect(g.rotationSnap).toBeCloseTo(RAD(15), 12);
+    off();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control' }));
+    expect(g.rotationSnap).toBeCloseTo(RAD(15), 12);
+  });
+});
+
+describe('피커에 연결', () => {
+  test('벽걸이를 고르면 기즈모가 붙고 위아래 화살표만 보인다', () => {
+    const a = setup();
+    a.picker.attach({ type: 'item', id: a.id });
+    expect(a.gizmo.object).toBeTruthy();
+    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
+  });
+  test('초록 화살표로 올리면 z만 바뀌고 벽 자리는 그대로다(놓을 때 한 번 · 되돌리기 한 단계)', () => {
+    const a = setup(), before = a.item();
+    a.picker.attach({ type: 'item', id: a.id });
+    a.gizmo.axis = 'Y';
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
+    a.gizmo.object.position.y += 0.2; a.gizmo.dispatchEvent({ type: 'objectChange' });
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    expect(a.item().z).toBe(before.z + 200);
+    expect([a.item().wallId, a.item().t, a.item().pos, a.item().rot]).toEqual([before.wallId, before.t, before.pos, before.rot]);
+    a.store.undo();
+    expect(a.item()).toEqual(before);
+  });
+  test('회전 모드: 고리가 설치 자리에 서고, 돌리면 swing · rot · pos가 함께 바뀐다', () => {
+    const a = setup(), it = a.item(), w = a.wall(), m = wallMount(w, it.t, it.side);
+    a.picker.attach({ type: 'item', id: a.id });
+    a.picker.setGizmoMode('rotate');
+    expect(a.gizmo.object.position.x).toBeCloseTo(m[0] / 1000, 9);
+    expect(a.gizmo.object.position.z).toBeCloseTo(m[1] / 1000, 9);
+    expect({ showX: a.gizmo.showX, showY: a.gizmo.showY, showZ: a.gizmo.showZ }).toEqual(WALL_AXES);
+    a.gizmo.axis = 'Y';
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
+    a.gizmo.object.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -RAD(wallBaseRot(w, it.side) + 45));
+    a.gizmo.dispatchEvent({ type: 'objectChange' });
+    expect(a.mesh.rotation.y).toBeCloseTo(-RAD(normDeg(wallBaseRot(w, it.side) + 45)), 9);   // 미리보기
+    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    expect(a.item().swing).toBe(45);
+    expect(a.item().rot).toBeCloseTo(normDeg(wallBaseRot(w, it.side) + 45), 9);
+    a.store.undo();
+    expect(a.item().swing).toBeUndefined();
+  });
+  test('문은 여전히 기즈모가 없다', () => {
+    const a = setup();
+    const door = addItem(a.store, createItem(productById('door-swing-900'), { pos: [3000, 0], wallId: a.item().wallId, t: 0.5 }));
+    a.picker.attach({ type: 'item', id: door });
+    expect(a.gizmo.object).toBeUndefined();
+  });
+});
