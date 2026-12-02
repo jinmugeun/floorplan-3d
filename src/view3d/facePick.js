@@ -67,7 +67,7 @@ export function createFacePicker({ renderer, getCamera, scene, getGroup, store, 
   const onDown = ev => { if (ev.button === 0 && getMode() !== 'fp' && !placing()) down = [ev.clientX, ev.clientY]; };
   const onUp = ev => {
     const start = down; down = null;
-    // 기즈모 드래그로 끝난 pointerup은 선택이 아니다(TransformControls는 같은 요소의 이벤트를 막지 않는다).
+    // 손잡이·몸체 드래그로 끝난 pointerup은 선택이 아니다(빗장 — pick3d.createDragLatch).
     if (dragLatch.latched(ev)) return;
     if (ev.button !== 0 || !start || getMode() === 'fp') return;
     if (Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4) return; // 궤도 회전은 선택이 아니다

@@ -89,19 +89,18 @@ test('접을 것이 하나도 보이지 않으면 더보기 버튼을 감춘다(
   expect(document.querySelector('#btnBottomMore').hidden).toBe(true);
   // 빈 묶음은 gap 만큼의 빈 여백도 남기지 않는다.
   expect(document.querySelector('#seg3d').hidden).toBe(true);
-  expect(document.querySelector('#segGizmo').hidden).toBe(true);
   bar.destroy();
 });
 
 test('모드가 바뀌어 보이는 버튼이 줄면 필요한 폭을 다시 재고 펼친다', () => {
   const { bar, size } = setup();
-  // 3D: 카메라·햇빛·기즈모가 보이고 바가 넘쳐 접힌다(이때 fullWidth = 1100).
-  for (const id of ['#btnCam', '#btnSun', '#btnGizmoMode']) document.querySelector(id).hidden = false;
+  // 3D: 카메라·햇빛이 보이고 바가 넘쳐 접힌다(이때 fullWidth = 1100).
+  for (const id of ['#btnCam', '#btnSun']) document.querySelector(id).hidden = false;
   size.scrollWidth = 1100; size.clientWidth = 900;
   bar.sync();
   expect(bar.isCompact()).toBe(true);
   // 2D로 돌아오면 3D 전용 버튼이 숨어 실제 필요한 폭이 줄어든다: 옛 fullWidth로는 계속 접혀 있었다.
-  for (const id of ['#btnCam', '#btnSun', '#btnGizmoMode']) document.querySelector(id).hidden = true;
+  for (const id of ['#btnCam', '#btnSun']) document.querySelector(id).hidden = true;
   size.scrollWidth = 700;
   bar.sync();
   expect(bar.isCompact()).toBe(false);
@@ -135,27 +134,27 @@ test('더보기를 열면 포커스가 팝오버 안으로 들어가고 [Esc]로
 // 41은 2026-09-22 실제 브라우저 재측정값이다(1600×900 · 비압축 · #segCapture의 getBoundingClientRect).
 // 단계별 합(= 그 단계에서 바에 남는 묶음 폭의 합. 0 = 모드 200 · 1 = 보기 62는 STUB 밖의 기본값).
 // §17.2로 접는 **순서**가 모드별이 되었으므로(BOTTOM_TIERS) 단계 합도 모드마다 다르다:
-//   0단계(두 모드 공통) 200+62+132+60+41+150+62+118+199(꼬리) = 1024  ← 라벨이 짧아져 1079에서 55 px 줄었다
-//   2D 1단계 = 3D 전용(seg3d 132 + segCapture 41 + segPreset 150 + segGizmo 62 = 385)을 접고
-//      꼬리 아이콘화(199 → 132) → 1024 - 385 - 67 = 572   2단계 = +잠금 60 → 512   3단계 = +단위 118 → 394
-//   3D 1단계 = 잠금 60을 접고 꼬리 아이콘화 → 1024 - 60 - 67 = 897
-//      2단계 = +단위 118 → 779                             3단계 = +3D 전용 385 → 394
-// 마지막 단계 합은 두 모드가 394로 같다(결국 같은 여섯 묶음을 접는다) — 다른 것은 **가는 길**이다.
+//   0단계(두 모드 공통) 200+62+132+60+41+150+118+199(꼬리) = 962  ← 2026-12-02 기즈모 묶음(62)이 없어졌다(기구 아래 줄이 맡는다)
+//   2D 1단계 = 3D 전용(seg3d 132 + segCapture 41 + segPreset 150 = 323)을 접고
+//      꼬리 아이콘화(199 → 132) → 962 - 323 - 67 = 572   2단계 = +잠금 60 → 512   3단계 = +단위 118 → 394
+//   3D 1단계 = 잠금 60을 접고 꼬리 아이콘화 → 962 - 60 - 67 = 835
+//      2단계 = +단위 118 → 717                             3단계 = +3D 전용 323 → 394
+// 마지막 단계 합은 두 모드가 394로 같다(결국 같은 다섯 묶음을 접는다) — 다른 것은 **가는 길**이다.
 // segCapture는 두 모드 모두 3D 전용 묶음과 함께 움직이므로 위 합은 라벨 길이와 무관하다.
 // §17.2 개정(리뷰 I-1): 어느 순서를 쓸지는 **두 순서를 다 접어 보고** 정한다 — 넘침이 가시는 단계에서
 // 바에 남는 묶음(비어 있지 않은 것)이 더 많은 쪽이 이기고, **같으면 현재 모드의 순서**가 이긴다.
 // 아래 테스트의 clientWidth마다 두 후보의 산술(괄호 안이 그 단계에서 바에 남는 묶음 수):
-//   672(1366 px · 3D) 3D 순서: 1024 > 672 → 1단계 897 > 672 → 2단계 779 > 672 → 3단계 394 ≤ 672 (0)
+//   672(1366 px · 3D) 3D 순서: 962 > 672 → 1단계 835 > 672 → 2단계 717 > 672 → 3단계 394 ≤ 672 (0)
 //                     2D 순서: 1단계 572 ≤ 672 (2 = segLock · unitSeg)  → 2 > 0이라 **2D 순서**를 쓴다.
 //                     3D 묶음은 어느 쪽이든 팝오버 안이므로 잠금·단위가 남는 만큼이 순이득이다.
 //   506(1100 px · 3D) 3D 순서: 3단계 394 ≤ 506 (0)   2D 순서: 572 > 506 → 512 > 506 → 394 ≤ 506 (0)
 //                     → 0 = 0 동점이라 **모드 순서**(3D 3단계)가 이긴다.
-//   900(3D)  3D 순서: 1단계 897 ≤ 900 (5 = unitSeg · seg3d · segCapture · segPreset · segGizmo)
-//            2D 순서: 1단계 572 ≤ 900 (2)   → 5 > 2라 **모드 순서**가 이긴다(672에서와 정반대다).
+//   900(3D)  3D 순서: 1단계 835 ≤ 900 (4 = unitSeg · seg3d · segCapture · segPreset)
+//            2D 순서: 1단계 572 ≤ 900 (2)   → 4 > 2라 **모드 순서**가 이긴다(672에서와 정반대다).
 //   900(2D)  모드가 2D면 후보가 하나다 → 2D 1단계 572 ≤ 900, 잠금·단위가 남는다.
-//   1088 = fullWidth(1024) + 히스테리시스(64) → 아예 접지 않는다(펼침 경계).
-// 달라지는 것은 fullWidth(0단계 합)뿐이라, 히스테리시스 경계를 쓰는 래칫 테스트만 1079 → 1024다.
-const STUB = { seg3d: 132, segLock: 60, segCapture: 41, segPreset: 150, segGizmo: 62, unitSeg: 118 };
+//   1026 = fullWidth(962) + 히스테리시스(64) → 아예 접지 않는다(펼침 경계).
+// 달라지는 것은 fullWidth(0단계 합)뿐이라, 히스테리시스 경계를 쓰는 래칫 테스트만 1024 → 962다.
+const STUB = { seg3d: 132, segLock: 60, segCapture: 41, segPreset: 150, unitSeg: 118 };
 function widthStub(bottom, viewport) {
   const init = [...bottom.children];
   const w0 = new Map(init.map((el, i) => [el, STUB[el.id] ?? (i === 0 ? 200 : 62)]));   // 0 = 모드, 1 = 보기
@@ -171,7 +170,7 @@ function widthStub(bottom, viewport) {
 function setup3d(clientWidth) {
   document.body.innerHTML = shellHtml({ name: '테스트' });
   const bottom = document.querySelector('#bottombar');
-  for (const id of ['#btnCam', '#btnSun', '#btnGizmoMode']) document.querySelector(id).hidden = false;
+  for (const id of ['#btnCam', '#btnSun']) document.querySelector(id).hidden = false;
   const viewport = { w: clientWidth };
   const measure = widthStub(bottom, viewport);
   return { bar: createBottomBar(document.body, { measure }), bottom, viewport, measure };
@@ -180,7 +179,7 @@ function setup3d(clientWidth) {
 function setupMode(clientWidth, mode = '3d') {
   document.body.innerHTML = shellHtml({ name: '테스트' });
   const bottom = document.querySelector('#bottombar');
-  for (const id of ['#btnCam', '#btnSun', '#btnGizmoMode']) document.querySelector(id).hidden = false;
+  for (const id of ['#btnCam', '#btnSun']) document.querySelector(id).hidden = false;
   const viewport = { w: clientWidth };
   const state = { mode };
   const bar = createBottomBar(document.body, { measure: widthStub(bottom, viewport), getMode: () => state.mode });
@@ -189,8 +188,8 @@ function setupMode(clientWidth, mode = '3d') {
 }
 
 // §17.2 개정(리뷰 I-1): 3D의 순서는 잠금 → 단위 → 3D 묶음이지만, 672 px에서는 그 길로 가면 세 단계가
-// 모두 필요해(잠금 60 + 단위 118로는 1024 → 672를 만들 수 없다) 여섯 묶음이 **전부** 사라진다.
-// 같은 폭에서 2D 순서는 1단계(3D 묶음 385)만으로 572를 만들어 잠금·단위를 바에 남긴다 → 그쪽을 쓴다.
+// 모두 필요해(잠금 60 + 단위 118로는 962 → 672를 만들 수 없다) 다섯 묶음이 **전부** 사라진다.
+// 같은 폭에서 2D 순서는 1단계(3D 묶음 323)만으로 572를 만들어 잠금·단위를 바에 남긴다 → 그쪽을 쓴다.
 // 3D 컨트롤은 두 길 모두 팝오버 안이므로 이 선택은 잃는 것 없이 두 묶음을 되찾는다.
 test('1366 px(3D): 더 많이 남기는 2D 순서 1단계를 골라 잠금·단위가 바에 남는다', () => {
   const { bar, bottom, measure } = setup3d(672);
@@ -198,8 +197,8 @@ test('1366 px(3D): 더 많이 남기는 2D 순서 1단계를 골라 잠금·단�
   const after = measure();
   expect(after.scrollWidth).toBeLessThanOrEqual(after.clientWidth);   // 압축 뒤 넘침 0
   expect(bottom.classList.contains('tail-sticky')).toBe(false);       // → 꼬리가 아예 붙지 않는다
-  // 접히는 것은 3D 전용 묶음 넷뿐이다(옛 규칙은 여기에 잠금·단위까지 얹었다).
-  for (const id of ['#btnSun', '#btnGizmoMode', '#viewPreset']) expect(document.querySelector(id).closest('#bottomMore')).not.toBeNull();
+  // 접히는 것은 3D 전용 묶음 셋뿐이다(옛 규칙은 여기에 잠금·단위까지 얹었다).
+  for (const id of ['#btnSun', '#viewPreset']) expect(document.querySelector(id).closest('#bottomMore')).not.toBeNull();
   for (const id of ['#btnLock', '#unitSeg']) expect(bottom.contains(document.querySelector(id))).toBe(true);
   for (const id of ['#btnFit', '#btnBottomMore', '#btnZoomIn']) expect(bottom.contains(document.querySelector(id))).toBe(true);
   bar.destroy();
@@ -211,7 +210,7 @@ test('1100 px: 꼬리가 붙기 전에 잠금·단위까지 접어 압축 뒤 �
   const after = measure();
   expect(after.scrollWidth).toBeLessThanOrEqual(after.clientWidth);                   // 압축 뒤 넘침 0
   expect(bottom.classList.contains('tail-sticky')).toBe(false);                       // → 꼬리가 아예 붙지 않는다
-  for (const id of ['#btnLock', '#btnSun', '#btnGizmoMode']) expect(document.querySelector(id).closest('#bottomMore')).not.toBeNull();
+  for (const id of ['#btnLock', '#btnSun']) expect(document.querySelector(id).closest('#bottomMore')).not.toBeNull();
   expect(document.querySelector('#unitSeg').parentElement.id).toBe('bottomMore');
   // 늘 보이는 것(모드·보기·줌·더보기·속성)은 그대로 바에 있다 — 두 번 클릭이 살아 있다.
   for (const id of ['#btnFit', '#btnBottomMore', '#btnZoomIn']) expect(bottom.contains(document.querySelector(id))).toBe(true);
@@ -225,7 +224,7 @@ test('폭이 다시 넓어지면 3단계에서 곧바로 펼쳐진다(단계가 
   viewport.w = 900; bar.sync();
   expect(bar.tier()).toBe(1);                                    // 1단계부터 다시 셈한다(래칫이 없다)
   expect(bottom.contains(document.querySelector('#btnSun'))).toBe(true);   // §17.2: 3D 묶음이 먼저 돌아온다
-  viewport.w = 1024 + BOTTOM_HYSTERESIS; bar.sync();      // fullWidth(0단계 합 1024) + 히스테리시스 = 펼침 경계
+  viewport.w = 962 + BOTTOM_HYSTERESIS; bar.sync();       // fullWidth(0단계 합 962) + 히스테리시스 = 펼침 경계
   expect(bar.tier()).toBe(0);
   expect(document.querySelector('#bottomMore').children).toHaveLength(0);
   bar.destroy();
@@ -291,8 +290,8 @@ test('압축 뒤에도 넘치면 tail-sticky, 넘치지 않으면 떼어 낸다'
 // §17.2: 접기 순서는 **현재 모드**가 정한다. data-overflow의 값은 2D 기준 단계로 남고(마크업 무변경)
 // 3D에서는 이 표가 뒤집는다 — "3D인데 3D 컨트롤부터 사라진다"가 사라진다.
 test('tierOf는 모드별 표를 그대로 읽는다', () => {
-  expect(BOTTOM_TIERS['2d']).toEqual({ seg3d: 1, segCapture: 1, segPreset: 1, segGizmo: 1, segLock: 2, unitSeg: 3 });
-  expect(BOTTOM_TIERS['3d']).toEqual({ segLock: 1, unitSeg: 2, seg3d: 3, segCapture: 3, segPreset: 3, segGizmo: 3 });
+  expect(BOTTOM_TIERS['2d']).toEqual({ seg3d: 1, segCapture: 1, segPreset: 1, segLock: 2, unitSeg: 3 });
+  expect(BOTTOM_TIERS['3d']).toEqual({ segLock: 1, unitSeg: 2, seg3d: 3, segCapture: 3, segPreset: 3 });
   expect(tierOf('segLock', '2d')).toBe(2);
   expect(tierOf('segLock', 'iso')).toBe(1);        // '2d'가 아니면 모두 3D 표다(plan·iso·fp)
   expect(tierOf('seg3d', '2d')).toBe(1);
@@ -301,15 +300,14 @@ test('tierOf는 모드별 표를 그대로 읽는다', () => {
 });
 
 // 1단계만으로 넘침이 사라지는 폭(900)에서 두 모드가 정반대로 접는다.
-// §17.2 개정의 후보 비교가 여기서는 모드 순서를 고른다: 3D 순서 1단계가 다섯 묶음을 남기고(897 ≤ 900)
-// 2D 순서 1단계는 두 묶음만 남긴다(572) → 5 > 2. 672 px에서 뒤집히는 것과 정확히 대조된다.
+// §17.2 개정의 후보 비교가 여기서는 모드 순서를 고른다: 3D 순서 1단계가 네 묶음을 남기고(835 ≤ 900)
+// 2D 순서 1단계는 두 묶음만 남긴다(572) → 4 > 2. 672 px에서 뒤집히는 것과 정확히 대조된다.
 test('3D의 1단계는 도면 잠금이고, 2D의 1단계는 3D 묶음이다', () => {
   const a = setupMode(900, 'iso');
   expect(a.bar.tier()).toBe(1);
   expect(a.inMore('#segLock')).toBe(true);
   expect(a.inMore('#segCapture')).toBe(false);     // 3D 묶음은 통째로 바에 남는다(모드 순서가 이겼다)
   expect(a.inMore('#seg3d')).toBe(false);          // 3D 컨트롤은 3D에서 마지막까지 남는다
-  expect(a.inMore('#segGizmo')).toBe(false);
   expect(a.inMore('#unitSeg')).toBe(false);
   a.bar.destroy();
 
@@ -318,7 +316,6 @@ test('3D의 1단계는 도면 잠금이고, 2D의 1단계는 3D 묶음이다', (
   expect(b.inMore('#seg3d')).toBe(true);
   expect(b.inMore('#segCapture')).toBe(true);
   expect(b.inMore('#segPreset')).toBe(true);
-  expect(b.inMore('#segGizmo')).toBe(true);
   expect(b.inMore('#segLock')).toBe(false);        // 2D에서는 도면 잠금이 오래 남는다
   b.bar.destroy();
 });

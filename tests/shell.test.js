@@ -3,7 +3,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { createStore } from '../src/state/store.js';
 import { createUiState } from '../src/state/uistate.js';
 import { createEmptyProject, createItem, activeFloor } from '../src/state/schema.js';
-import { createShell, gizmoBtnVisible } from '../src/ui/shell.js';
+import { createShell } from '../src/ui/shell.js';
 import { addItem, addWalls } from '../src/state/floorOps.js';
 import { rectWalls } from '../src/geom/walls.js';
 import { productById } from '../src/products/catalog.js';
@@ -267,106 +267,12 @@ test('switching units re-renders the option bar label', () => {
   expect(root.querySelector('#optionBar').textContent).toContain('W (ft·in)');
 });
 
-test('기즈모 모드 버튼은 3D에서 아이템을 골랐을 때만 보이고 이동/회전을 뒤집는다', () => {
+// 2026-12-02 다섯째 판: 3D 이동/회전 단추는 하단 바에서 없앴다 — 기구 아래 줄(이동 · 돌리기 · 크기 — view3d/itemToolbar.js)이 맡는다. 두 곳에 있으면 서로 어긋난다.
+test('하단 바에는 기즈모 모드 버튼이 없고, 2D 투영을 드나들어도 던지지 않는다', () => {
   const root = document.createElement('div'); document.body.appendChild(root);
-  const ui = createUiState(); const modes = []; const store = createStore(createEmptyProject());
-  store.dispatch(d => { d.floors[0].items = [{ id: 'i1', attach: 'floor', wallId: null, locked: false, pos: [0, 0], size: [600, 600, 600] }]; });
-  createShell(root, { store, ui, onGizmoMode: m => modes.push(m) });
-  const btn = root.querySelector('#btnGizmoMode');
-  expect(btn.hidden).toBe(true);
-  ui.set({ selection: { type: 'item', id: 'i1' } });
-  expect(btn.hidden).toBe(true);           // 2D에서는 기즈모가 없다
-  ui.set({ mode: 'iso' });
-  expect(btn.hidden).toBe(false);
-  expect(btn.textContent).toBe('이동');
-  btn.click();
-  expect(modes).toEqual(['rotate']);
-  expect(btn.textContent).toBe('회전');
-  btn.click();
-  expect(modes).toEqual(['rotate', 'translate']);
-  expect(btn.textContent).toBe('이동');
-  ui.set({ mode: 'fp' });
-  expect(btn.hidden).toBe(true);           // 1인칭에도 기즈모가 없다
-  ui.set({ mode: 'iso', selection: { type: 'multi', kind: 'item', ids: ['i1', 'i2'] } });
-  expect(btn.hidden).toBe(true);           // 기즈모는 한 개를 고른 때만 붙는다
-  ui.set({ selection: null });
-  expect(btn.hidden).toBe(true);
-});
-
-test('기즈모 모드 버튼은 벽 부착·잠긴 아이템에는 보이지 않는다(벽걸이 돌리기는 2026-12-02부터 기구 옆 도구 막대)', () => {
-  const root = document.createElement('div'); document.body.appendChild(root);
-  const ui = createUiState(); const store = createStore(createEmptyProject());
-  store.dispatch(d => { d.floors[0].items = [
-    { id: 'a', attach: 'floor', wallId: null, locked: false, pos: [0.5, 0], size: [600, 600, 600] },
-    { id: 'b', attach: 'wall', wallId: 'w1', locked: false, pos: [0, 0], size: [900, 40, 2100], kind: 'door' },
-    { id: 'd', attach: 'wall', wallId: 'w1', locked: false, pos: [0, 0], size: [460, 220, 480], kind: 'product' },
-    { id: 'c', attach: 'floor', wallId: null, locked: true, pos: [0, 0], size: [600, 600, 600] },
-  ]; });
-  createShell(root, { store, ui });
-  const btn = root.querySelector('#btnGizmoMode');
-  ui.set({ mode: 'iso', selection: { type: 'item', id: 'a' } });
-  expect(btn.hidden).toBe(false);
-  ui.set({ selection: { type: 'item', id: 'b' } });
-  expect(btn.hidden).toBe(true);   // 벽에 박힌 문
-  ui.set({ selection: { type: 'item', id: 'd' } });
-  expect(btn.hidden).toBe(true);   // 벽걸이 기구도(돌리기는 도구 막대)
-  ui.set({ selection: { type: 'item', id: 'c' } });
-  expect(btn.hidden).toBe(true);   // 잠김
-  ui.set({ selection: { type: 'item', id: '없음' } });
-  expect(btn.hidden).toBe(true);   // 없는 아이템
-});
-
-// M-9: 2D 투영 뷰(정면·평면 …)는 고정 카메라라 view3d가 기즈모를 떼어 둔다. 버튼만 남으면 눌러도
-// 아무 일도 일어나지 않으므로, view3d의 onOrthoView가 shell.setOrtho로 표시 여부를 함께 갱신한다.
-test('기즈모 모드 버튼은 2D 투영 뷰에서 숨고 투영을 벗어나면 돌아온다', () => {
-  const root = document.createElement('div'); document.body.appendChild(root);
-  const ui = createUiState(); const store = createStore(createEmptyProject());
-  store.dispatch(d => { d.floors[0].items = [{ id: 'i1', attach: 'floor', wallId: null, locked: false, pos: [0.5, 0.25], size: [600, 600, 600] }]; });
-  const shell = createShell(root, { store, ui });
-  const btn = root.querySelector('#btnGizmoMode');
-  ui.set({ mode: 'iso', selection: { type: 'item', id: 'i1' } });
-  expect(btn.hidden).toBe(false);
-  shell.setOrtho('front');
-  expect(btn.hidden).toBe(true);
-  ui.set({ selection: null }); ui.set({ selection: { type: 'item', id: 'i1' } }); // 투영 중에는 다시 골라도 숨은 채다
-  expect(btn.hidden).toBe(true);
-  shell.setOrtho(null);
-  expect(btn.hidden).toBe(false);
-});
-
-// I-4: gizmoBtnVisible이 읽는 것(locked·attach·wallId)은 전부 **스토어** 상태다. 속성 패널·우클릭
-// 메뉴로 고른 아이템을 잠그면 ui는 그대로이므로 ui.subscribe가 돌지 않는다 — 스토어 구독에서도
-// 다시 맞춰야 버튼이 낡지 않는다(같은 이유로 하단 바 접기 판정도 다시 한다).
-test('스토어만 바뀌는 경로(고른 아이템 잠금·벽 부착)에서도 기즈모 버튼이 다시 동기화된다', () => {
-  const root = document.createElement('div'); document.body.appendChild(root);
-  const ui = createUiState(); const store = createStore(createEmptyProject());
-  store.dispatch(d => { d.floors[0].items = [{ id: 'i1', attach: 'floor', wallId: null, locked: false, pos: [0.5, 0.25], size: [600, 600, 600] }]; });
-  createShell(root, { store, ui });
-  const btn = root.querySelector('#btnGizmoMode');
-  ui.set({ mode: 'iso', selection: { type: 'item', id: 'i1' } });
-  expect(btn.hidden).toBe(false);
-  store.dispatch(d => { d.floors[0].items[0].locked = true; });      // 잠금 = 스토어만 바뀐다
-  expect(btn.hidden).toBe(true);
-  store.dispatch(d => { d.floors[0].items[0].locked = false; });
-  expect(btn.hidden).toBe(false);
-  store.dispatch(d => { Object.assign(d.floors[0].items[0], { attach: 'wall', wallId: 'w1', kind: 'door' }); }); // 벽에 박힌 문(2D에서 편집)
-  expect(btn.hidden).toBe(true);
-  store.dispatch(d => { Object.assign(d.floors[0].items[0], { kind: 'product' }); }); // 벽걸이 기구도 숨긴다(돌리기는 도구 막대 — 2026-12-02)
-  expect(btn.hidden).toBe(true);
-});
-
-test('gizmoBtnVisible은 모드·투영·아이템 상태를 함께 본다', () => {
-  const item = { locked: false, attach: 'floor', wallId: null };
-  expect(gizmoBtnVisible({ mode: 'iso', item })).toBe(true);
-  expect(gizmoBtnVisible({ mode: '2d', item })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'fp', item })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'iso', ortho: 'top', item })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'iso', item: null })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'iso', item: { ...item, locked: true } })).toBe(false);
-  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'door' } })).toBe(false);   // 문·창·개구부
-  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: 'w1', kind: 'product' } })).toBe(false); // 벽걸이 기구도(도구 막대 — 2026-12-02)
-  expect(gizmoBtnVisible({ mode: 'iso', item: { attach: 'wall', wallId: null } })).toBe(true); // 벽에서 떨어진 벽 부착 제품
-  expect(gizmoBtnVisible()).toBe(false);
+  const shell = createShell(root, { store: createStore(createEmptyProject()), ui: createUiState() });
+  expect(root.querySelector('#btnGizmoMode')).toBeNull();
+  expect(() => { shell.setOrtho('front'); shell.setOrtho(null); }).not.toThrow();
 });
 
 test('마감재 레일 탭과 적용 모드 배너', () => {

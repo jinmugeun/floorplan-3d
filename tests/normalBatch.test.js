@@ -17,10 +17,11 @@ describe('sceneWalk — 한 번 훑기', () => {
     const off = new THREE.Group(); off.visible = false; const b = box(); off.add(b);
     const glass = box(new THREE.MeshStandardMaterial({ transparent: true })), inGlass = box(); glass.add(inGlass);
     const label = new THREE.Sprite(), hiddenLabel = new THREE.Sprite(); hiddenLabel.visible = false;
-    const root = new THREE.Object3D(); root.isTransformControlsRoot = true; const handle = box(); root.add(handle);
+    const root = new THREE.Object3D(); root.isHandleRoot = true; const handle = box(); root.add(handle);
     const layered = box(); layered.layers.set(2);
     const ghost = box(new THREE.MeshBasicMaterial({ visible: false }));
-    s.add(hemi, sun, a, off, glass, label, hiddenLabel, root, layered, ghost);
+    const drag = new THREE.Group(); drag.isDragGhost = true; drag.add(box(new THREE.MeshStandardMaterial({ transparent: true })));   // 끌기 고스트는 후보에도 들지 않는다(열고 닫을 때 다시 짓지 않게)
+    s.add(hemi, sun, a, off, glass, label, hiddenLabel, root, layered, ghost, drag);
     const w = walk(s);
     expect(w.over).toEqual([label, root]);                          // 보이는 겹침 뿌리만 · 그 아래(손잡이)는 훑지 않는다
     expect(w.lights).toEqual([hemi, sun]);                          // 훑는 순서 그대로(① 조명 상태와 같은 순서)

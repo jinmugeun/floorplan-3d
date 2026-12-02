@@ -84,7 +84,6 @@ export function shellHtml({ name = '' } = {}) {
       <!-- 상단 바와 같은 동작(data-action="capture")이므로 같은 표기다(§16.8 · 감사 §34). -->
       <div class="seg" id="segCapture" data-overflow="1"><button data-action="capture" title="화면 캡처">캡처</button></div>
       <div class="seg" id="segPreset" data-overflow="1"><label class="muted">2D 투영 <select id="viewPreset" aria-label="2D 투영 뷰"><option value="">—</option><option value="front">정면</option><option value="back">배면</option><option value="left">좌측</option><option value="right">우측</option><option value="top">평면</option><option value="bottom">저면</option></select></label></div>
-      <div class="seg" id="segGizmo" data-overflow="1"><button id="btnGizmoMode" title="3D 기즈모 모드 — 이동 ↔ 회전" aria-label="3D 기즈모 모드" aria-pressed="false" hidden>이동</button></div>
       <div class="seg" id="unitSeg" data-overflow="3"><button data-units="mm" class="on" title="치수를 밀리미터로" aria-pressed="true">mm</button><button data-units="ftin" title="치수를 피트·인치로" aria-pressed="false">ft·in</button></div>
       <!-- 오른쪽 끝의 묶음들은 바가 가로로 넘쳐도 늘 보여야 한다(§14.3의 "두 번 클릭" 프로브):
            한 겹으로 감싸 sticky로 붙여 둔다 — 각각 sticky로 하면 서로 겹친다.

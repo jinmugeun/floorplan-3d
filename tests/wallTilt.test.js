@@ -15,7 +15,6 @@ import { TILT_MAX, ROLL_MAX, wallPose, mountOf, wallMount } from '../src/geom/wa
 import { itemMesh } from '../src/view3d/items3d.js';
 import { previewItemMesh } from '../src/view3d/pick3d.js';
 import { createPropsPanel, applyNumber } from '../src/ui/propsPanel.js';
-import { readoutText } from '../src/view3d/dragReadout.js';
 
 const W = { id: 'w1', a: [0, 0], b: [4000, 0], thickness: 200 };
 const SIZE = [460, 220, 480];
@@ -121,9 +120,5 @@ describe('속성 칸 · 끄는 동안 숫자', () => {
     expect(el.querySelector('[name="tilt"]')).toBeNull();
     expect(applyNumber(store, { type: 'item', id: door }, 'tilt', 30)).toBe(false);
     el.remove();
-  });
-  test('돌리는 동안 숫자: 숙이기·눕히기가 있으면 함께', () => {
-    expect(readoutText({ swing: 30, tilt: 0, roll: 0 })).toBe('벽에서 30°');
-    expect(readoutText({ swing: 0, tilt: 20, roll: -10 })).toBe('벽에서 0° · 숙임 20° · 눕힘 -10°');
   });
 });

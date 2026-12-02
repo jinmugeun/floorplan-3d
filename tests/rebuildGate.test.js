@@ -345,8 +345,8 @@ describe('view3d 배선', () => {
   const v3 = read('../src/view3d/view3d.js');
 
   test('store 구독은 문에 알리기만 하고, ui 구독은 보일 때를 알리고, 그리기 요청은 숨김이면 버린다', () => {
-    // 2026-12-02: 벽걸이 자세만 바뀐 변경은 빠른 길(poseFast.js)이 기구 하나만 옮기고 문이 그 서명을 받아들인다 — 아니면 지금처럼 문에 알린다.
-    expect(v3).toMatch(/store\.subscribe\(\(\) => \{ if \(poseFast\.tryApply\(\)\) \{ gate\.accept\(\); reattachPicker\(\); \} else gate\.onStoreChange\(\); applyViewSettings\(\); requestRender\(\); \}\)/);
+    // 2026-12-02: 기구 하나의 자세만 바뀐 변경은 빠른 길(poseFast.js)이 기구 하나만 옮기고 문이 그 서명을 받아들인다 — 아니면 지금처럼 문에 알린다.
+    expect(v3).toMatch(/store\.subscribe\(\(\) => \{ if \(poseFast\.tryApply\(\)\) \{ gate\.accept\(\); refreshHandles\(\); scheduleLabelCull\(\); \} else gate\.onStoreChange\(\); applyViewSettings\(\); requestRender\(\); \}\)/);
     expect(v3).toMatch(/signature: \(\) => sceneSignature\(store\.get\(\)\)/);       // 서명은 문이 필요할 때만 잰다
     expect(v3).toMatch(/ui\.subscribe\(\(\) => \{[^}]*gate\.onVisible\(\)/);
     expect(v3).toMatch(/function requestRender\(\) \{ if \(!raf && gate\.isVisible\(\)\)/);
@@ -440,7 +440,7 @@ describe('view3d 배선', () => {
     const CONSUMERS = {
       renderImage: true,                       // renderDialog.js:67 · specDialog.js:89(입면 5장) — 둘 다 2D에서 열린다
       capture: true,                           // fileActions.js:38 — 3D 모드에서만 부르지만(2D면 capture2D) 같은 문을 지난다
-      getCameraInfo: false, setTarget: false, setGizmoMode: false, refreshLabels: false,   // refreshLabels는 안에서 gate.invalidate
+      getCameraInfo: false, setTarget: false, refreshLabels: false,   // refreshLabels는 안에서 gate.invalidate
       getMode: false, setMode: false, clearOrthoView: false, setOrthoView: false, controls: false,
       cycleFpFov: false, refreshFp: false,     // 2026-11-16 1인칭 실제 규격: 1인칭(3D가 보이는 동안)에서만 카메라·정보 상자를 만진다 — 밖에서는 no-op
       fpEscapeConsumed: false,                 // 2026-11-16 1인칭 조작: 포인터 락 상태만 읽는다(씬 그룹은 안 본다)

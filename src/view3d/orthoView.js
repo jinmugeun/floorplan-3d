@@ -30,7 +30,7 @@ export function createOrthoView({
     ortho2.lookAt(new THREE.Vector3(...p.target));
     ortho2.updateProjectionMatrix();
     useOrtho = true; orthoName = name; controls.enabled = false;  // 고정 뷰(도면처럼 본다)
-    detachPicker();                                 // 편집할 수 없는 고정 뷰이므로 기즈모도 떼어 둔다
+    detachPicker();                                 // 편집할 수 없는 고정 뷰이므로 손잡이도 거둔다
     onOrthoView(name);
     onCameraChange();   // 활성 카메라가 ortho2로 바뀌었다 — 라벨 겹침을 이 카메라로 다시 잰다
     requestRender();
@@ -38,7 +38,7 @@ export function createOrthoView({
   function clearOrthoView() {
     if (!useOrtho) return;                             // 투영 중이 아니면 할 일이 없다(하단 바 "—" 선택이 늘 부른다)
     useOrtho = false; orthoName = null; controls.enabled = getMode() !== 'fp';
-    reattachPicker();                                  // 투영에서 빠져나오면 선택한 아이템에 기즈모를 다시 붙인다
+    reattachPicker();                                  // 투영에서 빠져나오면 선택한 아이템에 손잡이를 다시 세운다
     onOrthoView(null);
     onCameraChange();   // 궤도 카메라로 돌아왔다(첫 드래그를 기다리지 않고 다시 잰다)
     requestRender();

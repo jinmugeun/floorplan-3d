@@ -55,7 +55,7 @@ const store = createStore(createEmptyProject());
 setProjectProducts(() => store.get().products);   // 구입목록 엑셀에서 만든 프로젝트 제품도 productById가 푼다(2026-11-27 · products/catalog.js)
 const ui = createUiState();
 let layersPanel = null;   // 아래에서 만든다: 레일 탭을 열 때 선택 행을 보여 주려면 핸들이 필요하다(§17.6(3))
-const shell = createShell(document.getElementById('app'), { store, ui, onGizmoMode: m => view3d.setGizmoMode(m), onMinimapResize: () => minimap?.requestRender(), onOpenKeymap: () => openSettingsDialog({ store, tab: 'keys' }), onExitFp: () => setMode('iso'), onToolChange: () => view.requestRender(), onPanelShow: name => { if (name === 'layers') layersPanel?.reveal(); }, onLabelDensity: () => view3d.refreshLabels(), onFirstRoom: () => setTool('room'), onFpPrefs: () => view3d.refreshFp(), onFpCalib: () => openScreenCalib({ onSave: () => view3d.refreshFp() }) });
+const shell = createShell(document.getElementById('app'), { store, ui, onMinimapResize: () => minimap?.requestRender(), onOpenKeymap: () => openSettingsDialog({ store, tab: 'keys' }), onExitFp: () => setMode('iso'), onToolChange: () => view.requestRender(), onPanelShow: name => { if (name === 'layers') layersPanel?.reveal(); }, onLabelDensity: () => view3d.refreshLabels(), onFirstRoom: () => setTool('room'), onFpPrefs: () => view3d.refreshFp(), onFpCalib: () => openScreenCalib({ onSave: () => view3d.refreshFp() }) });
 const viewPreset = document.getElementById('viewPreset'); // 하단 바의 2D 투영 선택(view3d가 상태를 되돌려 준다)
 let minimap = null; // view보다 먼저 선언한다(onCameraChange가 닫아서 읽는다)
 let dnd = null;     // 같은 이유로 여기서 선언한다(드래그 옵션이 닫아서 읽는다 — 배선은 startPlace 다음에 만든다)

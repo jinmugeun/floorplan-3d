@@ -13,16 +13,15 @@ import { productById } from '../src/products/catalog.js';
 import { nearestWallPlacement, placeOnWall, wallAxis, isEmbed, WALL_ATTACH_DIST } from '../src/geom/items.js';
 import { openingsOnWall } from '../src/geom/openings.js';
 import { sceneSignature } from '../src/view3d/build.js';
-import { createDragLatch, GIZMO_COLORS } from '../src/view3d/pick3d.js';
-import { createBodyDrag, snapMm, dragPointOnPlane, makeGhost, slidePlacement, DRAG_SNAP_MM, DRAG_MIN_PX, GHOST_OPACITY, SLIDE_HANDLE_R, SLIDE_LIFT } from '../src/view3d/bodyDrag.js';
+import { createDragLatch } from '../src/view3d/pick3d.js';
+import { createBodyDrag, snapMm, dragPointOnPlane, makeGhost, slidePlacement, DRAG_SNAP_MM, DRAG_MIN_PX, GHOST_OPACITY, SLIDE_LIFT } from '../src/view3d/bodyDrag.js';
 
 describe('3D 드래그의 순수 조각', () => {
-  test('snapMm은 10 mm 격자다(기즈모의 setTranslationSnap과 같은 값)', () => {
+  test('snapMm은 10 mm 격자다(이동 화살표와 같은 값)', () => {
     expect(DRAG_SNAP_MM).toBe(10);
     expect(DRAG_MIN_PX).toBe(4);
     expect(GHOST_OPACITY).toBe(0.25);
     expect(SLIDE_LIFT).toBe(150);
-    expect(SLIDE_HANDLE_R).toBeCloseTo(0.06, 6);      // 지름 0.12 m
     expect(snapMm(1234.5)).toBe(1230);
     expect(snapMm(1235.1)).toBe(1240);
     expect(snapMm(-1234.5)).toBe(-1230);
@@ -113,15 +112,15 @@ describe('3D 드래그의 순수 조각', () => {
 // 기대지 않으므로 three 버전이 올라도 흔들리지 않는다.
 describe('3D 몸체 드래그와 벽 슬라이드', () => {
   const SIZE = 200;
-  function setup({ locked = false, wallItem = false, lookAtItem = false } = {}) {
+  function setup({ locked = false, wallItem = false, door = false, lookAtItem = false } = {}) {
     const store = createStore(createEmptyProject()), ui = createUiState();
     addWalls(store, rectWalls([0.5, 0.25], [6000.5, 4000.25], 200));
     const f = activeFloor(store.get());
     let id;
-    if (wallItem) {
-      const p = productById('hood-wall');                     // 벽에 붙는 제품(attach 'wall')
+    if (wallItem || door) {
+      const p = productById(door ? 'door-swing-900' : 'hood-wall');   // 벽에 붙는 제품(attach 'wall') · 문은 벽 속에 박힌다(주황 점)
       const north = f.walls.find(w => w.a[1] === 0.25 && w.b[1] === 0.25);
-      const seat = nearestWallPlacement(f.walls, [1500.5, 200.25], p.size, WALL_ATTACH_DIST);
+      const seat = nearestWallPlacement(f.walls, [1500.5, 200.25], p.size, WALL_ATTACH_DIST, { embed: door });
       id = addItem(store, createItem(p, { pos: seat.pos, wallId: seat.wallId, t: seat.t, side: seat.side, rot: seat.rot }));
       expect(activeFloor(store.get()).items[0].wallId).toBe(north.id);
     } else {
@@ -149,14 +148,14 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     const latch = createDragLatch();
     const controls = { enabled: true };
     const flags = { ortho: false };   // 2D 투영 뷰(orthoView.isActive)를 켜고 끈다
-    const ends = [];                  // onEnd = 기즈모 재부착 신호(리뷰 I-2)
+    const ends = [];                  // onEnd = 손잡이 다시 맞추기 신호(리뷰 I-2)
     const bd = createBodyDrag({
       renderer: { domElement }, getCamera: () => camera, getGroup: () => group, scene, store, ui,
       controls, dragLatch: latch, toast: m => toasts.push(m),
       isOrtho: () => flags.ortho, onEnd: () => ends.push(1),
     });
     made.push({ bd, domElement });
-    ui.set({ selection: { type: 'item', id } });
+    ui.set({ mode: 'iso', selection: { type: 'item', id } });
     bd.refresh();
     // 같은 수식으로 기대값을 만든다(월드 mm).
     const worldAt = (x, y, planeY) => {
@@ -229,29 +228,46 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
   // 화면 중앙에 세우면 (100, 100)의 pointerdown이 **슬라이드 경로**로 들어가고, 그 드래그가
   // 아무것도 바꾸지 않는 이유는 몸체 차단이 아니라 60 px 이동이 벽에서 WALL_ATTACH_DIST(300 mm)
   // 밖으로 나가 nearestWallPlacement가 null을 주기 때문이다(사전 검토 I-4).
-  test('위에서 똑바로 내려다보면 벽걸이 몸체 끌기는 열리지 않는다(벽면과 나란한 시선 — 높이를 읽을 수 없다)', () => {
-    const a = setup({ wallItem: true });                     // lookAtItem 없음 → 핸들이 중앙에서 벗어난다
-    const h = handles(a.scene);
-    expect(h).toHaveLength(1);
-    const [hx, hy] = a.screenOf(h[0]);
-    expect(Math.hypot(hx - 100, hy - 100)).toBeGreaterThan(10);   // (100, 100)은 몸체만 맞힌다
-    const from = [...a.item().pos], t0 = a.item().t;
-    const before = a.store.get();
+  test('위에서 똑바로 내려다보면 벽걸이 몸체는 벽을 따라 좌우로만 간다(벽면과 나란한 시선 — 높이를 읽을 수 없다)', () => {
+    const a = setup({ wallItem: true, lookAtItem: true }), before = a.item();
+    expect(handles(a.scene)).toHaveLength(0);                // 벽걸이에는 주황 점이 없다(손잡이가 있다)
     a.ptr('pointerdown', 100, 100);
-    expect(a.controls.enabled).toBe(true);                   // 드래그를 열지 않았으니 궤도도 그대로다
-    a.ptr('pointermove', 160, 130);
-    a.ptr('pointerup', 160, 130);
-    expect(a.store.get()).toBe(before);
-    expect(a.item().pos).toEqual(from);
-    expect(a.item().t).toBe(t0);
-    expect(ghosts(a.scene)).toHaveLength(0);                 // 몸체 고스트도 없다
+    expect(a.controls.enabled).toBe(false);
+    a.ptr('pointermove', 125, 100); a.ptr('pointermove', 150, 104);
+    a.ptr('pointerup', 150, 104);
+    expect(a.item().t).toBeGreaterThan(before.t + 0.3);
+    expect([a.item().z, a.item().wallId, a.item().pos[1]]).toEqual([before.z, before.wallId, Math.round(before.pos[1])]);
+    a.store.undo();
+    expect(a.item()).toEqual(before);
+  });
+  test('돌리기·크기를 고른 동안에는 몸체를 끌어도 자리가 바뀌지 않는다 · 다시 고르면 이동이다', () => {
+    const a = setup(), before = a.store.get();
+    for (const m of ['turn', 'size']) {
+      document.querySelector(`.item-toolbar [data-tab="${m}"]`).click();
+      a.ptr('pointerdown', 100, 100); a.ptr('pointermove', 160, 130); a.ptr('pointerup', 160, 130);
+      expect(a.store.get()).toBe(before);
+      expect(a.controls.enabled).toBe(true);
+    }
+    document.querySelector('.item-toolbar [data-tab="move"]').click();
+    a.ptr('pointerdown', 100, 100); a.ptr('pointermove', 160, 130); a.ptr('pointerup', 160, 130);
+    expect(a.store.get()).not.toBe(before);
+  });
+  test('몸체를 끄는 동안 손잡이와 테두리 상자가 따라가고 아래 줄은 숨는다', () => {
+    const a = setup(), root = a.scene.getObjectByName('itemHandles'), x0 = root.position.x, bar = document.querySelector('.item-toolbar');
+    a.ptr('pointerdown', 100, 100); a.ptr('pointermove', 160, 130);
+    expect(root.position.x).toBeGreaterThan(x0 + 2);
+    expect(bar.style.visibility).toBe('hidden');
+    expect([...document.querySelectorAll('.drag-readout')].filter(e => !e.hidden).map(e => e.textContent)).toEqual([expect.stringMatching(/^도면 가로 \+\d+ · 세로 \+\d+ mm$/)]);
+    window.dispatchEvent(key('Escape'));
+    expect(root.position.x).toBeCloseTo(x0, 6);
   });
 
-  test('벽 부착 제품은 주황 핸들로만 벽을 따라 움직인다', () => {
-    const a = setup({ wallItem: true, lookAtItem: true });    // 핸들이 화면 중앙(100, 100)에 투영된다
+  test('문·창은 주황 핸들로만 벽을 따라 움직인다', () => {
+    const a = setup({ door: true, lookAtItem: true });    // 핸들이 화면 중앙(100, 100)에 투영된다
     const h = handles(a.scene);
     expect(h).toHaveLength(1);
-    expect(h[0].material.color.getHexString()).toBe(GIZMO_COLORS.plane.slice(1));
+    expect(h[0].material.color.getHexString()).toBe('f5a524');
+    expect(h[0].userData.editOnly).toBe(true);               // 렌더샷에는 찍지 않는다
     const it0 = a.item();
     expect(h[0].position.y).toBeCloseTo((it0.z + it0.size[2] + SLIDE_LIFT) / 1000, 6);
     const from = [...it0.pos], t0 = it0.t, wallId = it0.wallId;
@@ -273,93 +289,27 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(a.item().pos).toEqual(from);
   });
 
-  // 2026-12-02 회귀(사용자 "워터릴을 누르고 주황색 원형을 눌러도 아무 반응이 없음"): 벽걸이에 기즈모(위아래 화살표)가 붙으면서
-  // 화살표가 주황 점을 덮어, 점을 누르면 TransformControls가 먼저 받아 갔다. 점은 캡처 단계에서 먼저 잡고 다른 리스너(기즈모·궤도)에 넘기지 않는다.
-  test('주황 점을 누르면 기즈모·궤도보다 먼저 잡힌다(다른 pointerdown 리스너에 가지 않는다)', () => {
-    const a = setup({ wallItem: true, lookAtItem: true });
-    a.mesh.scale.setScalar(0.001);   // 이 시험의 몸체 메시(20 m 상자)가 점을 덮지 않게 — 덮는 경우는 아래 시험
-    a.mesh.updateMatrixWorld(true);
-    const seen = [];
-    a.domElement.addEventListener('pointerdown', () => seen.push('other'));   // 기즈모(TransformControls)·궤도 조작 자리
-    const t0 = a.item().t;
-    a.ptr('pointerdown', 100, 100);
-    expect(seen).toEqual([]);                                // 점을 누른 것은 다른 리스너에 가지 않는다
-    a.ptr('pointermove', 150, 100);
-    a.ptr('pointerup', 150, 100);
-    expect(a.item().t).not.toBe(t0);                         // 벽을 따라 밀렸다
-    a.ptr('pointerdown', 20, 20);                            // 점 밖(몸체 · 빈 곳)은 그대로 다른 리스너도 받는다
-    expect(seen).toEqual(['other']);
-    a.ptr('pointerup', 20, 20);
-  });
-
-  // 검토 2026-12-02: 점이 기구 몸에 가려 있으면(많이 눕힌 기구 · 아래에서 본 시점) 클릭을 가로채지 않는다 — 몸체 끌기·기즈모가 받는다.
-  test('주황 점이 기구 몸에 가려 있으면 가로채지 않는다', () => {
-    const a = setup({ wallItem: true, lookAtItem: true });   // 20 m 몸체 메시가 점을 덮는다
-    const seen = [];
-    a.domElement.addEventListener('pointerdown', () => seen.push('other'));
-    a.ptr('pointerdown', 100, 100);
-    expect(seen).toEqual(['other']);
-    a.ptr('pointerup', 100, 100);
-  });
-  test('기울인 벽걸이의 주황 점은 돌린 모양의 맨 윗점 위에 뜬다', async () => {
-    const { wallPose } = await import('../src/geom/wallSwing.js');
-    const { updateItem } = await import('../src/state/floorOps.js');
-    const a = setup({ wallItem: true });
-    updateItem(a.store, a.id, { roll: 90 });
-    a.bd.refresh();
-    const h = handles(a.scene)[0], ps = wallPose(a.item());
-    expect(h.position.y).toBeCloseTo((ps.top + SLIDE_LIFT) / 1000, 6);
-    expect(h.position.x).toBeCloseTo(ps.pos[0] / 1000, 6);
-  });
-
-  // 2026-12-02 도구 막대(wallToolbar.js): 3D에서 벽걸이를 고르면 옆에 뜬다 — 2D 화면 · 잠금 · 문 · 1인칭에서는 없다.
-  test('벽걸이를 고르면 도구 막대가 뜨고, 2D·잠금·문에서는 숨는다', async () => {
-    const { setItemFlag: lock } = await import('../src/state/floorOps.js');
-    const a = setup({ wallItem: true });
-    const bar = () => document.querySelector('.wall-toolbar');
-    const ring = () => a.scene.getObjectByName('wallManip');   // 기구 둘레 고리 셋(2026-12-02 넷째 판)도 같은 때 보인다
-    a.ui.set({ mode: 'iso' }); a.bd.refresh();
-    expect(bar()?.hidden).toBe(false);
-    expect(ring().visible).toBe(true);
-    a.ui.set({ mode: '2d' }); a.bd.refresh();
-    expect(bar().hidden).toBe(true);
-    expect(ring().visible).toBe(false);
-    a.ui.set({ mode: 'iso' }); a.bd.refresh();
-    lock(a.store, [a.id], 'locked'); a.bd.refresh();
-    expect(bar().hidden).toBe(true);
-    expect(ring().visible).toBe(false);
-  });
-
-  // 2026-12-02 넷째 판: 3D 화면의 벽걸이 — 주황 점은 높이 화살표 끝보다 위(겹쳐서 서로 잘못 잡혔다) · 벽을 정면에서 봐도 커서를 따라 좌우로만 간다.
-  test('벽걸이 주황 점은 화살표 위에 뜨고, 정면에서 끌면 벽면 위 커서만큼 좌우로만 옮긴다(한 단계)', async () => {
-    const { gizmoReach, wallProxyPose } = await import('../src/view3d/gizmoSwing.js'), { wallPose } = await import('../src/geom/wallSwing.js');
-    const store = createStore(createEmptyProject()), ui = createUiState();
-    addWalls(store, rectWalls([0, 0], [6000, 4000], 200));
-    const pr = productById('hood-wall'), s = nearestWallPlacement(activeFloor(store.get()).walls, [2500, 200], pr.size, WALL_ATTACH_DIST);
-    const id = addItem(store, createItem(pr, { pos: s.pos, wallId: s.wallId, t: s.t, side: s.side, rot: s.rot, z: 1200 }));
-    const item = () => activeFloor(store.get()).items.find(x => x.id === id), it = item(), ps = wallPose(it), c = new THREE.Vector3(ps.pos[0] / 1000, ps.h / 1000, ps.pos[1] / 1000);
-    const dom = document.createElement('div'); document.body.appendChild(dom); dom.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 800 });
-    const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100); cam.position.copy(c).add(new THREE.Vector3(0, 0.4, 3)); cam.lookAt(c); cam.updateMatrixWorld();
-    const scene = new THREE.Scene(), controls = { enabled: true };
-    const bd = createBodyDrag({ renderer: { domElement: dom }, getCamera: () => cam, getGroup: () => new THREE.Group(), scene, store, ui, controls });
-    made.push({ bd, domElement: dom });
-    ui.set({ mode: 'iso', selection: { type: 'item', id } }); bd.refresh();
-    const dot = scene.getObjectByName('slideHandle'), g = wallProxyPose(it).position;
-    expect(dot.position.y - SLIDE_HANDLE_R * dot.scale.x).toBeGreaterThan(g[1] + gizmoReach(cam, g));
-    const scr = v => { const q = v.clone().project(cam); return [((q.x + 1) / 2) * 800, ((1 - q.y) / 2) * 800]; }, ptr = (type, [x, y]) => dom.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true }));
-    // 점을 지나는 시선이 벽면과 만나는 점에서 벽을 따라 500 mm 옆(동쪽) — 화면에서 조금 위아래로 흔들려도 높이는 그대로
-    const p0 = scr(dot.position), dir = dot.position.clone().sub(cam.position), hit = cam.position.clone().addScaledVector(dir, (0.1 - cam.position.z) / dir.z), p1 = scr(hit.clone().add(new THREE.Vector3(0.5, 0.1, 0)));
-    ptr('pointerdown', p0); ptr('pointermove', [(p0[0] + p1[0]) / 2, p0[1]]); ptr('pointermove', p1); ptr('pointerup', p1);
-    expect(item().pos[0] - it.pos[0]).toBeGreaterThan(490); expect(item().pos[0] - it.pos[0]).toBeLessThan(510);
-    expect([item().z, item().pos[1], item().wallId]).toEqual([it.z, it.pos[1], it.wallId]);
-    store.undo();
-    expect(item()).toEqual(it);
+  // 2026-12-02: 3D에서 기구를 고르면 손잡이와 아래 줄이 뜬다(벽걸이 · 바닥 기구 모두) — 2D 화면 · 잠금 · 배치 중 · 마감재 적용 · 1인칭 · 문에서는 없다.
+  test('기구를 고르면 손잡이와 아래 줄이 함께 뜨고, 2D·잠금·배치·마감재 적용·문에서는 숨는다', () => {
+    for (const opt of [{ wallItem: true }, {}]) {
+      const a = setup(opt), bar = () => [...document.querySelectorAll('.item-toolbar')].at(-1), both = () => [!bar().hidden, a.scene.getObjectByName('itemHandles').visible];
+      expect(both()).toEqual([true, true]);
+      for (const [off, on] of [[{ mode: '2d' }, { mode: 'iso' }], [{ tool: 'place' }, { tool: 'select' }], [{ matPick: { materialId: 'x' } }, { matPick: null }]]) {
+        a.ui.set(off); a.bd.refresh(); expect(both()).toEqual([false, false]);
+        a.ui.set(on); a.bd.refresh(); expect(both()).toEqual([true, true]);
+      }
+      setItemFlag(a.store, [a.id], 'locked'); a.bd.refresh();
+      expect(both()).toEqual([false, false]);
+    }
+    const d = setup({ door: true });
+    expect(d.scene.getObjectByName('itemHandles')).toBeUndefined();
+    expect(handles(d.scene)).toHaveLength(1);
   });
 
   // 리뷰 I-1: 2D 투영(정면·평면 도면)은 편집할 수 없는 고정 뷰다 — 핸들도 드래그도 없고,
   // setOrthoView가 걸어 둔 궤도 잠금(controls.enabled = false)을 pointerup이 되살리지 않는다.
   test('2D 투영 뷰에서는 핸들도 드래그도 없고 고정 뷰의 잠금이 풀리지 않는다 (리뷰 I-1)', () => {
-    const a = setup({ wallItem: true, lookAtItem: true });
+    const a = setup({ door: true, lookAtItem: true });
     expect(handles(a.scene)).toHaveLength(1);
     a.flags.ortho = true; a.controls.enabled = false;   // setOrthoView가 하는 그대로(orthoView.js:30)
     a.bd.refresh();
@@ -376,9 +326,8 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(handles(a.scene)).toHaveLength(1);           // 투영에서 빠져나오면 다시 선다
   });
 
-  // 리뷰 I-2: endTransaction은 알리지 않으므로(store.js의 closeTransaction) 아무도 기즈모를 다시
-  // 붙이지 않아 화살표가 아이템이 떠난 자리에 남았다. 드래그를 실제로 커밋했을 때만 알린다.
-  test('커밋한 드래그만 기즈모 재부착을 알린다 (리뷰 I-2)', () => {
+  // 리뷰 I-2: endTransaction은 알리지 않으므로(store.js의 closeTransaction) 손잡이가 아이템이 떠난 자리에 남을 수 있다. 드래그를 실제로 커밋했을 때만 알린다.
+  test('커밋한 드래그만 손잡이 다시 맞추기를 알린다 (리뷰 I-2)', () => {
     const a = setup();
     a.ptr('pointerdown', 100, 100); a.ptr('pointermove', 160, 130); a.ptr('pointerup', 160, 130);
     expect(a.ends).toHaveLength(1);
@@ -386,19 +335,18 @@ describe('3D 몸체 드래그와 벽 슬라이드', () => {
     expect(a.ends).toHaveLength(1);                     // 4 px 안의 클릭은 붙일 자리를 바꾸지 않았다
   });
 
-  // 리뷰 I-3: TransformControls의 pointerdown이 먼저 돌아 dragging-changed가 controls를 꺼 둔다.
-  // 화살표는 아이템 몸체 위에 겹쳐 그려지므로 같은 이벤트로 몸체 드래그까지 열려 있었다.
-  test('기즈모 축 드래그가 잡은 pointerdown으로는 몸체 드래그가 열리지 않는다 (리뷰 I-3)', () => {
+  // 리뷰 I-3: 다른 드래그가 궤도를 꺼 둔 동안에는 같은 이벤트로 몸체 드래그까지 열지 않는다.
+  test('다른 드래그가 궤도를 잡은 pointerdown으로는 몸체 드래그가 열리지 않는다 (리뷰 I-3)', () => {
     const a = setup();
     const before = a.store.get(), from = [...a.item().pos];
-    a.controls.enabled = false;                         // pick3d.js:157이 이미 껐다
+    a.controls.enabled = false;                         // 다른 드래그가 이미 껐다
     a.ptr('pointerdown', 100, 100);
     a.ptr('pointermove', 160, 130);
     a.ptr('pointerup', 160, 130);
     expect(ghosts(a.scene)).toHaveLength(0);
     expect(a.store.get()).toBe(before);
     expect(a.item().pos).toEqual(from);
-    expect(a.controls.enabled).toBe(false);             // 기즈모가 쥔 상태를 건드리지 않는다
+    expect(a.controls.enabled).toBe(false);             // 그 드래그가 쥔 상태를 건드리지 않는다
   });
 
   // 리뷰 I-4(§15.2의 프리뷰 계약을 3D에도): 드래그 중에는 store에 쓰지 않는다 — 10 mm마다

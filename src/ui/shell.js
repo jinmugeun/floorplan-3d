@@ -10,15 +10,9 @@ import { createBanner } from './banner.js';
 import { CLAMP_MAX, CLAMP_MIN } from './messages.js';
 import { fmtLen } from '../util/units.js';
 
-// 기즈모 모드 토글은 3D 궤도 뷰에서 기즈모가 실제로 붙는 아이템 하나를 골랐을 때만 쓸 일이 있다.
-// 1인칭·2D 투영(ortho)에는 기즈모가 없고, 벽 부착·잠긴 아이템에도 붙지 않으므로 버튼도 숨긴다.
-export function gizmoBtnVisible({ mode = '2d', ortho = null, item = null } = {}) {
-  return mode !== '2d' && mode !== 'fp' && !ortho && !!item && !item.locked && !(item.attach === 'wall' && item.wallId);   // 벽 부착(문·창·벽걸이)에는 이동/회전 전환이 없다 — 벽걸이 돌리기는 도구 막대(2026-12-02)
-}
-
 // onToolChange: 옵션 바의 치수 칸이 도구 상태를 바꿨다(§16.7). 배선이 캔버스를 다시 그리게 한다 —
 // ui/는 view2d/를 import하지 않으므로(아키텍처 §9) 셸이 직접 requestRender를 부를 수는 없다.
-export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimapResize = () => {}, onOpenKeymap = () => {}, onExitFp = () => {}, onToolChange = () => {}, onPanelShow = () => {}, onLabelDensity = () => {}, onFirstRoom = () => {}, onFpPrefs = () => {}, onFpCalib = () => {} }) {
+export function createShell(root, { store, ui, onMinimapResize = () => {}, onOpenKeymap = () => {}, onExitFp = () => {}, onToolChange = () => {}, onPanelShow = () => {}, onLabelDensity = () => {}, onFirstRoom = () => {}, onFpPrefs = () => {}, onFpCalib = () => {} }) {
   root.innerHTML = shellHtml({ name: store.get().name });
   const q = s => root.querySelector(s);
   const els = { canvas2d: q('#c2d'), view3d: q('#c3d'), props: q('#props'), minimap: q('#minimap canvas'), optionBar: q('#optionBar'), toolPanel: q('#panel'), topbar: q('#topbar'), banner: q('#banner'), layers: q('#layers'), library: q('#library'), materials: q('#materials'), airflow: q('#airflow') };
@@ -45,7 +39,7 @@ export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimap
   // 않으므로 §15.2의 목적(드래그 중 리플로 0)은 그대로다.
   // 선언은 relayout()보다 **위**여야 한다: relayout()은 먼저 돌고, let은 TDZ다.
   let bottomSig = null;
-  const bottomSignature = () => ['#btnGizmoMode', '#btnCam', '#btnSun', '#btnRightPanel'].map(s => (q(s)?.hidden ? '0' : '1')).join('');
+  const bottomSignature = () => ['#btnCam', '#btnSun', '#btnRightPanel'].map(s => (q(s)?.hidden ? '0' : '1')).join('');
   const syncBottom = (force = false) => { const s = bottomSignature(); if (!force && s === bottomSig) return; bottomSig = s; bottom?.sync(); };
   // 레일 버튼의 `.on`은 "어느 탭인가"이고 aria-pressed는 "지금 열려 있는가"다(m-9): 활성 탭을 다시
   // 눌러 접거나 좁은 창이 자동으로 접으면 화면에는 패널이 없는데 보조기술은 눌림으로 읽었다.
@@ -136,12 +130,6 @@ export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimap
   }));
   root.querySelectorAll('[data-units]').forEach(b => b.addEventListener('click', () => store.dispatch(d => { d.units = b.dataset.units; }, { record: false })));
   q('#btnLock').addEventListener('click', () => store.dispatch(d => { d.view.lockPlan = !d.view.lockPlan; }, { record: false }));
-  // 3D 기즈모 모드 토글(이동 ↔ 회전). R은 1인칭이 쓰므로 단축키 없이 버튼으로만 바꾼다.
-  let gizmoMode = 'translate';
-  const syncGizmoBtn = () => { const b = q('#btnGizmoMode'); b.textContent = gizmoMode === 'rotate' ? '회전' : '이동'; b.classList.toggle('on', gizmoMode === 'rotate'); b.setAttribute('aria-pressed', String(gizmoMode === 'rotate')); };
-  q('#btnGizmoMode').addEventListener('click', () => { gizmoMode = gizmoMode === 'rotate' ? 'translate' : 'rotate'; syncGizmoBtn(); onGizmoMode(gizmoMode); });
-  syncGizmoBtn();
-
   // 입력 칸의 [Esc] 되돌리기는 "포커스 시점 값"이 필요하다(§15.9): 앱 전체에 한 번만 건다.
   const fieldTrack = trackFields(root);
   // 팝오버(보기·카메라·햇빛·도움말) 배선은 ui/shellPopovers.js 한 곳에 있다(리뷰 I-8 — 300줄 규칙은
@@ -242,14 +230,7 @@ export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimap
     ev.target.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  // 2D 투영 뷰 이름. view3d가 onOrthoView로 알려 주면 setOrtho로 들어온다(기즈모 버튼 표시가 여기에 걸린다).
-  let orthoName = null;
-  const syncGizmoVisible = (s = ui.get()) => {
-    const item = s.selection?.type === 'item' ? activeFloor(store.get())?.items.find(i => i.id === s.selection.id) : null;
-    q('#btnGizmoMode').hidden = !gizmoBtnVisible({ mode: s.mode, ortho: orthoName, item });
-  };
-  // 2D 투영으로 들어가고 나오면 기즈모 버튼이 숨거나 보인다 → 하단 바 접기 판정도 다시 한다.
-  const setOrtho = name => { orthoName = name ?? null; syncGizmoVisible(); syncBottom(); };
+  const setOrtho = () => syncBottom();   // 2D 투영으로 들어가고 나오면(view3d의 onOrthoView) 하단 바 접기 판정을 다시 한다
 
   const unsubs = [ui.subscribe(s => {
     root.querySelectorAll('[data-tool]').forEach(b => { const on = b.dataset.tool === s.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -257,7 +238,6 @@ export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimap
     els.canvas2d.hidden = s.mode !== '2d'; els.view3d.hidden = s.mode === '2d';
     const isIso = s.mode === 'iso';   // 평면 뷰어·1인칭에는 궤도 카메라·햇빛 조절이 뜻이 없다
     q('#btnCam').hidden = !isIso; q('#btnSun').hidden = !isIso;
-    syncGizmoVisible(s);
     if (!isIso && (pops.kind() === 'cam' || pops.kind() === 'sun')) pops.close();
     syncBottom();                          // 3D 전용 버튼이 늘거나 줄면 접기 판정을 다시 한다
     renderBanner(s);
@@ -281,11 +261,7 @@ export function createShell(root, { store, ui, onGizmoMode = () => {}, onMinimap
       q('#btnBgLock').textContent = bg.locked ? '잠금 해제' : '잠금'; // 버튼은 누르면 일어나는 일을 말한다
     }
     renderBanner();   // 충돌 건수는 스토어가 바뀔 때만 달라진다(§14.8)
-    // 기즈모 버튼 표시(gizmoBtnVisible)는 item.locked·attach·wallId를 읽는다 — 전부 스토어 상태다.
-    // 속성 패널·우클릭 메뉴로 고른 아이템을 잠그거나 아이템을 끌어 벽에 붙이면 ui는 그대로이므로
-    // ui.subscribe가 돌지 않는다: 여기서도 다시 맞춰야 버튼과 하단 바 접기 판정이 낡지 않는다.
-    // syncBottom()은 보이는 컨트롤 서명이 같으면 아무것도 하지 않는다(측정조차 하지 않는다 — §15.2).
-    syncGizmoVisible(); syncBottom();
+    syncBottom();   // 보이는 컨트롤 서명이 같으면 아무것도 하지 않는다(측정조차 하지 않는다 — §15.2)
   };
   unsubs.push(store.subscribe(syncTop)); syncTop(store.get()); // 시작 시에도 버튼 상태를 맞춘다
   return { els, setOptionBar, showPanel, setOrtho, toast, popover: pops.pop, refreshPopover: pops.refresh, refreshBanner: () => renderBanner(),

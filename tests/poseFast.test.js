@@ -34,11 +34,27 @@ describe('poseOnlyChange', () => {
       expect(poseOnlyChange(prev, a.store.get())?.id).toBe(a.id);
     }
   });
-  test('그 밖에는 null(다시 짓는다): 바닥 기구 · 크기 · 벽 · 두 개 · 3D 치수 켬 · 문', () => {
+  test('바닥 제품의 자리·각도·높이도(2026-12-02 다섯째 판) — 충돌 표시가 달라지면 다시 짓는다 · 트렌치·설비·벽에서 뗀 것은 다시 짓는다', () => {
+    const a = setup(), step = (id, patch) => { const prev = a.store.get(); updateItem(a.store, id, patch); return poseOnlyChange(prev, a.store.get())?.id ?? null; };
+    expect(step(a.sofa, { pos: [3100, 2000] })).toBe(a.sofa);
+    expect(step(a.sofa, { rot: 90 })).toBe(a.sofa);
+    expect(step(a.sofa, { z: 100 })).toBe(a.sofa);
+    expect(step(a.sofa, { z: 0 })).toBe(a.sofa);
+    const b = addItem(a.store, createItem(productById('sofa-3'), { pos: [3100, 500] }));
+    expect(step(b, { pos: [3100, 1900] })).toBeNull();       // 새로 겹친다
+    expect(step(b, { pos: [3110, 1900] })).toBe(b);          // 겹친 채 움직인다 — 빨간 기구가 그대로다
+    expect(step(b, { pos: [3100, 500] })).toBeNull();        // 풀린다
+    a.store.dispatch(d => { d.view.v3.collision = false; });
+    expect(step(b, { pos: [3100, 1900] })).toBe(b);          // 충돌 표시를 껐으면 상관없다
+    const t = addItem(a.store, createItem(productById('trench-cover-150') ?? productById('grating-300-300'), { pos: [1000, 3000] }));
+    expect(step(t, { pos: [1100, 3000] })).toBeNull();
+    const h = addItem(a.store, createItem(productById('hood-box'), { pos: [1000, 1000] }));
+    expect(step(h, { pos: [1100, 1000] })).toBeNull();
+    expect(step(a.id, { wallId: null, t: 0 })).toBeNull();
+  });
+  test('그 밖에는 null(다시 짓는다): 크기 · 벽 · 두 개 · 3D 치수 켬', () => {
     const a = setup();
-    let prev = a.store.get(); updateItem(a.store, a.sofa, { pos: [3100, 2000] });
-    expect(poseOnlyChange(prev, a.store.get())).toBeNull();
-    prev = a.store.get(); updateItem(a.store, a.id, { size: [1000, 500, 600] });
+    let prev = a.store.get(); updateItem(a.store, a.id, { size: [1000, 500, 600] });
     expect(poseOnlyChange(prev, a.store.get())).toBeNull();
     prev = a.store.get(); updateWallProps(a.store, activeFloor(a.store.get()).walls[0].id, { height: 3000 });
     expect(poseOnlyChange(prev, a.store.get())).toBeNull();

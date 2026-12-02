@@ -12,7 +12,7 @@ import { headingDeg, toWorldXY } from './camera.js';
 import { createFirstPerson } from './firstPerson.js'; import { createFpMode } from './fpMode.js';
 import { orthoViewParams, createItemPicker, createDragLatch } from './pick3d.js';
 import { createFacePicker } from './facePick.js';
-import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js'; import { createPoseFastPath } from './poseFast.js'; import { hideEditOnly } from './wallManip.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
+import { createBodyDrag } from './bodyDrag.js'; import { createPlace3D } from './place3d.js'; import { createPoseFastPath } from './poseFast.js'; import { hideEditOnly } from './handles/parts.js';   // 3D 배치(라이브러리 클릭·끌어 놓기 — 2D와 같은 규칙 state/placement.js)
 import { createOrthoView } from './orthoView.js';
 import { cullLabels, createCameraWatch, labelRefreshKind, LABEL_DEBOUNCE_MS } from './labels3d.js';
 import { labelDensity } from '../ui/prefs.js';
@@ -57,23 +57,22 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   // 피커는 콜백으로만 넘긴다: orthoView가 pick3d를 직접 import하지 않게.
   const ov = createOrthoView({
     container, store, controls, bounds, onOrthoView, getMode: () => mode,
-    requestRender: () => requestRender(), detachPicker: () => picker.detach(), reattachPicker: () => reattachPicker(),
+    requestRender: () => requestRender(), detachPicker: () => refreshHandles(), reattachPicker: () => refreshHandles(),
     onCameraChange: () => scheduleLabelCull(),   // 프리셋 진입·이탈에는 'change'가 없다 → 라벨을 다시 잰다(§15.12)
   });
-  // rebuild가 picker를 읽으므로 picker를 먼저 만든다(TDZ).
-  // 기즈모를 다시 붙여도 되는 상황(1인칭·투영 아님, 드래그 중 아님)에서만 붙인다.
+  // 손잡이(이동 · 돌리기 · 크기)를 다시 맞춘다: 보일지 말지(선택 · 모드 · 투영 · 잠금 · 배치 중)는 bodyDrag.refresh 한 곳에서 판단한다.
   let bodyDrag = null;   // 아래에서 만든다(선택·모드가 바뀔 때 핸들을 다시 세운다 — §17.5)
-  const reattachPicker = () => { if (mode === 'fp' || ov.isActive()) picker.detach(); else if (!picker.isDragging() && !bodyDrag?.isDragging()) picker.attach(ui.get().selection); bodyDrag?.refresh(); };
+  const refreshHandles = () => bodyDrag?.refresh();
   // 컷어웨이가 감춘 벽을 모두 되돌린다(1인칭·투영 뷰는 벽을 숨기지 않는다). 밑동 윤곽만 계속 숨긴다.
   const showAllWalls = () => group?.children.forEach(m => { if (m.userData.wallId) m.visible = m.name !== 'wallFoot'; });
-  const dragLatch = createDragLatch(); const poseFast = createPoseFastPath({ store, getGroup: () => group, isVisible: () => gate.isVisible() && mode !== 'fp' }); // 빗장: 기즈모 드래그가 끝난 클릭은 두 피커 모두 무시한다 · 빠른 길: 벽걸이 자세만 바뀌면 다시 짓지 않는다(poseFast.js · 1인칭은 충돌 상자를 지을 때 만들어 제외)
-  const picker = createItemPicker({ renderer, getCamera: () => ov.camera() ?? camera, controls, scene, store, ui, getGroup: () => group, getMode: () => mode, requestRender, openMenu, itemActions, dragLatch });
+  const dragLatch = createDragLatch(); const poseFast = createPoseFastPath({ store, getGroup: () => group, isVisible: () => gate.isVisible() && mode !== 'fp' }); // 빗장: 손잡이 드래그가 끝난 클릭은 두 피커 모두 무시한다 · 빠른 길: 기구 하나의 자세만 바뀌면 다시 짓지 않는다(poseFast.js · 1인칭은 충돌 상자를 지을 때 만들어 제외)
+  const picker = createItemPicker({ renderer, getCamera: () => ov.camera() ?? camera, store, ui, getGroup: () => group, getMode: () => mode, openMenu, itemActions, dragLatch });
   // 아이템 피커 다음에 등록한다: 아이템을 맞히지 못한 클릭이 비워 놓은 선택을 면 피커가 덮어쓴다.
   const facePicker = createFacePicker({ renderer, getCamera: () => ov.camera() ?? camera, scene, getGroup: () => group, store, ui, openMenu, surfaceActions, getMode: () => mode, requestRender, dragLatch });
-  // 몸체 드래그(바닥 위 이동)와 벽 부착 제품의 슬라이드 핸들. 기즈모와 같은 빗장·트랜잭션 계약을 쓴다.
-  bodyDrag = createBodyDrag({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, controls, requestRender, dragLatch, getMode: () => mode, isOrtho: () => ov.isActive(), onEnd: () => reattachPicker() });
+  // 손잡이(handles/)와 몸체 드래그 · 문·창의 슬라이드 핸들. 같은 빗장·미리보기 계약을 쓴다.
+  bodyDrag = createBodyDrag({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, controls, requestRender, dragLatch, getMode: () => mode, isOrtho: () => ov.isActive(), onEnd: () => refreshHandles() });
   const placer = createPlace3D({ renderer, getCamera: () => ov.camera() ?? camera, getGroup: () => group, scene, store, ui, getMode: () => mode, isOrtho: () => ov.isActive(), requestRender, ...place });   // 피커들 다음에 건다(배치 중에는 피커가 물러나고 이것이 클릭·우클릭을 받는다)
-  function rebuild() { if (group) { scene.remove(group); disposeGroup(group); } group = buildFloorGroup(activeFloor(store.get()), store.get().view); scene.add(group); if (mode === 'fp') fpMode.prepGroup(group); reattachPicker(); scheduleLabelCull(); }
+  function rebuild() { if (group) { scene.remove(group); disposeGroup(group); } group = buildFloorGroup(activeFloor(store.get()), store.get().view); scene.add(group); if (mode === 'fp') fpMode.prepGroup(group); refreshHandles(); scheduleLabelCull(); }
   function resize() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
     renderer.setSize(w, h);
@@ -192,7 +191,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
         const halfH = (cam.top - cam.bottom) / 2, halfW = halfH * (width / height);
         cam.left = -halfW; cam.right = halfW; cam.updateProjectionMatrix();
       }
-      const off = hideEditOnly(scene); try { renderer.render(scene, cam); } finally { for (const o of off) o.visible = true; }   // 편집용 표시(벽걸이 고리 — wallManip.js)는 렌더샷에 찍지 않는다
+      const off = hideEditOnly(scene); try { renderer.render(scene, cam); } finally { for (const o of off) o.visible = true; }   // 편집용 표시(손잡이 — handles/)는 렌더샷에 찍지 않는다
       return renderer.domElement.toDataURL('image/png');
     } finally {
       if (home) camera.position.copy(home);   // 화면 카메라는 건드리지 않은 것으로 되돌린다
@@ -211,7 +210,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
       store.dispatch(d => { d.view.projection = 'perspective'; }, { record: false });
       controls.enabled = false; const at = opts.at ?? center();
       fpMode.enter(at);   // 눈높이(방 바닥 + 1600) · 1인칭 화각 · 이름표 숨김 · 정보 상자
-      reattachPicker(); // 1인칭에는 기즈모가 없다: 아이템을 고른 채 들어오면 여기서 떼어 낸다(보이지 않는 편집 방지)
+      refreshHandles(); // 1인칭에는 손잡이가 없다: 아이템을 고른 채 들어오면 여기서 거둔다(보이지 않는 편집 방지)
       fpCtl.enter();   // 락을 걸어 보고, 실패하면 드래그로 둘러보는 1인칭으로 내려간다(§15.1)
       showAllWalls();
       requestRender(); return;
@@ -221,7 +220,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
     group?.children.forEach(mm => { if (mm.name === 'ceiling') mm.visible = false; });
     controls.minPolarAngle = 0;
     controls.maxPolarAngle = m === 'plan' ? 0.05 : Math.PI / 2 - 0.02;
-    reattachPicker(); // 투영에서 모드 키로 빠져나온 경우 ui 구독이 먼저 떼어 둔 기즈모를 되살린다
+    refreshHandles(); // 투영에서 모드 키로 빠져나온 경우 ui 구독이 먼저 거둔 손잡이를 되살린다
     frameScene();
   }
   // 카메라에서 입력(위치·고도)만 만들어 넘긴다: 메시 루프는 cutaway.js가 갖는다(§17.1 · 300줄 예산).
@@ -285,15 +284,15 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   }
   // 기하·표시 모드가 실제로 바뀐 경우에만 씬을 다시 만든다(슬라이더 드래그 같은 { record: false } 연속 dispatch로 재빌드하지 않게).
   // 서명 비교와 "2D를 보는 동안은 보류만" 규칙은 문(rebuildGate.js)이 갖는다. 숨김이면 requestRender도 버려진다.
-  const unsub = store.subscribe(() => { if (poseFast.tryApply()) { gate.accept(); reattachPicker(); } else gate.onStoreChange(); applyViewSettings(); requestRender(); });
+  const unsub = store.subscribe(() => { if (poseFast.tryApply()) { gate.accept(); refreshHandles(); scheduleLabelCull(); } else gate.onStoreChange(); applyViewSettings(); requestRender(); });
   const unsubUi = ui.subscribe(() => {
-    gate.onVisible(); reattachPicker(); // 2D → 평면/3D/1인칭(ui.set({ mode }))이면 보류한 리빌드를 먼저 한 번(숨김·깨끗하면 no-op). 기즈모를 붙일지 뗄지는 한 곳(reattachPicker)에서만 판단한다
+    gate.onVisible(); refreshHandles(); // 2D → 평면/3D/1인칭(ui.set({ mode }))이면 보류한 리빌드를 먼저 한 번(숨김·깨끗하면 no-op). 손잡이를 보일지는 한 곳(bodyDrag.refresh)에서만 판단한다
     requestRender();
   });
-  const ro = new ResizeObserver(() => { resize(); requestRender(); }); ro.observe(container);
+  const ro = new ResizeObserver(() => { resize(); refreshHandles(); requestRender(); }); ro.observe(container);
   gate.onStoreChange(); resize(); setMode('iso'); applyViewSettings();   // 앱은 2D로 시작한다: 첫 빌드도 3D가 처음 보일 때로 미룬다
   return { renderer, scene, controls, setMode, getMode: () => mode, setProjection, applyCameraPreset, applySun, getCamera: () => camera, zoomBy, fit, renderImage: gate.fresh(renderImage), ensureFresh: gate.ensureFresh, getCameraInfo, setTarget, requestRender, cycleFpFov: () => fpMode.cycleFov(), refreshFp: () => fpMode.refresh(), fpEscapeConsumed: () => fpCtl.escapeConsumed(),
     // 라벨 밀도는 kvp라 sceneSignature에 없다(§17.10). '끔' 진입·이탈만 다시 짓고 나머지는 다시 센다(I-2).
     refreshLabels() { const d = labelDensity(), kind = labelRefreshKind(lastDensity, d); lastDensity = d; if (kind === 'rebuild') gate.invalidate(); else scheduleLabelCull(); requestRender(); },
-    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, setGizmoMode: m => picker.setGizmoMode(m), getGizmoMode: () => picker.getGizmoMode(), capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); placer.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fpMode.destroy(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
+    setOrthoView: ov.setOrthoView, clearOrthoView: ov.clearOrthoView, capture: gate.fresh(() => renderer.domElement.toDataURL('image/png')), destroy() { alive = false; clearTimeout(labelTimer); if (raf) { cancelAnimationFrame(raf); raf = 0; } unsub(); unsubUi(); offAssets(); picker.destroy(); bodyDrag?.destroy(); placer.destroy(); facePicker.destroy(); ro.disconnect(); controls.dispose(); fpCtl.exit(); fpMode.destroy(); fp.dispose(); if (group) { scene.remove(group); disposeGroup(group); group = null; } setEnvMap(null); envMap?.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
 }

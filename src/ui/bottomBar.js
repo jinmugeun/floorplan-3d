@@ -5,7 +5,7 @@
 // 리스너가 그대로 살아 있어야 한다(HTML을 다시 그리면 전부 끊긴다).
 //
 // 접기는 **단계**로 나뉘고, 단계 표는 ui/bottomTiers.js가 갖는다(§17.2):
-//   2D  1 = 3D 전용 묶음(카메라·햇빛·캡처·2D 투영·기즈모)   2 = 도면 잠금   3 = 단위(mm / ft·in)
+//   2D  1 = 3D 전용 묶음(카메라·햇빛·캡처·2D 투영)   2 = 도면 잠금   3 = 단위(mm / ft·in)
 //   3D  1 = 도면 잠금                                       2 = 단위        3 = 3D 전용 묶음
 // **어느 표를 쓸지는 폭이 정한다**(§17.2 개정 · 리뷰 I-1): 두 순서로 각각 접어 보고 넘침이 가시는
 // 단계에서 **바에 더 많은 묶음이 남는** 쪽을 쓴다(같으면 현재 모드의 순서가 이긴다).
@@ -91,7 +91,7 @@ export function createBottomBar(root, { measure = null, hysteresis = BOTTOM_HYST
   }
   // 묶음 자체의 hidden은 **폭 측정 전에** 고쳐야 한다: [hidden] { display: none !important }라
   // 묶음이 아직 숨어 있으면 안의 버튼이 막 드러나도 size()가 재는 scrollWidth에 안 잡힌다
-  // (2D→3D 전환·기즈모 버튼 등장·ortho 이탈에서 접기가 한 박자 늦어졌던 원인).
+  // (2D→3D 전환·ortho 이탈에서 접기가 한 박자 늦어졌던 원인).
   function syncSegs() {
     for (const s of segs) { s.count = ctl(s.el).filter(c => !c.hidden).length; s.el.hidden = s.count === 0; }
   }

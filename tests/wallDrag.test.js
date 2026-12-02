@@ -121,7 +121,7 @@ describe('bodyDrag에 연결', () => {
     a.ptr('pointerdown', 100, 100);
     expect(a.controls.enabled).toBe(false);
     a.ptr('pointermove', 120, 80);                     // 오른쪽 +500 mm · 위 +500 mm
-    expect(document.querySelector('.drag-readout')?.textContent).toBe(`바닥에서 ${before.z + 500} mm`);
+    expect(document.querySelector('.drag-readout')?.textContent).toBe(`바닥에서 ${before.z + 500} mm (+500)`);
     expect(a.scene.children.filter(o => o.name === 'ghost')).toHaveLength(1);
     a.ptr('pointerup', 120, 80);
     const it = a.item();

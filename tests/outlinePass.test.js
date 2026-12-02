@@ -1,5 +1,5 @@
 // 계획 17 Task 6: 화면 공간 윤곽선(src/view3d/outlinePass.js) — 켜고 끄는 규칙 · ② 패스에서 빼는 물체 · renderer.render 감싸기의 순서와 복원
-// · ④ 겹침(라벨·점·기즈모는 합성 뒤에 그려 선이 라벨 위로 지나가지 않는다 — Task 6 리뷰 Fix 1)
+// · ④ 겹침(라벨·점·손잡이는 합성 뒤에 그려 선이 라벨 위로 지나가지 않는다 — Task 6 리뷰 Fix 1)
 // · 렌더 타깃용 셰이더 예열(compile 감싸기) · 직교 카메라 깊이 기준(viewH) · 던져도 복원(try/finally) · ②~④ 행렬 갱신 생략(Task 6 리뷰 Fix 2)
 // · 계획 17 성능: ② 묶음 한 번(normalBatch) · ④ 장면 자식 바꿔 그리기 · 그림자 맵은 바뀐 프레임에만.
 import { describe, test, expect, vi } from 'vitest';
@@ -21,14 +21,14 @@ test('② 법선 패스에서 빼는 물체', () => {
   const glass = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
   const hiddenMat = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ visible: false }));
   const multi = new THREE.Mesh(new THREE.BoxGeometry(), [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ transparent: true })]);
-  const root = new THREE.Object3D(); root.isTransformControlsRoot = true;
+  const root = new THREE.Object3D(); root.isHandleRoot = true;
   expect(skipInNormalPass(opaque)).toBe(false);
   expect(skipInNormalPass(new THREE.Group())).toBe(false);
   for (const o of [glass, hiddenMat, multi, root, new THREE.Sprite(), new THREE.Points(), new THREE.Line(), new THREE.LineSegments()]) expect(skipInNormalPass(o)).toBe(true);
 });
 
-test('④ 겹침 = 라벨 Sprite · 접힌 점 Points · 기즈모 뿌리(모두 depthTest false — 합성 위에 그린다)', () => {
-  const root = new THREE.Object3D(); root.isTransformControlsRoot = true;
+test('④ 겹침 = 라벨 Sprite · 접힌 점 Points · 손잡이 뿌리(모두 depthTest false — 합성 위에 그린다)', () => {
+  const root = new THREE.Object3D(); root.isHandleRoot = true;
   for (const o of [new THREE.Sprite(), new THREE.Points(), root]) expect(isOverlay(o)).toBe(true);
   for (const o of [new THREE.Mesh(), new THREE.LineSegments(), new THREE.Group()]) expect(isOverlay(o)).toBe(false);
 });
@@ -155,7 +155,7 @@ describe('renderer.render 감싸기', () => {
     cam.position.set(4, 4, 4); cam.updateMatrixWorld();
     expect(shadowed()).toBe(false);
     quiet.position.x = 2; expect(shadowed()).toBe(false);              // 그림자를 안 던지는 것은 상관없다
-    box.position.x = 1; expect(shadowed()).toBe(true);                 // 드래그·기즈모 이동
+    box.position.x = 1; expect(shadowed()).toBe(true);                 // 드래그·손잡이 이동
     expect(shadowed()).toBe(false);
     box.visible = false; expect(shadowed()).toBe(true);                // 컷어웨이·단일 공간·투영의 벽 숨김
     box.visible = true; expect(shadowed()).toBe(true);
@@ -202,11 +202,11 @@ describe('renderer.render 감싸기', () => {
     expect(r.calls.map(c => c.ac)).toEqual([true, true, true]);
     restored(r, s); expect(box.visible).toBe(true); expect(hiddenLabel.visible).toBe(false);
   });
-  test('④는 장면 자식을 [조명, 겹침 뿌리]로 바꿔 그린다 — 기즈모 손잡이는 뿌리 아래라 함께 그려지고, 다른 메시는 숨기지 않고 빠질 뿐이다', () => {
+  test('④는 장면 자식을 [조명, 겹침 뿌리]로 바꿔 그린다 — 손잡이는 뿌리 아래라 함께 그려지고, 다른 메시는 숨기지 않고 빠질 뿐이다', () => {
     const r = fakeRenderer();
     installOutline(r, { enabled: () => true });
     const { s, box } = scene({ label: false }), cam = new THREE.PerspectiveCamera(), kids = s.children;
-    const root = new THREE.Object3D(); root.isTransformControlsRoot = true;
+    const root = new THREE.Object3D(); root.isHandleRoot = true;
     const handle = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); root.add(handle);
     const off = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); off.visible = false;
     const nested = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); box.add(nested);
@@ -215,8 +215,8 @@ describe('renderer.render 감싸기', () => {
     r.peek = () => [handle.visible, nested.visible];
     r.render(s, cam);
     expect(r.calls).toHaveLength(4);
-    expect(r.calls[0].vis).toEqual([true, true, false, false, true]);  // ①: 기즈모 없음
-    expect(r.calls[3].kids).toEqual([hemi, lamp, root]);               // ④: 조명(깊이 상관없이 훑는 순서) + 기즈모 뿌리
+    expect(r.calls[0].vis).toEqual([true, true, false, false, true]);  // ①: 손잡이 없음
+    expect(r.calls[3].kids).toEqual([hemi, lamp, root]);               // ④: 조명(깊이 상관없이 훑는 순서) + 손잡이 뿌리
     expect(r.calls[3].vis).toEqual([true, true, true]); expect(r.calls[3].peek).toEqual([true, true]);
     restored(r, s, kids);
     expect(s.children).toEqual([box, hemi, root, off, group]);

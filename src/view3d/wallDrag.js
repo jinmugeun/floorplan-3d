@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { wallAxis, placeOnWall } from '../geom/items.js';
 import { dot, sub } from '../geom/vec.js';
 import { seatOpts } from '../geom/wallSwing.js';
-import { LIFT_MAX_MM } from './gizmoLift.js';
 
+export const LIFT_MAX_MM = 8000;   // 속성 패널 '바닥으로부터의 높이'의 최대값(propsPanel.js)과 같다
 export const WALL_MESH_NAMES = new Set(['wall', 'wallFace', 'wallRegion']);
 const SNAP = 10;   // bodyDrag의 DRAG_SNAP_MM과 같은 격자(순환 import를 피해 값만 같다)
 const snap = v => Math.round(v / SNAP) * SNAP;
@@ -65,11 +65,13 @@ export function grabOffset(wall, item, p) {
 // 맞은 벽 점 → 새 자리 패치. side는 점이 벽 중심선의 어느 쪽인가(가운데면 sideHint). t는 기구가 벽 끝 밖으로 나가지 않게 자른다
 // (nearestWallPlacement와 같은 규칙) · z는 10 mm · 0 ~ LIFT_MAX_MM · pos·rot은 placeOnWall(seatOpts — 돌린 각도 유지).
 export function wallDragSeat(wall, item, p, grab, sideHint = item.side) {
-  const { dir, n, len } = wallAxis(wall), v = sub([p[0], p[1]], wall.a), off = dot(v, n);
+  const { dir, n } = wallAxis(wall), v = sub([p[0], p[1]], wall.a), off = dot(v, n);
   const side = Math.abs(off) < 1e-6 ? (sideHint >= 0 ? 1 : -1) : off > 0 ? 1 : -1;
-  const half = item.size[0] / 2, lo = Math.min(half, len / 2), hi = Math.max(len - half, len / 2);
-  const t = len ? Math.max(lo, Math.min(snap(dot(v, dir) - grab.along), hi)) / len : 0;
-  const z = Math.max(0, Math.min(LIFT_MAX_MM, snap(p[2] - grab.h)));
-  const r = placeOnWall(wall, t, side, item.size, seatOpts({ ...item, wallId: wall.id }));
+  return seatAlong(wall, item, snap(dot(v, dir) - grab.along), Math.max(0, Math.min(LIFT_MAX_MM, snap(p[2] - grab.h))), side);
+}
+// 벽 시작점에서 along(mm) 자리 · 밑면 높이 z에 앉힌다. 기구가 벽 끝 밖으로 나가지 않게 자른다. 이동 화살표(handles/move.js)와 크기(handles/resize.js)도 쓴다.
+export function seatAlong(wall, item, along, z, side = item.side) {
+  const { len } = wallAxis(wall), half = item.size[0] / 2, lo = Math.min(half, len / 2), hi = Math.max(len - half, len / 2);
+  const t = len ? Math.max(lo, Math.min(along, hi)) / len : 0, r = placeOnWall(wall, t, side, item.size, seatOpts({ ...item, wallId: wall.id }));
   return { wallId: wall.id, t, side, z, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot };
 }

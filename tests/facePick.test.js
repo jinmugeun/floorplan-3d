@@ -210,11 +210,10 @@ function bothSetup({ mesh = 'floor', withItem = false } = {}) {
   }
   const dragLatch = createDragLatch();          // view3d가 두 피커에 같은 빗장을 준다
   const common = { renderer: { domElement }, getCamera: () => camera, scene, getGroup: () => g, store, ui, requestRender: () => {}, dragLatch };
-  const itemPicker = createItemPicker({ ...common, controls: { enabled: true } });
+  const itemPicker = createItemPicker(common);
   const facePicker = createFacePicker(common);  // 아이템 피커 다음이다
-  const gizmo = scene.children.find(c => c.isTransformControlsRoot).controls;
   return {
-    store, ui, itemPicker, facePicker, gizmo, wallId: f.walls[0].id, roomId: f.rooms[0].id,
+    store, ui, itemPicker, facePicker, dragLatch, wallId: f.walls[0].id, roomId: f.rooms[0].id,
     click: () => {
       domElement.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 100, clientY: 100 }));
       domElement.dispatchEvent(new MouseEvent('pointerup', { button: 0, clientX: 100, clientY: 100 }));
@@ -268,13 +267,12 @@ describe('면 피커와 실물 그룹·다른 피커', () => {
     expect(b.ui.get().selection).toEqual({ type: 'item', id: 'i1' });
   });
 
-  // I-4: TransformControls는 pointerup을 막지 않는다. 빗장이 없으면 기즈모를 살짝 민 드래그가
-  // 아이템 밖에서 끝날 때 뒤 벽이 선택되고 기즈모가 떨어졌다.
-  test('기즈모 드래그로 끝난 클릭은 벽을 고르지 않는다(두 피커가 같은 빗장을 본다)', () => {
+  // I-4: 손잡이 드래그의 pointerup은 두 피커도 듣는다. 빗장이 없으면 손잡이를 살짝 민 드래그가
+  // 아이템 밖에서 끝날 때 뒤 벽이 선택되고 손잡이가 사라졌다.
+  test('손잡이 드래그로 끝난 클릭은 벽을 고르지 않는다(두 피커가 같은 빗장을 본다)', () => {
     const a = bothSetup({ mesh: 'wall' });
     a.ui.set({ selection: { type: 'item', id: 'i1' } });
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: true });
-    a.gizmo.dispatchEvent({ type: 'dragging-changed', value: false });
+    a.dragLatch.arm();
     a.click();
     expect(a.ui.get().selection).toEqual({ type: 'item', id: 'i1' }); // 아이템 피커도 면 피커도 물러난다
     a.click();                                                        // 빗장은 한 번만 쓰인다

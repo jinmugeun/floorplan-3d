@@ -200,17 +200,14 @@ describe('3D 배치', () => {
     expect(a.ghost()).toBeNull();
   });
 
-  test('배치 중에는 기즈모가 붙지 않고 몸체 드래그·선택 클릭이 열리지 않는다', () => {
+  test('배치 중에는 손잡이가 뜨지 않고 몸체 드래그·선택 클릭이 열리지 않는다', () => {
     const a = setup();
-    const id = addItem(a.store, createItem(productById('storage-box'), { pos: [2000.5, 1500.25] }));
-    a.ui.set({ selection: { type: 'item', id } });
-    a.picker.attach({ type: 'item', id });
-    const gizmo = a.scene.children.find(c => c.isTransformControlsRoot).controls;
-    expect(gizmo.object).toBeUndefined();
-    a.ui.set({ tool: 'select' });
-    a.picker.attach({ type: 'item', id });
-    expect(gizmo.object).toBeTruthy();                   // 배치가 끝나면 다시 붙는다
-    a.ui.set({ tool: 'place' });
+    const id = addItem(a.store, createItem(productById('storage-box'), { pos: [2000.5, 1500.25] })), shown = () => !!a.scene.getObjectByName('itemHandles')?.visible;
+    a.ui.set({ mode: 'iso', selection: { type: 'item', id } }); a.body.refresh();
+    expect(shown()).toBe(false);
+    a.ui.set({ tool: 'select' }); a.body.refresh();
+    expect(shown()).toBe(true);                          // 배치가 끝나면 다시 뜬다
+    a.ui.set({ tool: 'place' }); a.body.refresh();
     a.fire('pointerdown', 100, 100, { button: 0 });
     expect(a.body.isDragging()).toBe(false);
   });

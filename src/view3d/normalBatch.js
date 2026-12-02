@@ -8,15 +8,15 @@ import * as THREE from 'three';
 
 // ②에서 숨길 물체인가(순수 — 테스트 대상).
 export function skipInNormalPass(o) {
-  if (o.isTransformControlsRoot || o.isSprite || o.isPoints || o.isLine) return true;
+  if (o.isHandleRoot || o.isSprite || o.isPoints || o.isLine) return true;
   const m = o.material;
   if (!m) return false;
   const off = x => x.transparent || x.visible === false;
   return Array.isArray(m) ? m.some(off) : off(m);
 }
 
-// ④ 겹침인가: 라벨 Sprite · 접힌 점 Points · 기즈모 뿌리 — 모두 depthTest false라 깊이 버퍼 없이 합성 위에 그려도 그림이 같다.
-export const isOverlay = o => !!(o.isSprite || o.isPoints || o.isTransformControlsRoot);
+// ④ 겹침인가: 라벨 Sprite · 접힌 점 Points · 손잡이 뿌리(handles/index.js) — 모두 depthTest false라 깊이 버퍼 없이 합성 위에 그려도 그림이 같다.
+export const isOverlay = o => !!(o.isSprite || o.isPoints || o.isHandleRoot);
 
 // 묶음이 그대로 그릴 수 있는 메시인가: 한 재질 · 전체 그리기 범위 · 위치·법선이 있다(인스턴스·스킨·모프는 MeshNormalMaterial 경로로).
 export const batchable = m => {
@@ -49,6 +49,7 @@ export function sceneWalk(scene, layers, w) {
   (function walk(o, seen, skip) {
     seen = seen && o.visible;
     if (isOverlay(o)) { if (seen) w.over.push(o); return; }
+    if (o.isDragGhost) return;   // 반투명 고스트(bodyDrag.makeGhost)는 ②에 그릴 것이 없다 — 후보에 넣으면 끌기를 열고 닫을 때마다 묶음 전체를 다시 짓는다(신상중 ≈ 0.1 s)
     const on = seen && o.layers.test(layers);
     skip = skip || (seen && skipInNormalPass(o));
     if (on && o.isLight) { w.lights.push(o); if (o.castShadow) lightSig(o, w.sig); }
