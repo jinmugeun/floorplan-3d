@@ -16,7 +16,7 @@ import { field, num, numValue, lenField, readLen, withUnit, colorField, isDuplic
 import { roomAirflow } from '../vent/airflow.js';
 import { ROOM_TYPES } from '../state/roomTypes.js';   // 목록 자체는 상태 계층에 둔다(시방서 등 DOM 아닌 모듈도 쓴다)
 import { applyNumber, setKeepRatio, getKeepRatio, setDivider } from './propsApply.js';
-import { memoCollisions } from '../geom/collide.js';
+import { floorClashes } from '../geom/doorClash.js'; import { isAutoDoor } from '../geom/autoDoor.js'; import { doorRowsHtml, applyDoorField, doorRowsClick } from './doorRows.js';
 import { COLLISION_ITEM, CLAMP_MAX, CLAMP_MIN, LAST_FLOOR, WALL_ITEM_SLIDE_HINT, WALL_ITEM_SWING_HINT } from './messages.js';
 export { lenField, readLen, withUnit } from './fieldUtils.js';
 export { applyNumber };
@@ -71,10 +71,10 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
       const p = productById(it.productId);
       const onWall = !!(it.attach === 'wall' && it.wallId); // 벽 부착 제품의 위치는 벽 위 t로 정해지므로 읽기 전용
       // 겹침은 빨간 테두리만으로는 눈치채기 어렵다(§14.8): 고른 제품이 충돌 중이면 한 줄로 말한다.
-      const clash = store.get().view?.v2?.collision !== false && memoCollisions(f.items).has(it.id);
+      const clash = store.get().view?.v2?.collision !== false && !isAutoDoor(it) && floorClashes(f).has(it.id);   // 자동문은 doorRows가 까닭까지 말한다
       return `<h2>제품 상세 정보</h2>
         ${clash ? `<p class="error">${COLLISION_ITEM}</p>` : ''}
-        <p class="muted">${esc(it.name || p?.name || '제품')} · ${esc(it.code || p?.code || '')}</p>
+        <p class="muted">${esc(it.name || p?.name || '제품')} · ${esc(it.code || p?.code || '')}</p>${doorRowsHtml(f, it, { clash: store.get().view?.v2?.collision !== false })}
         ${field('크기 (W×D×H)', `<output>${fmtSize(it.size)}</output>`)}
         ${p?.price ? field('가격', `<output>${p.price.toLocaleString('ko-KR')}원</output>`) : ''}${productRowsHtml(p)}
         ${field('부착 타입', `<output>${ATTACH_LABELS[it.attach]}</output>`)}
@@ -200,7 +200,7 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
     // focusField만 얹는다. 적용되지 않았으면 rerender가 글자를 모델 값으로 되돌린다(리뷰 I-2b·N-6).
     if (applyMaterialField(store, sel, el)) { rerender(el); return; }   // 마감재 오프셋·각도
     if (applyVentField(store, ui, sel, el)) { rerender(el); return; }   // 설비 속성 · 방 설계 풍량
-    if (applyDuctField(store, sel, el)) { rerender(el); return; }       // 덕트 종류·계통·구간 단면
+    if (applyDuctField(store, sel, el) || applyDoorField(store, sel, el)) { rerender(el); return; }       // 덕트 종류·계통·구간 단면
     if (name === 'bgOpacity') { store.dispatch(d => { d.background.opacity = Number(el.value); }, { record: false }); return; }
     if (name === 'bgVisible') { store.dispatch(d => { d.background.visible = el.checked; }, { record: false }); return; }
     if (name === 'bgLocked') { store.dispatch(d => { d.background.locked = el.checked; }, { record: false }); return; }
@@ -250,7 +250,7 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
     }
   };
   const onClick = ev => {
-    if (ventRowsClick(ui, ev.target)) return;                              // 설비의 "연결된 덕트" 선택
+    if (doorRowsClick(store, ui.get().selection, ev.target) || ventRowsClick(ui, ev.target)) return;                              // 설비의 "연결된 덕트" 선택
     if (ductPanelClick(store, ui, ui.get().selection, ev.target)) return;  // 덕트 구간·댐퍼·연결·삭제
     if (ev.target.name === 'split') { ui.set({ splitWall: true }); return; }
     if (ev.target.name === 'matReplace') { surfaceActions.replaceMaterial?.(targetFor(ui.get().selection, ev.target.dataset.side)); return; }

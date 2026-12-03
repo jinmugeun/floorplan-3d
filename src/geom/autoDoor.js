@@ -1,0 +1,59 @@
+// 자동 슬라이딩도어(2026-12-03 · 사용자 사진 2장: 초록 벽의 외짝 자동문 · 원 무늬 시트지를 붙인 "AI CLASS" 유리문).
+// 아이템 크기 = 지나가는 개구부(너비 × 높이)라 벽 구멍·치수·견적은 다른 문과 똑같다. 틀·기계함·문짝은 그 밖으로 나간다 — 그 자리를 여기서 잰다.
+// 로컬 좌표(mm): 원점 = 개구부 가운데(벽 중심선), +x = 문짝이 열리는 쪽, +y = 앞(레일·단추가 보이는 쪽). 반전(flipH · flipV)이 축을 뒤집는다.
+// door = { open: 0 닫힘 ~ 100 열림, way: 'face' 벽 앞으로 밀림 | 'pocket' 벽 속으로 들어감, glass: 'clear' | 'circle', text: 유리 글자 }.
+// 치수는 사진 비율로 어림했다(문 1000 × 2100 기준): 기둥 70 · 기계함 높이 180 · 벽에서 160 튀어나옴 · 문짝 40.
+import { placeOnWall, wallAxis, RAD } from './items.js';
+import { sub, dot } from './vec.js';
+
+export const DOOR = Object.freeze({ POST: 70, DEPTH: 160, HEAD: 180, TOP: 20, LEAF_T: 40, LAP: 30, TRIM: 15, WALL_T: 200, TEXT_MAX: 20 });
+export const DOOR_WAYS = ['face', 'pocket'], DOOR_GLASS = ['clear', 'circle'];
+export const AUTO_DOOR_IDS = ['door-slide-auto', 'door-slide-auto-circle'];
+export const isAutoDoor = it => it?.kind === 'door' && AUTO_DOOR_IDS.includes(it.productId);   // geom은 카탈로그를 읽지 않는다(트렌치와 같다)
+
+export const doorDefaults = productId => ({ open: 0, way: 'face', glass: productId === 'door-slide-auto-circle' ? 'circle' : 'clear', text: '' });
+// normalizeItem이 부른다: 자동문만 door를 갖고(없으면 제품 기본값), 다른 아이템의 door는 버린다.
+export function normDoor(out) {
+  if (!isAutoDoor(out)) { if ('door' in out) delete out.door; return out; }
+  const b = doorDefaults(out.productId), s = out.door && typeof out.door === 'object' ? out.door : {}, n = Number(s.open);
+  out.door = {
+    open: Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : b.open,
+    way: DOOR_WAYS.includes(s.way) ? s.way : b.way, glass: DOOR_GLASS.includes(s.glass) ? s.glass : b.glass,
+    text: typeof s.text === 'string' ? s.text.replace(/\s+/g, ' ').trim().slice(0, DOOR.TEXT_MAX) : b.text,
+  };
+  return out;
+}
+
+// 문 앞(레일 쪽)에 선 사람이 볼 때 오른쪽으로 열리는가. 반전 하나면 거울이라 왼쪽이고, 둘 다면 다시 오른쪽이다(글자도 이 규칙으로 바로 세운다).
+export const opensRight = it => !!it.flipH === !!it.flipV;
+export const doorTop = it => (isAutoDoor(it) ? DOOR.TOP + DOOR.HEAD : 0);   // 개구부 윗면 위로 나가는 높이(주황 점·이름표 자리)
+
+// 로컬 x 자리: 틀 [x0, x1] · 닫힌 문짝 [l0, l1] · 다 열 때 미끄러지는 거리 travel(열면 개구부가 온전히 트인다).
+export function doorLayout(w, way = 'face') {
+  const hw = w / 2, { POST, LAP } = DOOR;
+  if (way === 'pocket') return { x0: -hw - POST, x1: hw + POST, l0: -hw, l1: hw + LAP, travel: w };
+  const travel = w + LAP;
+  return { x0: -hw - LAP - POST, x1: hw + LAP + travel + POST, l0: -hw - LAP, l1: hw + LAP, travel };
+}
+
+// 자동문이 벽 밖에서 차지하는 상자(아이템 꼴 { pos, size, rot, z } — 겹침 검사 · 2D 테두리 · 2D 클릭). 벽 속으로 들어가는 문은 벽과 테두리 두께뿐이다.
+export function doorBox(item, wallT = DOOR.WALL_T) {
+  const [w, , h] = item.size, L = doorLayout(w, item.door?.way), pocket = item.door?.way === 'pocket';
+  const d = pocket ? wallT + DOOR.TRIM * 2 : DOOR.DEPTH;
+  const x = ((L.x0 + L.x1) / 2) * (item.flipH ? -1 : 1), y = (pocket ? 0 : wallT / 2 + d / 2) * (item.flipV ? -1 : 1);
+  const c = Math.cos(RAD(item.rot)), s = Math.sin(RAD(item.rot));
+  return { pos: [item.pos[0] + x * c - y * s, item.pos[1] + x * s + y * c], size: [L.x1 - L.x0, d, h + DOOR.TOP + DOOR.HEAD], rot: item.rot, z: item.z };
+}
+
+// 벽에 다시 앉힐 때 자동문의 앞면을 지킨다: nearestWallPlacement는 점이 벽 중심선의 어느 쪽인지로 앞면을 고르는데, 문은 늘 중심선 위에 있어
+// 조금만 흔들려도 틀이 벽 반대편으로 넘어갔다 온다. 점이 벽면을 SIDE_PULL 넘게 벗어났을 때만 그쪽으로 넘긴다.
+export const SIDE_PULL = 120;
+export function steadySide(item, hit, walls, p) {
+  const w = hit && isAutoDoor(item) ? walls.find(x => x.id === hit.wallId) : null;
+  if (!w || hit.side === item.side || (hit.wallId !== item.wallId && item.wallId)) return hit;
+  const off = Math.abs(dot(sub(p, w.a), wallAxis(w).n));
+  return off > w.thickness / 2 + SIDE_PULL ? hit : { ...hit, side: item.side, ...placeOnWall(w, hit.t, item.side, item.size, { embed: true }) };
+}
+
+// 로컬 +x의 벽 축 방향 부호(벽 a→b와 같으면 1).
+export const slideSign = it => (it.side >= 0 ? 1 : -1) * (it.flipH ? -1 : 1);

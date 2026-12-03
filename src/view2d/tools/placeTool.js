@@ -6,7 +6,7 @@ import { DROP_NEEDS_WALL } from '../../ui/messages.js';
 // 배치 고스트(반투명 제품 + 스냅 가이드 점선) 그리기. placeTool과 structTool이 나눠 쓴다(§13.2).
 export function drawGhost(ctx, v, ghost) {
   if (!ghost?.item) return;
-  drawItem(ctx, v, ghost.item, { alpha: 0.6, outline: v.COLORS.wallSel, labels: false });
+  drawItem(ctx, v, ghost.item, { alpha: 0.6, outline: v.COLORS.wallSel, labels: false, wallT: ghost.wallT });
   for (const g of ghost.guides ?? []) {
     const [w, h] = [ctx.canvas.clientWidth || ctx.canvas.width, ctx.canvas.clientHeight || ctx.canvas.height];
     ctx.save(); ctx.strokeStyle = v.COLORS.guide; ctx.setLineDash([8, 6]); ctx.beginPath();

@@ -65,7 +65,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   const refreshHandles = () => bodyDrag?.refresh();
   // 컷어웨이가 감춘 벽을 모두 되돌린다(1인칭·투영 뷰는 벽을 숨기지 않는다). 밑동 윤곽만 계속 숨긴다.
   const showAllWalls = () => group?.children.forEach(m => { if (m.userData.wallId) m.visible = m.name !== 'wallFoot'; });
-  const dragLatch = createDragLatch(); const poseFast = createPoseFastPath({ store, getGroup: () => group, isVisible: () => gate.isVisible() && mode !== 'fp' }); // 빗장: 손잡이 드래그가 끝난 클릭은 두 피커 모두 무시한다 · 빠른 길: 기구 하나의 자세만 바뀌면 다시 짓지 않는다(poseFast.js · 1인칭은 충돌 상자를 지을 때 만들어 제외)
+  const dragLatch = createDragLatch(); const poseFast = createPoseFastPath({ store, requestRender: () => requestRender(), getGroup: () => group, isVisible: () => gate.isVisible() && mode !== 'fp' }); // 빗장: 손잡이 드래그가 끝난 클릭은 두 피커 모두 무시한다 · 빠른 길: 기구 하나의 자세만 바뀌면 다시 짓지 않는다(poseFast.js · 1인칭은 충돌 상자를 지을 때 만들어 제외)
   const picker = createItemPicker({ renderer, getCamera: () => ov.camera() ?? camera, store, ui, getGroup: () => group, getMode: () => mode, openMenu, itemActions, dragLatch });
   // 아이템 피커 다음에 등록한다: 아이템을 맞히지 못한 클릭이 비워 놓은 선택을 면 피커가 덮어쓴다.
   const facePicker = createFacePicker({ renderer, getCamera: () => ov.camera() ?? camera, scene, getGroup: () => group, store, ui, openMenu, surfaceActions, getMode: () => mode, requestRender, dragLatch });

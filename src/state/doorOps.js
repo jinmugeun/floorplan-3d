@@ -1,0 +1,22 @@
+// 자동문 조작(2026-12-03): 속성 패널(ui/doorRows)과 3D 문 아래 줄(view3d/doorBar)이 같은 함수를 지난다. 한 번 = 되돌리기 한 단계.
+import { activeFloor } from './schema.js';
+import { updateItem } from './floorOps.js';
+import { isAutoDoor, opensRight } from '../geom/autoDoor.js';
+
+const doorOf = (store, id) => { const it = activeFloor(store.get()).items.find(x => x.id === id); return isAutoDoor(it) ? it : null; };
+// 열림 · 문짝 방식 · 유리 · 글자. 같은 값이면 쓰지 않는다(빈 되돌리기 단계를 만들지 않게).
+export function setDoor(store, id, patch) {
+  const it = doorOf(store, id);
+  if (!it || Object.keys(patch).every(k => it.door[k] === patch[k])) return store.get();
+  return updateItem(store, id, { door: { ...it.door, ...patch } });
+}
+// 문 앞에서 볼 때 열리는 방향.
+export function setDoorWay(store, id, right) {
+  const it = doorOf(store, id);
+  return it && opensRight(it) !== !!right ? updateItem(store, id, { flipH: !it.flipH }) : store.get();
+}
+// 틀·단추를 벽 반대편으로. 문짝이 들어가는 자리(벽의 같은 쪽)는 그대로다.
+export function flipDoorFace(store, id) {
+  const it = doorOf(store, id);
+  return it ? updateItem(store, id, { flipV: !it.flipV }) : store.get();
+}

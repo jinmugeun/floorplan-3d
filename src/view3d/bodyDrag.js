@@ -18,6 +18,8 @@ import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽�
 import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat, seatAlong } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 import { createReadout } from './dragReadout.js';
 import { createItemHandles, canHandle } from './handles/index.js';
+import { isAutoDoor, doorTop } from '../geom/autoDoor.js';   // 자동 슬라이딩도어(2026-12-03): 몸체를 잡고 벽을 따라 민다 · 아래 줄
+import { createDoorBar, doorDragText } from './doorBar.js';
 import { createItemToolbar } from './itemToolbar.js';   // 기구 아래 줄: 이동 · 돌리기 · 크기
 import { wallFrontView, flyCamera } from './frontView.js';
 import { runWhenIdle } from './rebuildGate.js';
@@ -80,6 +82,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   // 손잡이는 이 파일의 리스너보다 먼저 건다(캡처 단계 — 보이는 손잡이를 몸체 끌기보다 먼저 잡는다). 끄는 동안 줄은 숨긴다.
   const handles = createItemHandles({ renderer, getCamera, scene, store, getGroup, controls, requestRender, dragLatch, keepRatio: () => keep, isPlan: () => getMode() === 'plan', onStart: () => toolbar.setBusy(true), onEnd: () => { toolbar.setBusy(false); onEnd(); }, onMode: () => toolbar.sync() });
   const toolbar = createItemToolbar({ renderer, getCamera, store, handles, canShow: shown, canFront: () => getMode() !== 'plan', onFront: flyFront, getKeep: () => keep, setKeep: v => { keep = v; } });
+  const doorBar = createDoorBar({ renderer, getCamera, store, canShow: it => editable() && selected()?.id === it.id && !it.locked && itemVisible3(it, store.get().view?.v3 ?? {}) });
   controls?.addEventListener?.('change', handles.fit);   // 카메라가 움직이면 손잡이를 화면 크기에 다시 맞춘다
   const readout = createReadout();
   const showReadout = (ev, move) => readout.show(handles.textFor({ move }, drag.base, drag.preview ?? {}), ev.clientX, ev.clientY);
@@ -91,7 +94,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   };
   const meshFor = id => itemMeshOf(getGroup(), id);
   // 문·창의 주황 점 자리: 윗면 위 SLIDE_LIFT
-  const placeHandle = it => { handle.position.copy(toThree([it.pos[0], it.pos[1], it.z + it.size[2] + SLIDE_LIFT])); handle.updateMatrixWorld(); };
+  const placeHandle = it => { handle.position.copy(toThree([it.pos[0], it.pos[1], it.z + it.size[2] + doorTop(it) + SLIDE_LIFT])); handle.updateMatrixWorld(); };
   const setRay = ev => {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / (r.width || 1)) * 2 - 1, -((ev.clientY - r.top) / (r.height || 1)) * 2 + 1);
@@ -120,15 +123,19 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   // 잠긴 아이템에는 아무것도 없다(움직일 수 없는 것에 손잡이를 주지 않는다). 편집할 수 없는 고정
   // 투영 뷰(정면·평면 도면)도 같고(리뷰 I-1), 숨긴 아이템도 같다(M-3: 보이지 않는 것을 끌지 않는다).
   function refresh() {
-    dropHandle();
     const it = selected();
-    if (it && !it.locked && it.attach === 'wall' && it.wallId && !canSwing(it) && editable() && itemVisible3(it, store.get().view?.v3 ?? {})) {
+    const dot = !!it && !it.locked && it.attach === 'wall' && !!it.wallId && !canSwing(it) && editable() && itemVisible3(it, store.get().view?.v3 ?? {});
+    // 같은 문이면 점을 다시 쓴다: 새 메시를 넣을 때마다 윤곽선 묶음(normalBatch) 전체를 다시 지어 여닫기가 0.1 s 멈췄다(신상중 — 2026-12-03).
+    if (handle && (!dot || handle.userData.itemId !== it.id)) dropHandle();
+    if (dot && handle) placeHandle(it);
+    else if (dot) {
       handle = new THREE.Mesh(new THREE.SphereGeometry(SLIDE_HANDLE_R, 16, 12), new THREE.MeshBasicMaterial({ color: SLIDE_COLOR }));
       handle.name = 'slideHandle';
       handle.userData.itemId = it.id; handle.userData.editOnly = true;   // 렌더샷에는 찍지 않는다
       placeHandle(it);   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
       scene.add(handle);
     }
+    if (isAutoDoor(it)) doorBar.show(it); else doorBar.hide();
     if (it && shown(it)) {
       handles.show(it); toolbar.show(it);
       if (renderer.compile && ready?.mesh !== meshFor(it.id)) runWhenIdle(() => { if (alive && selected()?.id === it.id) prepareGhost(it.id); });
@@ -156,7 +163,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     const onWall = it.attach === 'wall' && !!it.wallId, w = onWall && canSwing(it) ? floor().walls.find(x => x.id === it.wallId) : null;
     if (onBody && onWall) {
       const p = w && getMode() !== 'plan' ? wallPlaneHit(ray, w, it.side) : null;
-      if (!w) return;
+      if (!w && !isAutoDoor(it)) return;
       if (p) {
         drag = { id: it.id, base: it, onWall: true, grab: grabOffset(w, it, p), wallId: w.id, side: it.side, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
         if (controls) controls.enabled = false;
@@ -165,11 +172,13 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       }
     }
     const y = mesh ? mesh.position.y : handle.position.y;
-    const at = dragPointOnPlane(ray, y);
+    // 자동문: 눈높이에서 정면으로 보면 바닥 평행면과는 먼 곳에서 만나 튄다 — 벽면에 비친 점을 쓴다(위에서 보면 예전처럼 평면).
+    const dw = isAutoDoor(it) ? floor().walls.find(x => x.id === it.wallId) : null, face = !!dw && getMode() !== 'plan' && !!wallPlaneHit(ray, dw, it.side);
+    const at = face ? wallPlaneHit(ray, dw, it.side) : dragPointOnPlane(ray, y);
     if (!at) return;
     // base는 시작 시점의 아이템이다: 드래그 중에는 store에 쓰지 않으므로(I-4) 끝까지 유효하고,
     // 취소가 되돌릴 자리(pos·rot)도 여기 있다. wasEnabled는 드래그를 열기 전의 궤도 조작 상태다.
-    drag = { id: it.id, base: it, slide: onHandle || onWall, rail: w, y, grab: at, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
+    drag = { id: it.id, base: it, slide: onHandle || onWall, rail: w ?? dw, face, y, grab: at, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
     if (controls) controls.enabled = false;   // 궤도 회전이 같은 드래그를 함께 먹지 않게(손잡이와 같은 규칙)
     // 활성 포인터가 아닌 id는 NotFoundError를 던진다(리뷰 m-3 · 합성 포인터 이벤트). 캡처는 "있으면
     // 좋은 것"이지 드래그의 계약이 아니다 — 놓쳤다고 pointerdown이 예외로 끝나서는 안 된다.
@@ -189,7 +198,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!drag.open) {
       if (Math.hypot(ev.clientX - drag.px[0], ev.clientY - drag.px[1]) <= DRAG_MIN_PX) return;
       drag.open = true;
-      toolbar.setBusy(true);
+      toolbar.setBusy(true); doorBar.setBusy(true);
       dragLatch?.arm();            // 드래그로 끝난 pointerup 하나는 두 피커가 함께 먹는다
       store.beginTransaction();    // 한 드래그 = 되돌리기 한 단계
       const mesh = meshFor(drag.id);
@@ -204,7 +213,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       showPreview(); showReadout(ev, 'wall'); requestRender();
       return;
     }
-    const at = dragPointOnPlane(ray, drag.y);
+    const at = drag.face ? wallPlaneHit(ray, drag.rail, drag.base.side) : dragPointOnPlane(ray, drag.y);
     if (!at) return;
     const p = [drag.from[0] + (at[0] - drag.grab[0]), drag.from[1] + (at[1] - drag.grab[1])];
     // §15.2를 3D에도(리뷰 I-4): 여기서는 dispatch하지 않는다. 10 mm마다 쓰면 sceneSignature가
@@ -217,7 +226,8 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!next) return;             // 벽에서 300 mm 밖: 이동을 무시한다(부착을 풀지 않는다 — §17.5)
     drag.preview = next;
     showPreview();
-    showReadout(ev, drag.slide ? 'wall' : 'floor');
+    if (isAutoDoor(drag.base) && drag.rail) readout.show(doorDragText({ base: drag.base, patch: next, wall: drag.rail, walls: floor().walls, camera: getCamera(), units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
+    else showReadout(ev, drag.slide ? 'wall' : 'floor');
     requestRender();
   }
 
@@ -225,7 +235,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!drag || (ev?.type === 'pointerup' && ev.button !== 0)) return;   // 오른쪽 버튼을 떼는 것은 이 드래그의 끝이 아니다(M-6)
     const { id, open, preview, wasEnabled } = drag;
     drag = null;
-    dropGhost(); readout.hide(); toolbar.setBusy(false);
+    dropGhost(); readout.hide(); toolbar.setBusy(false); doorBar.setBusy(false);
     if (controls) controls.enabled = wasEnabled;   // 드래그 전 값으로만 되돌린다(고정 투영 뷰의 잠금을 되살리지 않는다 — 리뷰 I-1)
     if (open) {
       // 드래그당 dispatch는 이 하나다. 트랜잭션 안이므로 record: false이고 endTransaction이 그것을
@@ -247,7 +257,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     const { open, wasEnabled } = drag;
     if (open) { drag.preview = null; showPreview(); }
     drag = null;
-    dropGhost(); readout.hide(); toolbar.setBusy(false);
+    dropGhost(); readout.hide(); toolbar.setBusy(false); doorBar.setBusy(false);
     if (controls) controls.enabled = wasEnabled;
     if (open) { store.cancelTransaction(); ev.stopPropagation(); ev.preventDefault(); }
     requestRender();
@@ -268,7 +278,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       renderer.domElement.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey, true);
       controls?.removeEventListener?.('change', handles.fit);
-      alive = false; stopFly(); dropHandle(); dropGhost(); dropReady(); readout.destroy(); toolbar.destroy(); handles.destroy();
+      alive = false; stopFly(); dropHandle(); dropGhost(); dropReady(); readout.destroy(); toolbar.destroy(); doorBar.destroy(); handles.destroy();
     },
   };
 }

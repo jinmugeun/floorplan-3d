@@ -214,9 +214,9 @@ test('[더 보기 (n)]은 그 칩으로 들어가 칩의 타일을 전부 보여
   expect(more.textContent).toBe(LIB_MORE(all.length - GRID_PER_CHIP));
   expect(more.getAttribute('aria-label')).toBe(LIB_MORE_LABEL(WASH, all.length - GRID_PER_CHIP));   // 스크린 리더가 어느 칩의 더 보기인지 읽는다
   for (const c of CATEGORIES) if (productsIn(c.name).length <= GRID_PER_CHIP) expect(el.querySelector(`[data-more="${c.name}"]`), c.name).toBeNull();
-  // 건축 요소 = 문 6 · 창 3 · 기둥 2 · 개구부 · 트렌치 덮개 4 · 그레이팅 6(2026-12-01) = 22장 → 더 보기 10
+  // 건축 요소 = 문 8 · 창 3 · 기둥 2 · 개구부 · 트렌치 덮개 4 · 그레이팅 6(2026-12-01) · 자동문 2(2026-12-03) = 24장 → 더 보기 12
   expect(el.querySelector('[data-more="건축 요소"]').textContent).toBe(LIB_MORE(productsIn('건축 요소').length - GRID_PER_CHIP));
-  expect(productsIn('건축 요소')).toHaveLength(22);
+  expect(productsIn('건축 요소')).toHaveLength(24);
   more.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   expect(panel.state.category).toBe(WASH);
   expect(el.querySelectorAll('.tile')).toHaveLength(all.length);

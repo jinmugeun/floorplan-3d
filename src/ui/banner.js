@@ -3,7 +3,7 @@
 // 규칙만 안다: 스토어·ui 구독은 셸이 하고, 바뀔 때마다 render()를 부른다.
 import { esc } from '../util/html.js';
 import { activeFloor } from '../state/schema.js';
-import { memoCollisions } from '../geom/collide.js';
+import { floorClashes } from '../geom/doorClash.js';
 import { COLLISION_BANNER, COLLISION_BANNER_QUIET, FP_BANNER, FP_EXIT, FIRST_ROOM_HINT, DXF_OPEN_ENDS, DXF_OPEN_ENDS_VIEW } from './messages.js';
 
 // 드래그가 끝났다고 볼 이벤트. lostpointercapture까지 받아 두면 캡처가 풀리는 경로도 놓치지 않는다.
@@ -23,7 +23,7 @@ export function createBanner({ store, ui, el, stack = null, tool = () => null, o
   const collisionCount = () => {
     const s = store.get();
     if (s.view?.v2?.collision === false) return 0;
-    return memoCollisions(activeFloor(s)?.items ?? []).size;
+    return floorClashes(activeFloor(s)).size;
   };
   // 충돌 문구는 "빨간 테두리 제품을 옮겨 주세요"다. 다만 "실시간 충돌 감지"(v2.collisionLive)를 끈 채로
   // 끌고 있는 동안에는 2D가 빨간 테두리를 감추므로(view2d.js), 그 사이에만 그 절을 뺀 문구를 쓴다.

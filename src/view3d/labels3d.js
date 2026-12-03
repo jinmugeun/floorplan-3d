@@ -14,6 +14,7 @@ import { placeLabels, itemNameLabel } from '../view2d/labels2d.js';
 import { labelDensity } from '../ui/prefs.js';
 import { cachedTexture, setLabelCanvasFactory, clearLabelCache } from './labelTexture.js';
 import { syncLabelDots, LABEL_DOT_TEXT, LABEL_DOT_H, LABEL_DOTS_NAME } from './labelDots.js';
+import { doorTop } from '../geom/autoDoor.js';
 import { wallPose } from '../geom/wallSwing.js';   // 기울인 벽걸이의 이름표는 돌린 모양 위(2026-12-02)
 // 부르는 쪽(build.js·view3d.js·테스트)은 예전처럼 이 파일 하나만 보면 된다.
 export { setLabelCanvasFactory, clearLabelCache, syncLabelDots, LABEL_DOT_TEXT, LABEL_DOT_H, LABEL_DOTS_NAME };
@@ -93,7 +94,7 @@ export function buildLabels(floor, view = {}, { density = labelDensity() } = {})
       const s = eq ? labelSprite(equipLabel(it)) : labelSprite(itemNameLabel(it), { color: ITEM_COLORS.label });
       if (!s) continue;
       const ps = wallPose(it);
-      s.position.copy(toThree([ps.pos[0], ps.pos[1], ps.top + LABEL_LIFT]));
+      s.position.copy(toThree([ps.pos[0], ps.pos[1], ps.top + doorTop(it) + LABEL_LIFT]));   // 자동문은 기계함 위에
       s.userData.itemId = it.id;
       s.userData.kind = eq ? 'equip' : 'itemName';     // 설비 번호는 덕트 단면보다 높고, 이름은 맨 끝(§15.12)
       g.add(s);

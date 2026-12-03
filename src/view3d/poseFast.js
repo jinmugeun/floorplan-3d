@@ -10,7 +10,9 @@
 // 하는 일: 아이템 오브젝트를 새 자세로(previewItemMesh — items3d와 같은 식) · 이름표를 새 윗점 위로. 서명은 부르는 쪽이 받아들인다(gate.accept).
 import { activeFloor } from '../state/schema.js';
 import { canSwing, wallPose } from '../geom/wallSwing.js';
-import { memoCollisions } from '../geom/collide.js';
+import { floorClashes } from '../geom/doorClash.js';
+import { isAutoDoor } from '../geom/autoDoor.js';
+import { slideLeaf } from './doorMotion.js';
 import { isFloorInset } from '../geom/grating.js';
 import { previewItemMesh, itemMeshOf } from './pick3d.js';
 
@@ -21,8 +23,8 @@ const rest = s => { const f = activeFloor(s) ?? {}; return JSON.stringify([f.wal
 const free = it => it.kind === 'product' && !it.wallId && !isFloorInset(it);
 const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
 
-// 앞뒤 상태가 "기구 하나의 자세만" 다르면 바뀐(뒤) 아이템, 아니면 null.
-export function poseOnlyChange(prev, next) {
+// 앞뒤 상태에서 아이템이 정확히 하나만 다르면 [앞, 뒤], 아니면 null.
+function oneChanged(prev, next) {
   if (!prev || !next || prev === next) return null;
   const a = activeFloor(prev)?.items ?? [], b = activeFloor(next)?.items ?? [];
   if (a.length !== b.length) return null;
@@ -33,25 +35,40 @@ export function poseOnlyChange(prev, next) {
     if (hit !== null) return null;
     hit = i;
   }
-  if (hit === null) return null;
-  const x = a[hit], y = b[hit];
+  return hit === null ? null : [a[hit], b[hit]];
+}
+
+// 앞뒤 상태가 "기구 하나의 자세만" 다르면 바뀐(뒤) 아이템, 아니면 null.
+export function poseOnlyChange(prev, next) {
+  const pair = oneChanged(prev, next);
+  if (!pair) return null;
+  const [x, y] = pair, b = activeFloor(next).items;
   if (y.kind === 'equipment' || !((canSwing(x) && canSwing(y)) || (free(x) && free(y)))) return null;
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (!POSE.has(k) && JSON.stringify(x[k]) !== JSON.stringify(y[k])) return null;
   const v3 = next.view?.v3 ?? {};
   if (v3.dims || v3.gapDims || rest(prev) !== rest(next)) return null;
-  if (v3.collision !== false && !canSwing(y) && !sameSet(memoCollisions(a), memoCollisions(b))) return null;
+  if (v3.collision !== false && (!canSwing(y) || b.some(isAutoDoor)) && !sameSet(floorClashes(activeFloor(prev)), floorClashes(activeFloor(next)))) return null;   // 벽걸이는 자동문이 열릴 자리에 걸릴 수 있다
   return y;
+}
+// 자동문 하나의 열림만 바뀌었으면(2026-12-03 — [열기] · 되돌리기) 그 문, 아니면 null. 문짝만 밀면 되니 장면을 다시 짓지 않는다.
+export function doorOpenChange(prev, next) {
+  const pair = oneChanged(prev, next);
+  if (!pair || !isAutoDoor(pair[0]) || !isAutoDoor(pair[1]) || pair[0].door.open === pair[1].door.open || rest(prev) !== rest(next)) return null;
+  const bare = it => JSON.stringify({ ...it, door: { ...it.door, open: 0 } });
+  return bare(pair[0]) === bare(pair[1]) ? pair[1] : null;
 }
 
 // store 구독에서 부른다: 매번 직전 상태를 기억하고, 자세만 바뀌었으면 옮기고 true. 3D가 숨겨져 있으면 하지 않는다(보일 때 문이 다시 짓는다).
-export function createPoseFastPath({ store, getGroup, isVisible }) {
+export function createPoseFastPath({ store, getGroup, isVisible, requestRender = () => {} }) {
   let prev = store.get();
   return {
     tryApply() {
       const next = store.get(), old = prev;
       prev = next;
       if (!isVisible()) return false;
-      const it = poseOnlyChange(old, next), g = getGroup();
+      const g = getGroup(), door = g && doorOpenChange(old, next);
+      if (door) return slideLeaf(itemMeshOf(g, door.id), door, { requestRender });
+      const it = poseOnlyChange(old, next);
       const obj = it && g ? itemMeshOf(g, it.id) : null;
       if (!obj) return false;
       previewItemMesh(obj, it);

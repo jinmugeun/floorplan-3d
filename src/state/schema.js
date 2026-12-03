@@ -1,4 +1,4 @@
-import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { normWallAngles } from '../geom/wallSwing.js';
+import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { normWallAngles } from '../geom/wallSwing.js'; import { normDoor } from '../geom/autoDoor.js';
 import { detectRooms, ROOM_FLOOR_COLOR, ROOM_CEILING_COLOR } from '../geom/rooms.js';
 import { materialById } from '../materials/catalog.js';
 import { normalizeEquipProps, hoodCmh } from '../vent/equipment.js';
@@ -104,7 +104,7 @@ export function normalizeItem(it) {
     side: src.side === -1 ? -1 : 1,
     flipH: !!src.flipH, flipV: !!src.flipV, locked: !!src.locked, hidden: !!src.hidden,
   };
-  normWallAngles(out);   // 벽걸이 각도 셋(swing · tilt · roll — 2026-12-02 · geom/wallSwing.js): 0 · 벽 없음 · 문·창은 버린다
+  normDoor(normWallAngles(out));   // 자동문의 door(열림 · 방식 · 유리 · 글자 — 2026-12-03) · 벽걸이 각도 셋(swing · tilt · roll — 2026-12-02 · geom/wallSwing.js): 0 · 벽 없음 · 문·창은 버린다
   // 설비(kind: 'equipment')만 props를 갖는다(아키텍처 §11.1). 후드 풍량은 표시 전용 파생값이라
   // 크기·면풍속이 바뀔 때마다 여기서 다시 계산한다 — updateItems도 이 함수를 지나므로 어긋날 수 없다.
   if (out.kind === 'equipment') {

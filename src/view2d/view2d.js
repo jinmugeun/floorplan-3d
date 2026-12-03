@@ -5,7 +5,7 @@ import { roomInnerPolygon, pointInPolygon } from '../geom/rooms.js';
 import { fmtLen, fmtArea } from '../util/units.js';   // api로 도구·라벨에 넘긴다
 import { drawItems, ITEM_DRAG_KINDS, previewFloor, dragPreview } from './items2d.js';
 import { drawDucts } from './ducts2d.js';
-import { memoCollisions, collidingFor } from '../geom/collide.js';
+import { floorClashes, dragClashes } from '../geom/doorClash.js';
 import { drawWalls } from './walls2d.js';
 import { collectLabels, placeLabels, drawLabels, ductObstacles } from './labels2d.js';
 
@@ -154,7 +154,7 @@ export function createView2D(canvas, store, ui, { readonly = false, labels = tru
     const liveOff = v2.collisionLive === false && ITEM_DRAG_KINDS.has(tool?.getDrag?.()?.kind);
     // 드래그 중에는 끌고 있는 것만 비교한다(§15.2). 드래그 밖에서는 예전처럼 캐시된 전체 판정이다.
     const collisions = readonly || v2.collision === false || liveOff ? null
-      : preview ? collidingFor(pf.items, [...preview.keys()]) : memoCollisions(f.items);
+      : preview ? dragClashes(pf, [...preview.keys()]) : floorClashes(f);
     drawItems(ctx, api, pf, { sel, flags: v2, collisions, labels: labels && !readonly, shown, dim: soloRoom ? it => (pointInPolygon(it.pos, soloRoom.points) ? 1 : 0.25) : null });
     // 단일 공간 모드·배경 추적의 흐리기는 라벨에도 이어진다(방 루프에서 라벨을 뺐으므로
     // 여기서 같은 계수를 다시 준다 — 다른 방 이름이 또렷하게 남으면 모드의 뜻이 사라진다).

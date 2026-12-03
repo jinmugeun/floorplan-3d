@@ -39,6 +39,7 @@ export function warmFloor() {
   const items = [
     on('door-swing-900', 0.25),
     on('window-slide-1200', 0.7),
+    on('door-slide-auto-circle', 0.4, { wallId: walls[2].id }),   // 자동문의 윤나는 스테인리스 · 맑은 유리 · 시트지(2026-12-03)
     createItem(productById('column-square'), { pos: [600, 600] }),
     createItem(productById('hood-box'), { pos: [2000, 1500], z: 1800, props: { type: 'hood', no: 1 } }),
     createItem(productById('fridge-2door'), { pos: [3200, 2200], name: '예열 이름' }),

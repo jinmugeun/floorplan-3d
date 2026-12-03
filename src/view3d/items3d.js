@@ -5,7 +5,9 @@ import { toThree } from './build.js';
 import { productById } from '../products/catalog.js';
 import { itemVisible } from '../view2d/items2d.js';
 import { RAD } from '../geom/items.js';
-import { memoCollisions } from '../geom/collide.js';
+import { floorClashes } from '../geom/doorClash.js';
+import { isAutoDoor } from '../geom/autoDoor.js';
+import { buildAutoDoor } from './autoDoor3d.js';   // 자동 슬라이딩도어(2026-12-03)
 import { shapeFor, itemMaterial, ITEM_EDGE_COLOR } from './itemShapes.js';
 import { perfSettings } from './perfMode.js';
 import { templateOf, requestAsset, fitClone, assetsChanged } from './itemAssets.js';
@@ -26,7 +28,11 @@ export const COLLIDE_COLOR = '#e5484d';   // 2D의 빨간 테두리와 같은 �
 export function paintItem(obj, color) {
   let shared = false;
   obj.traverse(o => { if (o.userData.shared) shared = true; else if (o.material?.color) o.material.color.set(color); });
-  if (shared && obj.userData.assetSize && !obj.getObjectByName('collideBox')) obj.add(collideBox({ id: obj.userData.itemId, size: obj.userData.assetSize }, color));
+  if (shared && obj.userData.assetSize && !obj.getObjectByName('collideBox')) {
+    const line = collideBox({ id: obj.userData.itemId, size: obj.userData.assetSize }, color);
+    if (obj.userData.assetOffset) line.position.set(...obj.userData.assetOffset);   // 자동문: 상자가 개구부가 아니라 틀을 두른다
+    obj.add(line);
+  }
 }
 
 // 충돌 표시 상자 선: 아이템 로컬 원점(= 아이템 중심)에 아이템 size 그대로. 지오메트리·재질은 이 아이템 전용이라(perMesh)
@@ -83,7 +89,7 @@ function assetGroup(tpl, item) {
 // assets(2026-10-13 · 계획 15 Task B): 제품에 asset이 있으면 늘 모델이다(LOD 없음 — 근거는 itemAssets.js 머리). 템플릿이 아직 없으면
 // 요청만 걸고 이번에는 상자로 선다 — 도착하면 view3d가 다시 짓는다. v3.assets 토글·셰이더 예열은 false(요청도 없다) — 성능 모드는 모델을 유지한다(perfMode.js).
 // product는 테스트 주입용이다(기본은 카탈로그).
-export function itemMesh(item, { edges = false, assets = true, product = productById(item.productId) } = {}) {
+export function itemMesh(item, { edges = false, assets = true, product = productById(item.productId), wallT } = {}) {
   if (item.kind === 'opening') return null;
   const useAsset = assets && !!product?.asset;
   const tpl = useAsset ? templateOf(product.id) : null;
@@ -92,7 +98,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 바닥에 묻힌 덮개(트렌치 · 그레이팅 — 2026-12-01)는 바닥과 같은 높이의 무늬 판(inset3d.js · 턱 없음)
   const inset = !tpl && isFloorInset(item);
   const spec = tpl || inset ? null : shapeSpecFor(item, product);
-  const obj = tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
+  const obj = isAutoDoor(item) ? buildAutoDoor(item, { wallT }) : tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
   // 벽걸이 숙이기·눕히기(2026-12-02 · geom/wallSwing.wallPose): 설치 자리를 축으로 YXZ 회전 · 기울이지 않았으면 옛 식 그대로(rotation.y만)
   const ps = wallPose(item);
   obj.position.copy(toThree([ps.pos[0], ps.pos[1], ps.h]));
@@ -103,7 +109,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 이것이 없으면 후드 슬릿·냉장고 손잡이·침대 헤드보드가 2D와 3D에서 반대쪽에 온다.
   obj.scale.set(item.flipH ? -1 : 1, 1, item.flipV ? -1 : 1);
   obj.name = 'item';
-  if (edges && !tpl && !spec && !inset) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
+  if (edges && !tpl && !spec && !inset && !isAutoDoor(item)) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
   // 레이캐스트가 자식을 맞혀도 어느 아이템인지 알 수 있게 모든 자손에 id를 박는다(엣지 선까지).
   obj.traverse(o => { o.userData.itemId = item.id; });
   return obj;
@@ -119,10 +125,10 @@ export function buildItems(floor, view = {}) {
   // 충돌은 2D·배너·속성 패널과 같은 캐시에서 읽는다(2026-10-12 · 계획 13 Task 5 · 사전 검토 I-5): 예전에는 재빌드마다
   // collidingIds를 다시 돌려, 가져온 기구 330개에서 재빌드 한 번에 50~65 ms가 더해졌다. 스토어가 불변 스냅숏이라
   // 같은 배열 = 같은 결과다. 돌려받는 Set은 캐시 내부 객체라 읽기만 한다(has).
-  const bad = v3.collision === false ? null : memoCollisions(floor.items ?? []);
+  const bad = v3.collision === false ? null : floorClashes(floor);
   for (const item of floor.items ?? []) {
     if (!itemVisible3(item, v3)) continue;
-    const obj = itemMesh(item, { assets });
+    const obj = itemMesh(item, { assets, wallT: isAutoDoor(item) ? floor.walls?.find(w => w.id === item.wallId)?.thickness : undefined });
     if (!obj) continue;
     if (bad?.has(item.id)) paintItem(obj, COLLIDE_COLOR);
     g.add(obj);

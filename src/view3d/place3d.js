@@ -37,8 +37,8 @@ export function placePoint(raycaster, group, product) {
 
 // 배치 고스트 = 제품 메시의 반투명 복제(makeGhost — 재질만 복제한다) + 아이템 크기 윤곽 상자. 윤곽은 깊이 검사를 끈다:
 // 벽 두께 안에 박히는 문·창(embed)은 몸체가 벽 속에 숨는다. 메시가 없는 개구부는 윤곽만 있다.
-export function buildPlaceGhost(item, { assets = true } = {}) {
-  const body = itemMesh(item, { assets });
+export function buildPlaceGhost(item, { assets = true, wallT } = {}) {
+  const body = itemMesh(item, { assets, wallT });
   const g = body ? makeGhost(body, PLACE_GHOST_OPACITY) : new THREE.Group();
   g.name = 'placeGhost';
   const line = collideBox(item, PLACE_OUTLINE);
@@ -74,9 +74,9 @@ export function createPlace3D({ renderer, getCamera, getGroup, scene, store, ui,
 
   // 고스트를 점 p로. 제품이 바뀌거나 실사 모델이 도착하면(템플릿 유무가 바뀌면) 새로 짓고, 아니면 자리만 옮긴다.
   function show(product, p, ev) {
-    const { item } = placeGhost(activeFloor(store.get()), product, p, { noSnap: !!ev?.ctrlKey });
-    const assets = assetsOn(), key = `${product.id}|${assets && templateOf(product.id) ? 1 : 0}`;
-    if (ghost?.userData.key !== key) { hide(); ghost = buildPlaceGhost(item, { assets }); ghost.userData.key = key; ghost.userData.productId = product.id; scene.add(ghost); }
+    const { item, wallT } = placeGhost(activeFloor(store.get()), product, p, { noSnap: !!ev?.ctrlKey });   // wallT: 자동문만(틀이 벽면 앞에 선다)
+    const assets = assetsOn(), key = `${product.id}|${assets && templateOf(product.id) ? 1 : 0}${wallT ? `|${wallT}|${item.flipH}` : ''}`;
+    if (ghost?.userData.key !== key) { hide(); ghost = buildPlaceGhost(item, { assets, wallT }); ghost.userData.key = key; ghost.userData.productId = product.id; scene.add(ghost); }
     previewItemMesh(ghost, item);
     requestRender();
   }

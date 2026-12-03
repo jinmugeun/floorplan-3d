@@ -6,6 +6,7 @@ import { detectRooms, centroid } from '../geom/rooms.js';
 import { dist } from '../geom/vec.js';
 import { placeOnWall, isEmbed, nearestWallPlacement, WALL_ATTACH_DIST } from '../geom/items.js';
 import { wallLength } from '../geom/walls.js';
+import { steadySide } from '../geom/autoDoor.js';
 import { seatOpts, seatPoint } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 export const reroom = f => { f.walls = normalizeWalls(f.walls); f.rooms = detectRooms(f.walls, f.rooms); };
@@ -50,7 +51,7 @@ export function seatCopy(draft, { walls = null, idMap = null, items = [] } = {})
   const it = normalizeItem({ ...draft, id: uid('i') });
   if (it.attach !== 'wall' || !it.wallId) return it;
   if (idMap) { const id = idMap.get(it.wallId) ?? null; return normalizeItem({ ...it, wallId: id, t: id ? it.t : 0 }); }
-  const hit = walls?.length ? nearestWallPlacement(walls, seatPoint(it), it.size, WALL_ATTACH_DIST, seatOpts(it)) : null;
+  const hit = walls?.length ? steadySide({ ...it, wallId: null }, nearestWallPlacement(walls, seatPoint(it), it.size, WALL_ATTACH_DIST, seatOpts(it)), walls, seatPoint(it)) : null;   // 자동문은 앞면을 지킨다
   if (!hit) return normalizeItem({ ...it, wallId: null, t: 0 });
   const wall = walls.find(w => w.id === hit.wallId);
   const taken = items.filter(o => o.attach === 'wall' && o.wallId === hit.wallId && o.id !== it.id).map(o => ({ t: o.t, w: o.size[0] }));

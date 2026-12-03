@@ -33,13 +33,14 @@ export const CATEGORY_COLORS = {
   '환기 설비': '#e9eef2', '도면 기구': '#eef0f2',
 };
 
-export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap', 'trench', 'grating'];
+export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap', 'trench', 'grating', 'doorAuto'];
 
 export const ATTACH_LABELS = { floor: '바닥에 서있는 제품', floorLay: '바닥에 깔리는 제품', wall: '벽에 붙는 제품', ceiling: '천장에 붙는 제품' };
 
 // 남는 기존 제품의 단가(원 · 정적 — 명세 §17). 구조물(기둥·개구부)은 사는 물건이 아니라 도면 요소라 0원이다.
 const KEPT_PRICES = {
   'door-swing-900': 180000, 'door-swing-1000': 190000, 'door-double-1800': 360000, 'door-slide-1500': 420000, 'door-pocket-900': 390000, 'door-slide-900': 300000,
+  'door-slide-auto': 0, 'door-slide-auto-circle': 0,   // 단가 미정(2026-12-03)
   'window-slide-1200': 260000, 'window-slide-1800': 380000, 'window-fix-600': 140000,
   'column-square': 0, 'column-round': 0, 'opening-pass': 0,
   'diffuser-650': 120000, 'diffuser-650-350': 95000, 'diffuser-500-350': 85000,
@@ -68,6 +69,10 @@ const KEPT_BASE = [
   P('door-slide-900', '미닫이문 900', 'DR-S090', B, '문', [900, 40, 2100], 'wall', 'door', { ...hole('door', 900, 2100, 0, '#b98a54'), tags: '문 미닫이 외미닫이 슬라이딩' }),
   // 포켓 미닫이(2026-10-06): 벽 속 주머니로 들어가는 외짝. DXF 창·문 블록의 "문_슬라이딩 포켓 900"이 이 제품으로 앉는다.
   P('door-pocket-900', '포켓 미닫이문 900', 'DR-P090', B, '문', [900, 40, 2100], 'wall', 'door', { ...hole('door', 900, 2100, 0, '#b98a54'), tags: '문 포켓 미닫이 슬라이딩 벽속' }),
+  // 자동 슬라이딩도어(2026-12-03 · 사용자 사진 2장 — geom/autoDoor.js): 벽 앞 레일을 따라 밀리는 외짝 유리문. 크기 = 지나가는 개구부(틀·기계함은 그 밖이다).
+  // 열림 · 방향 · 벽 속으로 들어가는 방식 · 유리 글자는 아이템의 door가 갖는다. id가 door-slide로 시작해 DXF로는 미닫이(SLIDING)로 나간다.
+  ...[['door-slide-auto', '자동 슬라이딩도어 (맑은 유리)', 'DR-A100'], ['door-slide-auto-circle', '자동 슬라이딩도어 (원 무늬 유리)', 'DR-A100C']].map(([id, name, code]) =>
+    P(id, name, code, B, '문', [1000, 40, 2100], 'wall', 'doorAuto', { ...hole('door', 1000, 2100, 0, '#c9ced3'), tags: '자동문 자동 슬라이딩도어 슬라이드도어 문 미닫이 유리문 스텐 스테인리스 센서 조리실 교실' })),
   // 건축 요소 — 창
   P('window-slide-1200', '미닫이창 1200', 'WD-1200', B, '창문', [1200, 40, 1200], 'wall', 'window', { ...hole('window', 1200, 1200, 900, '#9fd3e3'), tags: '창 창문 미닫이' }),
   P('window-slide-1800', '미닫이창 1800', 'WD-1800', B, '창문', [1800, 40, 1200], 'wall', 'window', { ...hole('window', 1800, 1200, 900, '#9fd3e3'), tags: '창 창문 거실창' }),

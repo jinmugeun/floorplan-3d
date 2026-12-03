@@ -11,6 +11,10 @@ export const STEEL_BASE = '#c9ced3';          // 텍스처가 오기 전·node�
 export const STEEL_TINT = [1.28, 1.3, 1.33];  // 텍스처(어두운 회색 헤어라인)를 곱할 색 — 시안 proto.html steel 스타일 값
 const TEX_DIR = 'textures/metal-brushed/', TEX_REPEAT = 2;   // 텍스처 한 장 = 0.5 m(uv는 merge.boxProjectUv의 미터)
 
+// 자동문(2026-12-03 · autoDoor3d.js): 사진의 스테인리스는 기구보다 어둡고 윤이 난다 · 맑은 유리 · 검은 고무·단추
+// 색·거칠기 질감은 쓰지 않는다: 넓은 기계함·기둥에서 구름 같은 얼룩으로 보였다(사진은 매끈한 헤어라인) — 결(법선) 질감만 붙인다.
+const DOOR_STEEL = '#85898c';
+
 let mats = null, loading = false;
 const subs = new Set();
 export const onShapeTexturesReady = cb => { subs.add(cb); return () => { subs.delete(cb); }; };
@@ -25,9 +29,12 @@ function make() {
     accent: std({ color: '#dfe3e7', metalness: 0.3, roughness: 0.45, envMapIntensity: 0.8 }),
     food: std({ color: '#d9a24a', metalness: 0, roughness: 0.8 }),
     greens: std({ color: '#5f8a3a', metalness: 0, roughness: 0.8 }),
+    doorSteel: std({ color: DOOR_STEEL, metalness: 0.9, roughness: 0.34, envMapIntensity: 1.15, side: THREE.DoubleSide }),
+    doorGlass: std({ color: '#dcebef', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.6, depthWrite: false }),
+    doorInk: std({ color: '#0d0f11', metalness: 0, roughness: 0.45, envMapIntensity: 0.3 }),
   };
 }
-function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
+function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
 onEnvMap(applyEnv);
 
 function loadTextures() {
@@ -41,6 +48,7 @@ function loadTextures() {
     mats.steel.normalScale.set(0.15, 0.15);
     mats.steel.color.setRGB(...STEEL_TINT);
     mats.steel.needsUpdate = true;
+    mats.doorSteel.normalMap = normalMap; mats.doorSteel.normalScale.set(0.3, 0.3); mats.doorSteel.needsUpdate = true;
     notifyReady();
   }).catch(e => console.warn(`스테인리스 텍스처 생략: ${e?.message ?? e}`));
 }

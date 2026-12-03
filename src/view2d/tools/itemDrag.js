@@ -2,8 +2,9 @@ import { activeFloor } from '../../state/schema.js';
 import { updateItems, movableItems, resizeItem } from '../../state/floorOps.js';
 import { sub, add, dist } from '../../geom/vec.js';
 import { pointInItem, itemAABB, snapItemPos, wallGaps, nearestWallPlacement, isEmbed, WALL_ATTACH_DIST, scaleFromHandle, rotateToPoint } from '../../geom/items.js';
-import { itemVisible, itemHandles, drawOrder, HANDLE_HIT_PX } from '../items2d.js';
-import { collidingFor } from '../../geom/collide.js';
+import { itemVisible, itemHandles, drawOrder, previewFloor, HANDLE_HIT_PX } from '../items2d.js';
+import { dragClashes } from '../../geom/doorClash.js';
+import { isAutoDoor, doorBox, steadySide } from '../../geom/autoDoor.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
 import { seatOpts, seatPoint, swingOf, canSwing, swingDragger } from '../../geom/wallSwing.js';
@@ -15,6 +16,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
   const px = n => n / view.camera.scale;
   const floor = () => activeFloor(store.get());
   const flags = () => store.get().view?.v2 ?? {};
+  const wallT = it => floor().walls.find(w => w.id === it.wallId)?.thickness;
   let drag = null;
 
   // 위에 그린 아이템이 먼저 잡힌다: 그리는 순서(drawOrder)를 역순으로 돈다 — 천장 부착(후드·디퓨저)이
@@ -27,6 +29,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
       const it = order[i];
       if (it.locked || !itemVisible(it, fl)) continue;
       if (pointInItem(p, it, px(2))) return it;
+      if (isAutoDoor(it) && pointInItem(p, doorBox(it, wallT(it)), px(2))) return it;   // 자동문은 벽 앞 틀·기계함을 눌러도 잡힌다
     }
     return null;
   }
@@ -63,7 +66,9 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     let moved;
     if (drag.base.length === 1 && primary.attach === 'wall') {
       // 돌린 벽걸이(2026-12-02)는 가운데·앞쪽이 벽에서 멀다: 설치 자리 + 끈 만큼으로 벽을 찾는다(안 돌렸으면 커서 그대로 — 옛 동작)
-      const hit = nearestWallPlacement(f.walls, swingOf(primary) ? add(seatPoint(primary), d) : p, primary.size, WALL_ATTACH_DIST, seatOpts(primary));
+      // 자동문(2026-12-03)은 개구부보다 훨씬 넓어 어디를 잡아도 끈 만큼만 움직이고(커서로 튀지 않게) 앞면을 지킨다
+      const q = swingOf(primary) ? add(seatPoint(primary), d) : isAutoDoor(primary) ? add(primary.pos, d) : p;
+      const hit = steadySide(primary, nearestWallPlacement(f.walls, q, primary.size, WALL_ATTACH_DIST, seatOpts(primary)), f.walls, q);
       moved = [hit
         ? { ...primary, pos: hit.pos, rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side }
         : { ...primary, pos: add(primary.pos, d), wallId: null, t: 0 }]; // 벽 범위를 벗어나면 부착을 푼다(3D 개구부가 옛 자리에 남지 않게)
@@ -100,7 +105,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
   function warn() {
     const fl = flags();
     if (drag.warned || fl.collision === false || fl.collisionLive === false) return;
-    const bad = collidingFor(floor().items, drag.ids, drag.preview);
+    const bad = dragClashes(previewFloor(floor(), drag.preview), drag.ids);
     // 문구는 속성 패널의 충돌 줄과 같다(§16.8 · 감사 §36): 같은 사건을 두 말로 알리지 않는다.
     if (drag.ids.some(id => bad.has(id))) { drag.warned = true; toast(COLLISION_ITEM); }
   }

@@ -2,11 +2,12 @@
 // 라이브러리 썸네일(SVG)과 2D 캔버스(Canvas 2D)가 같은 목록을 각자의 방식으로 그린다.
 // 부품: { t:'rect', x, y, w, h, fill? } | { t:'line', x1, y1, x2, y2 } | { t:'circle', x, y, r, fill? } | { t:'arc', x, y, r, a0, a1 }
 //     | { t:'text', x, y, text, size }  ← 설비 라벨(후드 번호·디퓨저 심벌·팬 번호). 2D는 화면 좌표에서 똑바로, SVG는 <text>로 그린다.
-// fill: 'body' = 연한 채움, 'solid' = 아이템 색으로 채움, '#rrggbb' = 그 색으로 채움(트렌치 덮개의 노란 띠 — 2026-12-01), 없으면 선만.
+// dash: [선, 틈] mm = 점선(자동문이 열렸을 때 자리 — 2026-12-03) · fill: 'body' = 연한 채움, 'solid' = 아이템 색으로 채움, '#rrggbb' = 그 색으로 채움(트렌치 덮개의 노란 띠 — 2026-12-01), 없으면 선만.
 
 import { esc } from '../util/html.js';
 import { TRENCH_MODULE, trenchPattern } from '../geom/trench.js';
 import { gratingPattern } from '../geom/grating.js';
+import { autoDoorParts } from './doorSymbol.js';
 
 export const TRENCH_BODY = '#5f6266', TRENCH_STRIP = '#f2b705', GRATING_BODY = '#c9ced3';
 
@@ -18,7 +19,7 @@ const txt = (x, y, t, size) => ({ t: 'text', x, y, text: String(t), size });
 // 라이브러리 썸네일·미리보기처럼 실제 아이템이 없을 때 쓰는 기본 글자.
 export const SYMBOL_GLYPH = { hood: '①', diffuser: '가', fan: 'F', ventcap: 'Ø' };
 
-export function symbolParts(symbol, w, d, { text: label = null } = {}) {
+export function symbolParts(symbol, w, d, { text: label = null, door = null, wallT } = {}) {
   const hw = w / 2, hd = d / 2;
   const body = rect(-hw, -hd, w, d, 'body');
   const inset = Math.min(60, w * 0.12, d * 0.12);
@@ -42,6 +43,8 @@ export function symbolParts(symbol, w, d, { text: label = null } = {}) {
       return [line(-hw, -hd, -hw, hd), line(hw, -hd, hw, hd),  // 문틀
         line(-hw, 0, -hw, -w),                                  // 문짝(위쪽으로 열림)
         arc(-hw, 0, w, -Math.PI / 2, 0)];                       // 열림 궤적
+    case 'doorAuto':                                          // 자동 슬라이딩도어: 부채꼴이 아니라 벽을 따라 밀리는 기호
+      return autoDoorParts(w, { door, wallT });
     case 'window':
       return [body, line(-hw, -d / 6, hw, -d / 6), line(-hw, d / 6, hw, d / 6)];
     case 'column':
@@ -122,9 +125,10 @@ export function symbolSvg(symbol, w, d, { box = 56, stroke = '#3a4351', body = '
   const k = (box * 0.86) / Math.max(span(x0, x1), span(y0, y1), 1);
   const f = n => Number(Number(n).toFixed(2));
   const paint = fill => (fill === 'solid' ? solid : fill === 'body' ? body : typeof fill === 'string' && fill.startsWith('#') ? fill : 'none');
+  const dash = p => (p.dash ? ` stroke-dasharray="${p.dash.join(' ')}"` : '');
   const shapes = parts.map(p => {
-    if (p.t === 'rect') return `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" fill="${paint(p.fill)}"/>`;
-    if (p.t === 'line') return `<line x1="${f(p.x1)}" y1="${f(p.y1)}" x2="${f(p.x2)}" y2="${f(p.y2)}"/>`;
+    if (p.t === 'rect') return `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" fill="${paint(p.fill)}"${dash(p)}/>`;
+    if (p.t === 'line') return `<line x1="${f(p.x1)}" y1="${f(p.y1)}" x2="${f(p.x2)}" y2="${f(p.y2)}"${dash(p)}/>`;
     if (p.t === 'circle') return `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(p.r)}" fill="${paint(p.fill)}"/>`;
     if (p.t === 'text') return `<text x="${f(p.x)}" y="${f(p.y)}" font-size="${f(p.size)}" text-anchor="middle" dominant-baseline="central" fill="${stroke}" stroke="none">${esc(p.text)}</text>`;
     const p0 = [p.x + p.r * Math.cos(p.a0), p.y + p.r * Math.sin(p.a0)];
