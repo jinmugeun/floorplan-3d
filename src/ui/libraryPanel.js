@@ -135,6 +135,8 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
     }
   };
   const onInput = ev => {
+    // 검색 칸을 떠날 때의 change는 값이 그대로면 다시 그리지 않는다: 검색한 뒤 타일을 누르면 누르는 순간(blur → change) 타일이 새것으로 갈려 첫 클릭이 사라졌다(2026-12-03).
+    if (ev.target.name === 'q' && ev.type === 'change' && st.q === ev.target.value) return;
     if (ev.target.name === 'q') { st.q = ev.target.value; renderChips(); renderCrumbs(); renderList(); return; } // 입력란은 다시 그리지 않아 포커스가 유지된다
     if (ev.target.name === 'sort') { st.sort = ev.target.value; renderList(); }
   };

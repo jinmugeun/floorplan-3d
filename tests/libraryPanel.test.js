@@ -314,3 +314,14 @@ test('검색창의 [Esc]는 글자와 목록 필터를 함께 되돌린다', asy
   expect(el.querySelector('input[name="q"]').value).toBe('');
   expect(ids()).toEqual(before);                     // 칸과 목록이 같은 값으로 돌아온다
 });
+
+// 2026-12-03: 검색 칸에 글자를 넣고 곧바로 타일을 누르면, 누르는 순간(mousedown → blur → change) 목록이 새로 그려져 눌린 타일이 사라지고 click이 나지 않았다 — 두 번 눌러야 했다.
+test('검색한 뒤 첫 클릭이 먹는다 — 값이 그대로인 change는 목록을 다시 그리지 않는다', () => {
+  const { el } = setup(), q = el.querySelector('input[name="q"]');
+  q.value = '후드'; q.dispatchEvent(new Event('input', { bubbles: true }));
+  const tile = el.querySelector('.tile');
+  q.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(el.querySelector('.tile')).toBe(tile);
+  q.value = '세정대'; q.dispatchEvent(new Event('change', { bubbles: true }));   // 값이 바뀐 change(자동 완성 등)는 그린다
+  expect(el.querySelector('.tile')).not.toBe(tile);
+});
