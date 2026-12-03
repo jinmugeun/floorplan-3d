@@ -1,5 +1,5 @@
 import { itemCorners, itemAABB, RAD } from '../geom/items.js';
-import { isAutoDoor, doorBox } from '../geom/autoDoor.js';
+import { isAutoDoor, doorBox, doorFaces } from '../geom/autoDoor.js';
 import { canSwing } from '../geom/wallSwing.js';   // 벽걸이 회전 손잡이(2026-12-02)
 import { symbolParts } from '../products/symbols.js';
 import { productById } from '../products/catalog.js';
@@ -88,11 +88,11 @@ function strokePoly(ctx, v, pts, color, lw = 2, dash = null) {
 
 // 캔버스는 (translate → rotate → scale)로 아이템 로컬 mm 좌표계를 세운 뒤 심벌 부품을 그린다.
 // 월드→화면 변환이 회전 없는 균일 축척이라 이렇게 겹쳐도 어긋나지 않는다.
-export function drawItem(ctx, v, item, { alpha = 1, outline = null, showCode = false, labels = true, equipLabels = true, embedded = false, wallT } = {}) {
+export function drawItem(ctx, v, item, { alpha = 1, outline = null, showCode = false, labels = true, equipLabels = true, embedded = false, faces } = {}) {
   const k = v.camera.scale, s = v.toScreen(item.pos);
   const showLabel = labels && equipLabels;
   // embedded = 벽이 이미 그린 자리(창·개구부): 부품은 하나도 없고 선택 외곽선·라벨만 남는다.
-  const parts = embedded ? [] : symbolParts(symbolOf(item), item.size[0], item.size[1], { text: showLabel ? equipLabel(item) : null, door: item.door, wallT });
+  const parts = embedded ? [] : symbolParts(symbolOf(item), item.size[0], item.size[1], { text: showLabel ? equipLabel(item) : null, door: item.door, faces });
   if (parts.length) {
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -106,7 +106,7 @@ export function drawItem(ctx, v, item, { alpha = 1, outline = null, showCode = f
     ctx.globalAlpha = 1;
   }
   if (showLabel) for (const t of itemTextLabels(v, item)) v.label(t.text, t.at, { size: t.size, color: ITEM_COLORS.label });
-  if (outline) strokePoly(ctx, v, itemCorners(isAutoDoor(item) ? doorBox(item, wallT) : item), outline, 2);   // 자동문은 틀까지(개구부만 두르면 40 mm 줄이다)
+  if (outline) strokePoly(ctx, v, itemCorners(isAutoDoor(item) ? doorBox(item, faces) : item), outline, 2);   // 자동문은 틀까지(개구부만 두르면 40 mm 줄이다)
   if (labels && showCode) {
     const box = itemAABB(item);
     v.label(`${item.name} ${item.code}`.trim(), [item.pos[0], box.max[1] + 12 / k], { size: 11, color: ITEM_COLORS.label, bg: LABEL_BG });
@@ -137,7 +137,7 @@ export function drawItems(ctx, v, floor, { sel = null, flags = {}, collisions = 
     const outline = bad ? ITEM_COLORS.locked : on ? (item.locked ? ITEM_COLORS.locked : ITEM_COLORS.sel) : null;
     // shown이 오면 설비 라벨은 뷰의 라벨 패스가 그린다(겹치면 생략하는 LOD를 거치게 — §14.5).
     // shown이 오면 제품 코드 라벨도 뷰의 라벨 패스가 그린다(겹치면 생략 — §14.5, m-3).
-    drawItem(ctx, v, item, { outline, showCode: !!flags.productCode && !shown, labels, equipLabels: flags.equipLabels !== false && !shown, alpha: dim ? dim(item) : 1, embedded: drawnByWall(item, floor.walls), ...(isAutoDoor(item) ? { wallT: floor.walls?.find(w => w.id === item.wallId)?.thickness } : {}) });
+    drawItem(ctx, v, item, { outline, showCode: !!flags.productCode && !shown, labels, equipLabels: flags.equipLabels !== false && !shown, alpha: dim ? dim(item) : 1, embedded: drawnByWall(item, floor.walls), ...(isAutoDoor(item) ? { faces: doorFaces(item, floor.walls) } : {}) });
   }
 }
 

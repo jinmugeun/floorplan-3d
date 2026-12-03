@@ -3,7 +3,7 @@ import { activeFloor } from '../state/schema.js';
 import { wallPolygon, wallExtent } from '../geom/walls.js';
 import { roomInnerPolygon } from '../geom/rooms.js';
 import { add, mul, eq } from '../geom/vec.js';
-import { openingsOnWall, wallPieces, clipRectByOpenings } from '../geom/openings.js';
+import { floorHoles, wallPieces, clipRectByOpenings } from '../geom/openings.js';
 import { wallAxis, RAD } from '../geom/items.js';
 import { buildItems } from './items3d.js';
 import { assetsVersion, envMapNow, assetsChanged } from './itemAssets.js';
@@ -151,6 +151,7 @@ function addRegionMeshes(g, w, view, openings = []) {
 }
 
 export function buildFloorGroup(floor, view) {
+  const holes0 = floorHoles(floor.items, floor.walls), holesOf = w => holes0.get(w.id) ?? [];   // 벽 → 구멍(나란히 겹친 벽까지 — 2026-12-03)
   const g = new THREE.Group();
   for (const r of floor.rooms) {
     const inner = roomInnerPolygon(r, floor.walls);
@@ -202,7 +203,7 @@ export function buildFloorGroup(floor, view) {
         g.add(face);
       };
       // 안쪽 면도 벽 본체와 같은 조각으로 낸다 — 통판이면 본체가 뚫어 놓은 문·창을 방 쪽에서 도로 막는다.
-      const holes = openingsOnWall(floor.items, w);
+      const holes = holesOf(w);
       if (!holes.length) { addFacePiece(uP, uQ, 0, faceH); return; }
       for (const pc of wallPieces({ ...w, height: faceH }, holes, { start: Math.min(uP, uQ), end: Math.max(uP, uQ) })) {
         addFacePiece(fwd ? pc.u0 : pc.u1, fwd ? pc.u1 : pc.u0, pc.z0, pc.z1);
@@ -211,8 +212,6 @@ export function buildFloorGroup(floor, view) {
   }
   // 벽 끝 연장(geom/walls.wallExtent)은 이웃 벽의 구멍도 본다 — 구멍 색인을 벽마다 한 번 만든다. 본체(개구부 없는 벽의 돌출)·윗면·밑동과
   // 개구부 벽 조각이 모두 같은 범위를 쓴다(2026-10-12 · 계획 12 Task 7 리뷰 M-1 후속 — 2D wallRange와 같은 함수).
-  const holesById = new Map(floor.walls.map(w => [w.id, openingsOnWall(floor.items, w)]));
-  const holesOf = w => holesById.get(w.id) ?? [];
   for (const w of floor.walls) {
     if (w.virtual) continue;            // 구획선은 방만 나눈다 — 3D에 서지 않는다
     const ext = wallExtent(w, floor.walls, holesOf);

@@ -4,7 +4,7 @@ import { sub, add, dist } from '../../geom/vec.js';
 import { pointInItem, itemAABB, snapItemPos, wallGaps, nearestWallPlacement, isEmbed, WALL_ATTACH_DIST, scaleFromHandle, rotateToPoint } from '../../geom/items.js';
 import { itemVisible, itemHandles, drawOrder, previewFloor, HANDLE_HIT_PX } from '../items2d.js';
 import { dragClashes } from '../../geom/doorClash.js';
-import { isAutoDoor, doorBox, steadySide } from '../../geom/autoDoor.js';
+import { isAutoDoor, doorBox, doorFaces, steadySide } from '../../geom/autoDoor.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
 import { seatOpts, seatPoint, swingOf, canSwing, swingDragger } from '../../geom/wallSwing.js';
@@ -16,7 +16,6 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
   const px = n => n / view.camera.scale;
   const floor = () => activeFloor(store.get());
   const flags = () => store.get().view?.v2 ?? {};
-  const wallT = it => floor().walls.find(w => w.id === it.wallId)?.thickness;
   let drag = null;
 
   // 위에 그린 아이템이 먼저 잡힌다: 그리는 순서(drawOrder)를 역순으로 돈다 — 천장 부착(후드·디퓨저)이
@@ -29,7 +28,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
       const it = order[i];
       if (it.locked || !itemVisible(it, fl)) continue;
       if (pointInItem(p, it, px(2))) return it;
-      if (isAutoDoor(it) && pointInItem(p, doorBox(it, wallT(it)), px(2))) return it;   // 자동문은 벽 앞 틀·기계함을 눌러도 잡힌다
+      if (isAutoDoor(it) && pointInItem(p, doorBox(it, doorFaces(it, floor().walls)), px(2))) return it;   // 자동문은 벽 앞 틀·기계함을 눌러도 잡힌다
     }
     return null;
   }

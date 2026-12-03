@@ -6,7 +6,7 @@ import { productById } from '../products/catalog.js';
 import { itemVisible } from '../view2d/items2d.js';
 import { RAD } from '../geom/items.js';
 import { floorClashes } from '../geom/doorClash.js';
-import { isAutoDoor } from '../geom/autoDoor.js';
+import { isAutoDoor, doorFaces } from '../geom/autoDoor.js';
 import { buildAutoDoor } from './autoDoor3d.js';   // 자동 슬라이딩도어(2026-12-03)
 import { shapeFor, itemMaterial, ITEM_EDGE_COLOR } from './itemShapes.js';
 import { perfSettings } from './perfMode.js';
@@ -89,7 +89,7 @@ function assetGroup(tpl, item) {
 // assets(2026-10-13 · 계획 15 Task B): 제품에 asset이 있으면 늘 모델이다(LOD 없음 — 근거는 itemAssets.js 머리). 템플릿이 아직 없으면
 // 요청만 걸고 이번에는 상자로 선다 — 도착하면 view3d가 다시 짓는다. v3.assets 토글·셰이더 예열은 false(요청도 없다) — 성능 모드는 모델을 유지한다(perfMode.js).
 // product는 테스트 주입용이다(기본은 카탈로그).
-export function itemMesh(item, { edges = false, assets = true, product = productById(item.productId), wallT } = {}) {
+export function itemMesh(item, { edges = false, assets = true, product = productById(item.productId), faces } = {}) {
   if (item.kind === 'opening') return null;
   const useAsset = assets && !!product?.asset;
   const tpl = useAsset ? templateOf(product.id) : null;
@@ -98,7 +98,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 바닥에 묻힌 덮개(트렌치 · 그레이팅 — 2026-12-01)는 바닥과 같은 높이의 무늬 판(inset3d.js · 턱 없음)
   const inset = !tpl && isFloorInset(item);
   const spec = tpl || inset ? null : shapeSpecFor(item, product);
-  const obj = isAutoDoor(item) ? buildAutoDoor(item, { wallT }) : tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
+  const obj = isAutoDoor(item) ? buildAutoDoor(item, { faces }) : tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
   // 벽걸이 숙이기·눕히기(2026-12-02 · geom/wallSwing.wallPose): 설치 자리를 축으로 YXZ 회전 · 기울이지 않았으면 옛 식 그대로(rotation.y만)
   const ps = wallPose(item);
   obj.position.copy(toThree([ps.pos[0], ps.pos[1], ps.h]));
@@ -128,7 +128,7 @@ export function buildItems(floor, view = {}) {
   const bad = v3.collision === false ? null : floorClashes(floor);
   for (const item of floor.items ?? []) {
     if (!itemVisible3(item, v3)) continue;
-    const obj = itemMesh(item, { assets, wallT: isAutoDoor(item) ? floor.walls?.find(w => w.id === item.wallId)?.thickness : undefined });
+    const obj = itemMesh(item, { assets, faces: isAutoDoor(item) ? doorFaces(item, floor.walls) : undefined });
     if (!obj) continue;
     if (bad?.has(item.id)) paintItem(obj, COLLIDE_COLOR);
     g.add(obj);

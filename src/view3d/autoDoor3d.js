@@ -1,9 +1,9 @@
 // 자동 슬라이딩도어의 3D 모양(2026-12-03 · 사용자 사진 2장 — 자리와 치수는 geom/autoDoor.js). 틀(움직이지 않음) + 문짝 묶음 'doorLeaf'(열림만큼 로컬 +x로).
 //  - 벽 앞으로 밀리는 문(face): 양 끝 기둥 · 긴 기계함 · 문짝이 겹치는 벽 아래 판 · 바닥 레일 · 기둥의 번호판과 누름 단추
 //  - 벽 속으로 들어가는 문(pocket): 벽 양면의 테두리와 기계함 덮개 · 개구부 안쪽 덧댐 · 벽 가운데를 지나는 문짝(열리면 벽 속에 숨는다)
-// 로컬 원점 = 아이템 가운데(다른 형상과 같다) · 벽면은 벽 두께의 절반만큼 앞이라 벽 두께(wallT)를 받아 짓는다. 지오메트리·재질은 같은 문끼리 나눠 쓴다.
+// 로컬 원점 = 아이템 가운데(다른 형상과 같다) · 벽면까지 거리(faces — 앞·뒤, 겹친 벽이면 그 바깥 면)를 받아 짓는다. 지오메트리·재질은 같은 문끼리 나눠 쓴다.
 import * as THREE from 'three';
-import { DOOR, doorLayout, opensRight } from '../geom/autoDoor.js';
+import { DOOR, ONE_WALL, doorLayout, opensRight } from '../geom/autoDoor.js';
 import { createParts } from './shapes/parts.js';
 import { cachedShape } from './shapes/merge.js';
 import { shapeMaterial, tintedSteel } from './shapes/materials.js';
@@ -13,8 +13,8 @@ import { leafX } from './doorMotion.js';
 const M = v => v / 1000;
 const { POST, DEPTH, HEAD, TOP, LEAF_T, TRIM } = DOOR;
 const STILE = 55, RAIL_TOP = 90, RAIL_BOT = 115, KICK = 130, FLOOR_GAP = 12, PAD_Z = [1450, 1150];
-const MAT = { steel: 'doorSteel', ink: 'doorInk', glass: 'doorGlass', accent: 'accent' };
-export const doorLeafZ = (way, wallT) => (way === 'pocket' ? 0 : wallT / 2 + 75);
+const MAT = { steel: 'doorSteel', ink: 'doorInk', glass: 'doorGlass', accent: 'accent', dark: 'dark' };
+export const doorLeafZ = (way, faces) => (way === 'pocket' ? 0 : faces.front + 75);
 
 // 부품은 mm로 적는다: box(재질, [크기 x, 높이, 앞뒤], [가운데 x, 바닥에서 높이, 앞뒤 자리]). 아이템 원점이 개구부 높이의 가운데라 hh만큼 내린다.
 function parts(h, build) {
@@ -28,22 +28,23 @@ function pads(box, x, z, h) {   // 번호판(점 10개) · 누름 단추
   for (let r = 0; r < 5; r++) for (const c of [-9, 9]) box('accent', [5, 5, 1], [x + c, a - 50 + r * 23, z + 14.6]);
   box('steel', [46, 165, 8], [x, b, z + 4]); box('ink', [36, 150, 12], [x, b, z + 6]);
 }
-export const frameParts = (w, h, way, T) => parts(h, box => {
+export const frameParts = (w, h, way, { front, back }) => parts(h, box => {
   const L = doorLayout(w, way), top = h + TOP, all = top + HEAD;
+  box('dark', [w, 5, front + back], [0, 2.5, (front - back) / 2]);   // 문지방(사진처럼 짙은 돌): 방 바닥은 벽 안쪽까지만 깔려 문길이 비어 보인다
   if (way === 'pocket') {
     for (const s of [-1, 1]) {
-      const y = s * (T / 2 + TRIM / 2);
+      const y = s > 0 ? front + TRIM / 2 : -back - TRIM / 2;
       for (const x of [L.x0 + POST / 2, L.x1 - POST / 2]) box('steel', [POST, all, TRIM], [x, all / 2, y]);
       box('steel', [w, all - h, TRIM], [0, (all + h) / 2, y]);
     }
     // 개구부 안쪽 덧댐은 테두리 앞면까지 나온다(몇 mm 단차는 멀리서 끊긴 윤곽선이 된다) · 열리는 쪽은 문짝이 지나갈 틈을 남긴다
-    const F = T + TRIM * 2, slot = (F - LEAF_T - 20) / 2;
-    box('steel', [4, h, F], [-w / 2 + 2, h / 2, 0]); box('steel', [w, 4, F], [0, h - 2, 0]);
-    for (const s of [-1, 1]) box('steel', [4, h, slot], [w / 2 - 2, h / 2, s * (F - slot) / 2]);
-    pads(box, L.x0 + POST / 2, T / 2 + TRIM, h);
+    const f0 = front + TRIM, b0 = back + TRIM, gap = LEAF_T / 2 + 10, F = f0 + b0, mid = (f0 - b0) / 2;
+    box('steel', [4, h, F], [-w / 2 + 2, h / 2, mid]); box('steel', [w, 4, F], [0, h - 2, mid]);
+    box('steel', [4, h, f0 - gap], [w / 2 - 2, h / 2, (f0 + gap) / 2]); box('steel', [4, h, b0 - gap], [w / 2 - 2, h / 2, -(b0 + gap) / 2]);
+    pads(box, L.x0 + POST / 2, f0, h);
     return;
   }
-  const f = T / 2, inner = L.x1 - L.x0 - POST * 2, cx = (L.x0 + L.x1) / 2, d = DEPTH - 20;
+  const f = front, inner = L.x1 - L.x0 - POST * 2, cx = (L.x0 + L.x1) / 2, d = DEPTH - 20;
   box('steel', [inner, HEAD, d], [cx, top + HEAD / 2, f + d / 2]);
   for (const x of [L.x0 + POST / 2, L.x1 - POST / 2]) box('steel', [POST, all, DEPTH], [x, all / 2, f + DEPTH / 2]);
   box('steel', [L.travel, KICK, 20], [L.l1 + L.travel / 2, KICK / 2, f + 10]);        // 문짝이 겹치는 벽 아래 판
@@ -96,12 +97,12 @@ const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
   return m;
 });
 
-export function buildAutoDoor(item, { wallT = DOOR.WALL_T } = {}) {
-  const [w, , h] = item.size, { way, glass, text } = item.door, T = Math.max(60, wallT), key = `${w}x${h}|${way}`;
+export function buildAutoDoor(item, { faces = ONE_WALL } = {}) {
+  const [w, , h] = item.size, { way, glass, text } = item.door, F = { front: Math.max(30, faces.front), back: Math.max(30, faces.back) }, key = `${w}x${h}|${way}`;
   const base = String(productById(item.productId)?.color ?? '').toLowerCase(), color = String(item.color ?? '').toLowerCase(), tint = color && color !== base ? color : null;
   const g = new THREE.Group(), leaf = new THREE.Group();
-  g.add(...meshes(cachedShape(`autoDoorFrame|${key}|${T}`, () => frameParts(w, h, way, T)), tint, true), leaf);
-  leaf.name = 'doorLeaf'; leaf.position.set(leafX(item), 0, M(doorLeafZ(way, T)));
+  g.add(...meshes(cachedShape(`autoDoorFrame|${key}|${F.front}|${F.back}`, () => frameParts(w, h, way, F)), tint, true), leaf);
+  leaf.name = 'doorLeaf'; leaf.position.set(leafX(item), 0, M(doorLeafZ(way, F)));
   leaf.add(...meshes(cachedShape(`autoDoorLeaf|${key}`, () => leafParts(w, h, way)), tint, false));
   const s = leafSize(w, h, way), mat = sheetMaterial(s.gw, s.gh, glass, text);
   if (mat) {
@@ -112,8 +113,8 @@ export function buildAutoDoor(item, { wallT = DOOR.WALL_T } = {}) {
     leaf.add(sheet);
   }
   // 겹침 표시(빨간 상자 선 — items3d.paintItem)는 개구부가 아니라 틀 전체를 두른다
-  const L = doorLayout(w, way), pocket = way === 'pocket', d = pocket ? T + TRIM * 2 : DEPTH, full = h + TOP + HEAD;
+  const L = doorLayout(w, way), pocket = way === 'pocket', d = pocket ? F.front + F.back + TRIM * 2 : DEPTH, full = h + TOP + HEAD;
   g.userData.assetSize = [L.x1 - L.x0, d, full];
-  g.userData.assetOffset = [M((L.x0 + L.x1) / 2), M((full - h) / 2), M(pocket ? 0 : T / 2 + d / 2)];
+  g.userData.assetOffset = [M((L.x0 + L.x1) / 2), M((full - h) / 2), M(pocket ? (F.front - F.back) / 2 : F.front + d / 2)];
   return g;
 }

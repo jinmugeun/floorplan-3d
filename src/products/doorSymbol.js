@@ -1,16 +1,16 @@
 // 자동 슬라이딩도어의 2D 기호(2026-12-03): 벽 앞 기계함 · 지금 문짝(실선) · 반대 자리(점선) · 열리는 쪽 화살표. 벽 속으로 들어가는 문은 벽 속 주머니를 비운다.
 // 부품 형식은 symbols.js와 같다(로컬 mm · +x = 열리는 쪽 · +y = 앞). 방향은 아이템의 반전이 뒤집는다.
-import { DOOR, doorLayout, doorDefaults } from '../geom/autoDoor.js';
+import { DOOR, ONE_WALL, doorLayout, doorDefaults } from '../geom/autoDoor.js';
 
 const rect = (x, y, w, h, extra = {}) => ({ t: 'rect', x, y, w, h, ...extra });
 const line = (x1, y1, x2, y2) => ({ t: 'line', x1, y1, x2, y2 });
 const DASH = [45, 30];
 
-export function autoDoorParts(w, { door = null, wallT = DOOR.WALL_T } = {}) {
-  const way = door?.way ?? 'face', open = (door?.open ?? 0) / 100, L = doorLayout(w, way), hw = w / 2, ht = wallT / 2;
+export function autoDoorParts(w, { door = null, faces = ONE_WALL } = {}) {
+  const way = door?.way ?? 'face', open = (door?.open ?? 0) / 100, L = doorLayout(w, way), hw = w / 2, ht = faces.front;
   const pocket = way === 'pocket', yc = pocket ? 0 : ht + 75, lw = L.l1 - L.l0;
   const leaf = (k, extra) => rect(L.l0 + L.travel * k, yc - DOOR.LEAF_T / 2, lw, DOOR.LEAF_T, extra);
-  const out = [line(-hw, -ht, -hw, ht), line(hw, -ht, hw, ht)];   // 개구부 양 끝
+  const out = [line(-hw, -faces.back, -hw, ht), line(hw, -faces.back, hw, ht)];   // 개구부 양 끝
   if (pocket) out.push(rect(hw, -45, L.travel + DOOR.LAP + 20, 90, { fill: 'body' }));
   else out.push(rect(L.x0, ht, L.x1 - L.x0, DOOR.DEPTH, { fill: 'body' }), ...[L.x0 + DOOR.POST, L.x1 - DOOR.POST].map(x => line(x, ht, x, ht + DOOR.DEPTH)));
   out.push(leaf(open < 0.5 ? 1 : 0, { dash: DASH }), leaf(open, { fill: '#ffffff' }));

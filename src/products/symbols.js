@@ -19,7 +19,7 @@ const txt = (x, y, t, size) => ({ t: 'text', x, y, text: String(t), size });
 // 라이브러리 썸네일·미리보기처럼 실제 아이템이 없을 때 쓰는 기본 글자.
 export const SYMBOL_GLYPH = { hood: '①', diffuser: '가', fan: 'F', ventcap: 'Ø' };
 
-export function symbolParts(symbol, w, d, { text: label = null, door = null, wallT } = {}) {
+export function symbolParts(symbol, w, d, { text: label = null, door = null, faces } = {}) {
   const hw = w / 2, hd = d / 2;
   const body = rect(-hw, -hd, w, d, 'body');
   const inset = Math.min(60, w * 0.12, d * 0.12);
@@ -44,7 +44,7 @@ export function symbolParts(symbol, w, d, { text: label = null, door = null, wal
         line(-hw, 0, -hw, -w),                                  // 문짝(위쪽으로 열림)
         arc(-hw, 0, w, -Math.PI / 2, 0)];                       // 열림 궤적
     case 'doorAuto':                                          // 자동 슬라이딩도어: 부채꼴이 아니라 벽을 따라 밀리는 기호
-      return autoDoorParts(w, { door, wallT });
+      return autoDoorParts(w, { door, faces });
     case 'window':
       return [body, line(-hw, -d / 6, hw, -d / 6), line(-hw, d / 6, hw, d / 6)];
     case 'column':

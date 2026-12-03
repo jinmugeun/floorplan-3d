@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { activeFloor } from '../state/schema.js';
 import { setDoor, setDoorWay, flipDoorFace } from '../state/doorOps.js';
-import { isAutoDoor, opensRight, doorBox, DOOR } from '../geom/autoDoor.js';
+import { isAutoDoor, opensRight, doorBox, doorFaces, DOOR } from '../geom/autoDoor.js';
 import { OPEN_STEPS, WAY_LABELS, GLASS_LABELS } from '../ui/doorRows.js';
 import { wallGaps, itemAABB, wallAxis } from '../geom/items.js';
 import { infoText } from './dragReadout.js';
@@ -75,7 +75,7 @@ export function createDoorBar({ renderer, getCamera, store, canShow = () => true
   function place(it) {
     const cam = getCamera(), rc = renderer.domElement.getBoundingClientRect();
     if (!cam || !rc.width) return;
-    const wall = floor().walls.find(w => w.id === it.wallId), b = doorBox(it, wall?.thickness), r = (b.rot * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r), pts = [];
+    const b = doorBox(it, doorFaces(it, floor().walls)), r = (b.rot * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r), pts = [];
     for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [0, 1]) {
       const lx = x * b.size[0], ly = y * b.size[1];
       pts.push(new THREE.Vector3((b.pos[0] + lx * c - ly * s) / 1000, (b.z + z * b.size[2]) / 1000, (b.pos[1] + lx * s + ly * c) / 1000).project(cam));

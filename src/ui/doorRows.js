@@ -6,12 +6,12 @@ import { doorClash } from '../geom/doorClash.js';
 import { field } from './fieldUtils.js';
 import { toast } from './toast.js';
 import { esc } from '../util/html.js';
-import { DOOR_CLASH_ITEMS, DOOR_CLASH_WALL, DOOR_CLASH_HOLE, LOCKED_ITEM_EDIT } from './messages.js';
+import { DOOR_CLASH_ITEMS, DOOR_CLASH_WALL, DOOR_CLASH_PATH, DOOR_CLASH_SAME, DOOR_CLASH_HOLE, LOCKED_ITEM_EDIT } from './messages.js';
 
 export const OPEN_STEPS = [[0, '닫힘'], [50, '반쯤'], [100, '열림']];
 export const WAY_LABELS = { face: '벽 앞으로 밀림', pocket: '벽 속으로 들어감' }, GLASS_LABELS = { clear: '맑은 유리', circle: '원 무늬' };
 // 문이 열릴 자리에 걸리는 것을 한 줄씩 말한다.
-export const clashLines = c => [c.items.length ? DOOR_CLASH_ITEMS(c.items.length) : '', c.wall ? DOOR_CLASH_WALL : '', c.hole ? DOOR_CLASH_HOLE : ''].filter(Boolean);
+export const clashLines = c => [c.items.length ? DOOR_CLASH_ITEMS(c.items.length) : '', c.path ? DOOR_CLASH_PATH : '', c.same ? DOOR_CLASH_SAME : '', c.wall ? DOOR_CLASH_WALL : '', c.hole ? DOOR_CLASH_HOLE : ''].filter(Boolean);
 
 const options = (labels, now) => Object.entries(labels).map(([v, l]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${l}</option>`).join('');
 const press = (name, v, label, on) => `<button type="button" name="${name}" data-v="${v}" aria-pressed="${on}">${label}</button>`;

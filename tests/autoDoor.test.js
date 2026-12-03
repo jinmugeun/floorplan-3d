@@ -10,13 +10,14 @@ import { nearestWallPlacement, itemCorners } from '../src/geom/items.js';
 import { openingsOnWall } from '../src/geom/openings.js';
 import { memoCollisions } from '../src/geom/collide.js';
 import { DOOR, isAutoDoor, normDoor, opensRight, doorTop, doorLayout, doorBox, steadySide } from '../src/geom/autoDoor.js';
-import { doorClash, floorClashes, dragClashes, roomySide } from '../src/geom/doorClash.js';
+import { doorClash, isClash, floorClashes, dragClashes, roomySide } from '../src/geom/doorClash.js';
 import { symbolParts, symbolSvg } from '../src/products/symbols.js';
 import { autoDoorThumb } from '../src/products/doorSymbol.js';
 import { createItemDragger } from '../src/view2d/tools/itemDrag.js';
 import { createUiState } from '../src/state/uistate.js';
 import { doorScene, putFloor } from './helpers/autoDoorScene.js';
 
+const ONE = { front: 100, back: 100 };
 const span = box => { const c = itemCorners(box), xs = c.map(p => p[0]), ys = c.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(Math.round); };
 
 describe('아이템 필드 door', () => {
@@ -60,15 +61,15 @@ describe('자리', () => {
     }
   });
   test('doorBox: 벽 앞으로 160 · 열리는 쪽으로 길다 · 좌우 반전은 방향을, 앞뒤 반전은 벽 반대편으로', () => {
-    const a = doorScene(), it = a.item(), right = span(doorBox(it, 200));
+    const a = doorScene(), it = a.item(), right = span(doorBox(it, ONE));
     expect(right.slice(2)).toEqual([100, 260]);   // 벽면(y = 100)에서 160
     const L = doorLayout(1000), lens = [4000 - right[0], right[1] - 4000].sort((x, y) => x - y);
     expect(lens).toEqual([-L.x0, L.x1]);
-    const flip = span(doorBox({ ...it, flipH: true }, 200));
+    const flip = span(doorBox({ ...it, flipH: true }, ONE));
     expect([4000 - flip[0], flip[1] - 4000]).toEqual([right[1] - 4000, 4000 - right[0]]);
-    expect(span(doorBox({ ...it, flipV: true }, 200))).toEqual([right[0], right[1], -260, -100]);
-    expect(span(doorBox({ ...it, door: { ...it.door, way: 'pocket' } }, 200))).toEqual([3430, 4570, -115, 115]);
-    expect(doorBox(it, 200).size[2]).toBe(2100 + doorTop(it));
+    expect(span(doorBox({ ...it, flipV: true }, ONE))).toEqual([right[0], right[1], -260, -100]);
+    expect(span(doorBox({ ...it, door: { ...it.door, way: 'pocket' } }, ONE))).toEqual([3430, 4570, -115, 115]);
+    expect(doorBox(it, ONE).size[2]).toBe(2100 + doorTop(it));
     expect(doorTop({ kind: 'door', productId: 'door-swing-900' })).toBe(0);
   });
   test('문 앞에서 볼 때의 방향: 반전 하나는 왼쪽, 둘이면 다시 오른쪽', () => {
@@ -95,13 +96,13 @@ describe('열릴 자리 — doorClash', () => {
   const room = a => doorClash(a.floor(), a.item());
   test('비어 있으면 아무것도 없다 · 자동문이 없으면 예전 충돌 결과를 그대로 돌려준다', () => {
     const a = doorScene();
-    expect(room(a)).toEqual({ items: [], wall: false, hole: false });
+    expect(room(a)).toEqual({ items: [], wall: false, path: false, same: false, hole: false });
     expect(floorClashes(a.floor()).size).toBe(0);
     const b = doorScene({ id: 'door-swing-900' });
     expect(floorClashes(b.floor())).toBe(memoCollisions(b.floor().items));
   });
   test('열리는 쪽 벽 앞의 기구와 걸린다(둘 다 빨강) · 반대쪽 기구와는 걸리지 않는다 · 방향을 바꾸면 뒤집힌다', () => {
-    const a = doorScene(), right = span(doorBox(a.item(), 200)), far = right[1] - 4000 > 4000 - right[0] ? 1 : -1;   // 긴 쪽 = 열리는 쪽
+    const a = doorScene(), right = span(doorBox(a.item(), ONE)), far = right[1] - 4000 > 4000 - right[0] ? 1 : -1;   // 긴 쪽 = 열리는 쪽
     const blocked = putFloor(a.store, 'equip-generic', [4000 + far * 1100, 400], [600, 600, 850]);
     putFloor(a.store, 'equip-generic', [4000 - far * 1100, 400], [600, 600, 850]);
     expect(room(a).items).toEqual([blocked]);
@@ -120,10 +121,10 @@ describe('열릴 자리 — doorClash', () => {
     for (const x of [2900, 5100]) putFloor(a.store, 'equip-generic', [x, 420], [600, 600, 850]);
     expect(room(a).items).toHaveLength(1);
     setDoor(a.store, a.door, { way: 'pocket' });
-    expect(room(a)).toEqual({ items: [], wall: false, hole: false });
+    expect(isClash(room(a))).toBe(false);
   });
   test('벽걸이 기구가 문짝 길에 있으면 걸린다 · 문보다 위에 있으면 괜찮다', () => {
-    const a = doorScene(), b = span(doorBox(a.item(), 200)), x = b[1] - 4000 > 4000 - b[0] ? 5100 : 2900;
+    const a = doorScene(), b = span(doorBox(a.item(), ONE)), x = b[1] - 4000 > 4000 - b[0] ? 5100 : 2900;
     const hung = a.put('hood-wall', x, { z: 1200 });
     expect(room(a).items).toEqual([hung]);
     updateItem(a.store, hung, { z: 2400 });
@@ -148,7 +149,7 @@ describe('열릴 자리 — doorClash', () => {
     expect([false, true].map(flipH => doorClash(short, { ...it, t, flipH }).wall).filter(Boolean)).toHaveLength(1);
   });
   test('열린 문짝이 옆 문을 막으면 hole · 창은 벽 앞 방식이면 괜찮고 벽 속 방식이면 걸린다', () => {
-    const a = doorScene(), b = span(doorBox(a.item(), 200)), x = b[1] - 4000 > 4000 - b[0] ? 5100 : 2900;
+    const a = doorScene(), b = span(doorBox(a.item(), ONE)), x = b[1] - 4000 > 4000 - b[0] ? 5100 : 2900;
     const other = a.put('door-swing-900', x);
     expect(room(a).hole).toBe(true);
     updateItem(a.store, other, { hidden: true });
@@ -165,12 +166,12 @@ describe('열릴 자리 — doorClash', () => {
 });
 
 describe('놓기 · 조작', () => {
-  test('placeGhost가 자리 있는 쪽을 고르고 벽 두께를 알려 준다 · 다른 문에는 없다', () => {
+  test('placeGhost가 자리 있는 쪽을 고르고 벽면까지 거리를 알려 준다 · 다른 문에는 없다', () => {
     const a = doorScene({ x: 4500 }), f = { ...a.floor(), items: [] }, p = productById('door-slide-auto');
     const left = placeGhost(f, p, [900, 120]), right = placeGhost(f, p, [8100, 120]);
-    for (const g of [left, right]) { expect(g.wallT).toBe(200); expect(doorClash(f, g.item).wall).toBe(false); }
+    for (const g of [left, right]) { expect(g.faces).toEqual(ONE); expect(doorClash(f, g.item).wall).toBe(false); }
     expect(left.item.flipH).not.toBe(right.item.flipH);
-    expect('wallT' in placeGhost(f, productById('door-swing-900'), [4500, 120])).toBe(false);
+    expect('faces' in placeGhost(f, productById('door-swing-900'), [4500, 120])).toBe(false);
   });
   test('setDoor · 방향 · 벽 반대쪽은 한 번에 되돌리기 한 단계, 같은 값이면 쓰지 않는다 · 다른 문은 건드리지 않는다', () => {
     const a = doorScene(), s0 = a.store.get();
@@ -180,9 +181,9 @@ describe('놓기 · 조작', () => {
     a.store.undo(); expect(a.item().door.open).toBe(0);
     const was = opensRight(a.item());
     setDoorWay(a.store, a.door, !was); expect(opensRight(a.item())).toBe(!was);
-    const b = span(doorBox(a.item(), 200));
+    const b = span(doorBox(a.item(), ONE));
     flipDoorFace(a.store, a.door);
-    expect(span(doorBox(a.item(), 200)).slice(0, 2)).toEqual(b.slice(0, 2));   // 문짝이 들어가는 벽 자리는 그대로
+    expect(span(doorBox(a.item(), ONE)).slice(0, 2)).toEqual(b.slice(0, 2));   // 문짝이 들어가는 벽 자리는 그대로
     const c = doorScene({ id: 'door-swing-900' }), s1 = c.store.get();
     setDoor(c.store, c.door, { open: 50 }); flipDoorFace(c.store, c.door);
     expect(c.store.get()).toBe(s1);
@@ -191,7 +192,7 @@ describe('놓기 · 조작', () => {
 
 describe('2D 기호', () => {
   test('부채꼴이 아니라 벽을 따라 미는 기호: 호가 없고, 문짝 실선 하나와 점선 하나 · 열면 둘이 자리를 바꾼다', () => {
-    const at = door => symbolParts('doorAuto', 1000, 40, { door, wallT: 200 }), L = doorLayout(1000);
+    const at = door => symbolParts('doorAuto', 1000, 40, { door, faces: ONE }), L = doorLayout(1000);
     const closed = at({ open: 0, way: 'face' }), open = at({ open: 100, way: 'face' });
     for (const p of [closed, open]) { expect(p.some(q => q.t === 'arc')).toBe(false); expect(p.filter(q => q.dash)).toHaveLength(1); }
     const leaf = p => p.find(q => q.fill === '#ffffff').x, ghost = p => p.find(q => q.dash).x;
@@ -210,7 +211,7 @@ describe('2D 기호', () => {
 describe('2D에서 끌기', () => {
   const rig = a => { const view = { camera: { scale: 0.1 } }; return createItemDragger({ store: a.store, ui: createUiState(), view }); };
   test('개구부가 아니라 벽 앞 틀·기계함을 눌러도 잡히고, 끈 만큼만 옮겨진다(커서로 튀지 않는다 · 앞면 그대로)', () => {
-    const a = doorScene(), d = rig(a), before = a.item(), b = span(doorBox(before, 200)), end = [b[1] - 4000 > 4000 - b[0] ? b[1] - 60 : b[0] + 60, 200];
+    const a = doorScene(), d = rig(a), before = a.item(), b = span(doorBox(before, ONE)), end = [b[1] - 4000 > 4000 - b[0] ? b[1] - 60 : b[0] + 60, 200];
     expect(d.pick(end)?.id).toBe(a.door);
     d.start('items', [a.door], end);
     d.apply([end[0] + 500, end[1] + 30], {});

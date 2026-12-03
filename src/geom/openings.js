@@ -15,6 +15,58 @@ export function openingsOnWall(items, wall) {
   return out.sort((a, b) => a.u0 - b.u0);
 }
 
+// 나란히 붙은 벽(2026-12-03 · 사용자 "한쪽면에서는 … 문이 보이는데 반대쪽에서는 그냥 벽만 보임"): 방을 따로 그리면 벽 두 장이 조금 어긋나 겹쳐 서고
+// (중심선이 1 mm라도 다르면 normalizeWalls가 합치지 않는다) 문은 한 벽에만 구멍을 내서 뒤쪽 벽이 문길을 막았다.
+// wall의 축 구간 [u0, u1]에서 wall과 나란하고 면 사이가 TWIN_GAP 이하인 벽들을 이어서 묶는다(같은 줄에 이어진 조각도 든다).
+// lo·hi = 묶음의 양쪽 바깥 면(wall 중심선에서 법선 +n 쪽 mm). 2D가 프레임마다 부르므로 각도 계산 없이 좌표로만 센다.
+export const TWIN_GAP = 100;
+const TWIN_SIN = Math.sin((2 * Math.PI) / 180), TWIN_LAP = 5;
+export function wallBand(wall, walls, u0, u1) {
+  const L = dist(wall.a, wall.b) || 1, dx = (wall.b[0] - wall.a[0]) / L, dy = (wall.b[1] - wall.a[1]) / L, ids = new Set([wall.id]), near = [];
+  let lo = -wall.thickness / 2, hi = wall.thickness / 2;
+  for (const w of walls ?? []) {
+    if (w.id === wall.id || w.virtual) continue;
+    const ax = w.a[0] - wall.a[0], ay = w.a[1] - wall.a[1], bx = w.b[0] - wall.a[0], by = w.b[1] - wall.a[1], wl = Math.hypot(bx - ax, by - ay);
+    if (!wl || Math.abs(dx * (by - ay) - dy * (bx - ax)) > TWIN_SIN * wl) continue;
+    const ua = ax * dx + ay * dy, ub = bx * dx + by * dy;
+    if (Math.min(Math.max(ua, ub), u1) - Math.max(Math.min(ua, ub), u0) <= TWIN_LAP) continue;
+    const off = (dx * (ay + by) - dy * (ax + bx)) / 2;
+    near.push({ id: w.id, lo: off - w.thickness / 2, hi: off + w.thickness / 2 });
+  }
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const c of near) if (!ids.has(c.id) && c.lo <= hi + TWIN_GAP && c.hi >= lo - TWIN_GAP) { ids.add(c.id); lo = Math.min(lo, c.lo); hi = Math.max(hi, c.hi); grew = true; }
+  }
+  return { ids, lo, hi };
+}
+
+// 층의 벽마다 뚫을 구멍(Map 벽 id → 구멍들). 자기 문·창(openingsOnWall과 같은 값)에, 나란히 붙은 벽에 앉은 문·창의 구멍(twin: true)을 더한다.
+// 문이 벽 조각 끝을 넘어 이어진 조각까지 걸치면 구멍을 조각 안으로 자른다 — 이음매의 벽 연장(wallExtent)이 문길에 기둥을 세우지 않게.
+const holeMemo = new WeakMap();
+export function floorHoles(items, walls) {
+  const list = items ?? [], hit = holeMemo.get(list);
+  if (hit && hit.walls === walls) return hit.out;
+  const out = new Map(), byId = new Map((walls ?? []).map(w => [w.id, w]));
+  const put = (id, o) => { if (out.has(id)) out.get(id).push(o); else out.set(id, [o]); };
+  for (const it of list) {
+    const host = !it.hidden && it.wallId && HOLE_KINDS.includes(it.kind) ? byId.get(it.wallId) : null;
+    if (!host) continue;
+    const len = dist(host.a, host.b), uc = it.t * len, half = it.size[0] / 2, own = { u0: uc - half, u1: uc + half, z0: it.z, z1: it.z + it.size[2], itemId: it.id };
+    const { ids } = wallBand(host, walls, own.u0, own.u1), cut = (o, w) => ({ ...o, u0: Math.max(0, o.u0), u1: Math.min(dist(w.a, w.b), o.u1) });
+    put(host.id, ids.size > 1 ? cut(own, host) : own);
+    if (ids.size < 2) continue;
+    const c = [host.a[0] + (host.b[0] - host.a[0]) * it.t, host.a[1] + (host.b[1] - host.a[1]) * it.t];
+    for (const id of ids) {
+      if (id === host.id) continue;
+      const w = byId.get(id), l = dist(w.a, w.b), u = ((c[0] - w.a[0]) * (w.b[0] - w.a[0]) + (c[1] - w.a[1]) * (w.b[1] - w.a[1])) / l;
+      put(id, { ...cut({ ...own, u0: u - half, u1: u + half }, w), twin: true });
+    }
+  }
+  for (const a of out.values()) a.sort((p, q) => p.u0 - q.u0);
+  holeMemo.set(list, { walls, out });
+  return out;
+}
+
 // 벽면 위 사각형 [u0, u1] × [z0, z1]에서 개구부를 뺀 조각들(벽 축 좌표 mm, 개구부는 u0 오름차순).
 // 개구부마다 좌측 전체 높이 · 하단(sill 밑) · 상단(lintel 위)을 내고, 마지막에 오른쪽 남은 부분을 낸다.
 // 사각형 밖으로 나간 개구부는 사각형에 맞춰 자르고, 사각형과 겹치지 않는(u 또는 z가 어긋난) 개구부는

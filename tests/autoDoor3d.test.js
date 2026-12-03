@@ -17,7 +17,9 @@ import { DOOR_CLASH_ITEMS, DOOR_CLASH_WALL } from '../src/ui/messages.js';
 import { doorScene, putFloor } from './helpers/autoDoorScene.js';
 
 const boxOf = obj => { let top = obj; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Box3().setFromObject(obj); };
+const ONE = { front: 100, back: 100 };
 const mm = v => Math.round(v * 1000);
+const frame = g => boxOf(g.children.find(o => o.name === 'door-steel'));   // 틀(문지방 빼고)
 // jsdom에는 2D 캔버스가 없다 — 시트지 그림의 대역
 const real = HTMLCanvasElement.prototype.getContext;
 let drawn = [];
@@ -26,16 +28,18 @@ afterEach(() => { HTMLCanvasElement.prototype.getContext = real; document.body.i
 
 describe('모양', () => {
   test('벽 앞 방식: 벽면에서 160까지만 나오고 개구부 위 200까지 · 폭은 문짝이 멈추는 자리까지', () => {
-    const a = doorScene(), b = boxOf(itemMesh(a.item(), { wallT: 200 })), L = doorLayout(1000);
+    const a = doorScene(), g = itemMesh(a.item(), { faces: ONE }), b = frame(g), L = doorLayout(1000);
     expect([mm(b.min.y), mm(b.max.y)]).toEqual([0, 2100 + DOOR.TOP + DOOR.HEAD]);
     expect(mm(b.min.z)).toBe(100); expect(mm(b.max.z)).toBeLessThanOrEqual(100 + DOOR.DEPTH + 15);
     expect(mm(b.max.x) - mm(b.min.x)).toBe(L.x1 - L.x0);
+    const sill = boxOf(g.children.find(o => o.name === 'door-dark'));   // 문지방은 문길 바닥을 벽 두께만큼 메운다
+    expect([sill.min.x, sill.max.x, sill.min.z, sill.max.z].map(mm)).toEqual([3500, 4500, -100, 100]);
   });
   test('벽 두께를 따라 틀이 벽면에 선다 · 벽 속 방식은 벽 양면 테두리뿐이고 문짝은 벽 가운데', () => {
     const a = doorScene();
-    expect(mm(boxOf(itemMesh(a.item(), { wallT: 350 })).min.z)).toBe(175);
+    expect(mm(frame(itemMesh(a.item(), { faces: { front: 175, back: 175 } })).min.z)).toBe(175);
     setDoor(a.store, a.door, { way: 'pocket' });
-    const g = itemMesh(a.item(), { wallT: 200 }), b = boxOf(g);
+    const g = itemMesh(a.item(), { faces: ONE }), b = boxOf(g);
     expect(mm(b.min.z)).toBe(-115); expect(leafOf(g).position.z).toBe(0);
     expect(mm(b.max.x) - mm(b.min.x)).toBe(1000 + DOOR.POST * 2);
   });
@@ -43,10 +47,10 @@ describe('모양', () => {
     const a = doorScene();
     updateWallProps(a.store, a.wall.id, { thickness: 300 });
     const g = buildItems(a.floor()).children.find(o => o.userData.itemId === a.door);
-    expect(mm(boxOf(g).min.z)).toBe(150);
+    expect(mm(frame(g).min.z)).toBe(150);
   });
   test('열림만큼 문짝이 열리는 쪽으로 · 좌우 반전이면 반대로 간다', () => {
-    const a = doorScene(), T = doorLayout(1000).travel, centre = it => { const g = itemMesh(it, { wallT: 200 }); return mm(boxOf(leafOf(g)).getCenter(new THREE.Vector3()).x); };
+    const a = doorScene(), T = doorLayout(1000).travel, centre = it => { const g = itemMesh(it, { faces: ONE }); return mm(boxOf(leafOf(g)).getCenter(new THREE.Vector3()).x); };
     const it = a.item(), open = n => ({ ...it, door: { ...it.door, open: n } }), d = centre(open(100)) - centre(open(0));
     expect(Math.abs(d)).toBe(T);
     expect(Math.abs(centre(open(50)) - centre(open(0)))).toBe(T / 2);
@@ -56,16 +60,16 @@ describe('모양', () => {
   test('유리 글자는 방향·앞면을 어떻게 바꿔도 문 앞에서 바로 읽힌다 · 맑은 유리에 글자가 없으면 시트지도 없다', () => {
     const a = doorScene(), it = { ...a.item(), door: { ...a.item().door, text: '조리실' } };
     for (const flipH of [false, true]) for (const flipV of [false, true]) {
-      const g = itemMesh({ ...it, flipH, flipV }, { wallT: 200 }); g.updateMatrixWorld(true);
+      const g = itemMesh({ ...it, flipH, flipV }, { faces: ONE }); g.updateMatrixWorld(true);
       const s = g.getObjectByName('doorSheet'), p = x => s.localToWorld(new THREE.Vector3(x, 0, 0)), right = p(0.5).sub(p(-0.5));
       const front = p(0).z > a.item().pos[1] / 1000 ? 1 : -1;   // 문 앞에 선 사람은 −front를 본다 → 오른손 쪽이 +x·front
       expect(right.x * front, `${flipH}${flipV}`).toBeGreaterThan(0);
     }
     expect(drawn).toContain('조리실');
-    expect(itemMesh(a.item(), { wallT: 200 }).getObjectByName('doorSheet')).toBeUndefined();
+    expect(itemMesh(a.item(), { faces: ONE }).getObjectByName('doorSheet')).toBeUndefined();
   });
   test('같은 문끼리 지오메트리·재질을 나눠 쓴다 · 고른 색은 그 문의 스테인리스만 바꾼다', () => {
-    const a = doorScene(), m = it => itemMesh(it, { wallT: 200 }).children.find(o => o.name === 'door-steel'), x = m(a.item()), y = m({ ...a.item(), id: 'other' });
+    const a = doorScene(), m = it => itemMesh(it, { faces: ONE }).children.find(o => o.name === 'door-steel'), x = m(a.item()), y = m({ ...a.item(), id: 'other' });
     expect(x.geometry).toBe(y.geometry); expect(x.material).toBe(y.material); expect(x.userData.shared).toBe(true);
     const c = m({ ...a.item(), color: '#336699' });
     expect(c.material).not.toBe(x.material); expect(c.material.userData.perMesh).toBe(true); expect(c.geometry).toBe(x.geometry);
@@ -81,7 +85,7 @@ describe('모양', () => {
   });
   test('3D 놓기 고스트도 문 모양 그대로(벽 두께)', () => {
     const a = doorScene();
-    expect(mm(boxOf(buildPlaceGhost(a.item(), { wallT: 260 }).children[0]).min.z)).toBe(130);
+    expect(mm(frame(buildPlaceGhost(a.item(), { faces: { front: 130, back: 130 } })).min.z)).toBe(130);
   });
 });
 
@@ -105,7 +109,7 @@ describe('여닫기는 장면을 다시 짓지 않는다', () => {
     expect(g.children[0].children).toContain(obj);
   });
   test('slideLeaf: 조금씩 가서 끝 자리에 정확히 · 움직이는 중에 다시 누르면 그 자리에서 되돌아간다', () => {
-    const a = doorScene(), obj = itemMesh(a.item(), { wallT: 200 }), leaf = leafOf(obj), c = clock(), open = { ...a.item(), door: { ...a.item().door, open: 100 } };
+    const a = doorScene(), obj = itemMesh(a.item(), { faces: ONE }), leaf = leafOf(obj), c = clock(), open = { ...a.item(), door: { ...a.item().door, open: 100 } };
     let frames = 0; const opt = { ...c, requestRender: () => { frames += 1; } };
     slideLeaf(obj, open, opt); c.run(SLIDE_MS / 2);
     const mid = leaf.position.x; expect(mid).toBeGreaterThan(0.2); expect(mid).toBeLessThan(leafX(open));
@@ -118,7 +122,7 @@ describe('여닫기는 장면을 다시 짓지 않는다', () => {
     expect(slideLeaf(new THREE.Group(), open, opt)).toBe(false);
   });
   test('1인칭: 가까이 가면 열리고 멀어지면 저장된 상태로 — 프로젝트는 그대로', () => {
-    const a = doorScene(), obj = itemMesh(a.item(), { wallT: 200 }), leaf = leafOf(obj), s0 = a.store.get();
+    const a = doorScene(), obj = itemMesh(a.item(), { faces: ONE }), leaf = leafOf(obj), s0 = a.store.get();
     const sensor = createDoorSensor({ getItems: () => a.floor().items, meshOf: () => obj });
     let t = 1000; const walk = (eye, n) => { for (let i = 0; i < n; i++) sensor.step(t += 16, eye); };
     walk([4000, 5000], 60); expect(leaf.position.x).toBe(0);

@@ -2,7 +2,7 @@
 // target = { kind:'wall', id, side:'in'|'out' } | { kind:'floor', id } | { kind:'ceiling', id }
 import { activeFloor, normalizeAssignment, normalizeRegion } from './schema.js';
 import { wallLength } from '../geom/walls.js';
-import { openingsOnWall } from '../geom/openings.js';
+import { floorHoles } from '../geom/openings.js';
 
 export const MAT_TARGET_LABELS = { in: '내벽 재질', out: '외벽 재질', floor: '바닥 재질', ceiling: '천장 재질' };
 // 새 형식(명시 지정)이 앉는 필드 이름 한 표. LEGACY_MAT_KEY와 같은 키를 쓴다(in·out·floor·ceiling).
@@ -112,7 +112,7 @@ export function regionsOf(floor, target) {
 // 면 면적(m²). 견적서가 쓴다. 벽은 중심선 길이 × 벽 높이, 방은 검출된 실면적.
 // 기본은 총면적(gross)이다: 문·창 등 개구부를 빼지 않고, in/out(안쪽/바깥쪽 면)을 구분하지
 // 않는다(둘 다 중심선 길이를 쓴다 — 바깥면은 모서리에서 두께만큼 더 길 수 있지만 반영하지 않는다).
-// opts.netOpenings: true면 그 벽에 붙은 문·창(openingsOnWall)의 폭×높이를 빼 순면적(net)을 낸다.
+// opts.netOpenings: true면 그 벽을 뚫은 문·창(floorHoles — 나란히 겹친 벽의 문·창도)의 폭×높이를 빼 순면적(net)을 낸다.
 export function faceArea(floor, target, opts = {}) {
   if (!target) return 0;
   if (target.kind === 'wall') {
@@ -120,7 +120,7 @@ export function faceArea(floor, target, opts = {}) {
     if (!w) return 0;
     let gross = wallLength(w) * w.height;
     if (opts.netOpenings) {
-      for (const o of openingsOnWall(floor.items, w)) gross -= Math.max(0, o.u1 - o.u0) * Math.max(0, o.z1 - o.z0);
+      for (const o of floorHoles(floor.items, floor.walls).get(w.id) ?? []) gross -= Math.max(0, o.u1 - o.u0) * Math.max(0, o.z1 - o.z0);
     }
     return Math.max(0, gross) / 1e6;
   }

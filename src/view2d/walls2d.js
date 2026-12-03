@@ -3,7 +3,7 @@
 // 같은 geom/openings.js를 써서 평면에서도 개구부 자리를 비운다 — 겹치는 개구부의 합집합 규칙과
 // 접합 벽의 연장분이 3D와 한 곳에서 온다. 미니맵·캡처는 같은 createView2D를 쓰므로 함께 바뀐다.
 import { wallPolygon, wallExtent } from '../geom/walls.js';
-import { openingsOnWall, wallPieces } from '../geom/openings.js';
+import { openingsOnWall, floorHoles, wallPieces } from '../geom/openings.js';
 import { wallAxis } from '../geom/items.js';
 import { add, mul } from '../geom/vec.js';
 import { itemVisible } from './items2d.js';
@@ -86,7 +86,7 @@ export function drawWalls(ctx, v, floor, { sel = null, soloWalls = null, flags =
   const shown = items.filter(it => itemVisible(it, flags));
   const byId = new Map(items.map(it => [it.id, it]));
   // 벽 끝 연장 판정이 이웃 벽의 구멍도 보므로(geom/walls.wallExtent) 구멍 색인을 벽마다 한 번 만든다(2026-10-12 · 리뷰 M-1 후속).
-  const holesById = new Map((floor.walls ?? []).map(wl => [wl.id, openingsOnWall(shown, wl)]));
+  const holesById = floorHoles(shown.length === items.length ? items : shown, floor.walls);   // 숨긴 것이 없으면 스토어 배열 그대로 — 프레임마다 다시 세지 않는다 · 나란히 겹친 벽도 함께 비운다(2026-12-03)
   const holesOf = wl => holesById.get(wl.id) ?? [];
   for (const wl of floor.walls ?? []) {
     ctx.globalAlpha = soloWalls && !soloWalls.has(wl.id) ? 0.25 : 1;
@@ -99,6 +99,7 @@ export function drawWalls(ctx, v, floor, { sel = null, soloWalls = null, flags =
     const holes = holesOf(wl);
     for (const span of wallSpans(wl, floor.walls, shown, { flags, openings: holes, holesOf })) v.poly(spanQuad(wl, span), v.COLORS.wall, null);
     for (const o of holes) {
+      if (o.twin) continue;   // 유리선·점선 테두리는 문·창이 앉은 벽에만
       const kind = byId.get(o.itemId)?.kind;
       if (kind === 'window') drawWindow(ctx, v, wl, o);
       else if (kind === 'opening') drawPass(ctx, v, wl, o);   // §15.14: 통로는 점선 테두리

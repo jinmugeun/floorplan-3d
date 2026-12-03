@@ -4,9 +4,11 @@
 // door = { open: 0 닫힘 ~ 100 열림, way: 'face' 벽 앞으로 밀림 | 'pocket' 벽 속으로 들어감, glass: 'clear' | 'circle', text: 유리 글자 }.
 // 치수는 사진 비율로 어림했다(문 1000 × 2100 기준): 기둥 70 · 기계함 높이 180 · 벽에서 160 튀어나옴 · 문짝 40.
 import { placeOnWall, wallAxis, RAD } from './items.js';
-import { sub, dot } from './vec.js';
+import { wallBand } from './openings.js';
+import { sub, dot, dist } from './vec.js';
 
-export const DOOR = Object.freeze({ POST: 70, DEPTH: 160, HEAD: 180, TOP: 20, LEAF_T: 40, LAP: 30, TRIM: 15, WALL_T: 200, TEXT_MAX: 20 });
+export const DOOR = Object.freeze({ POST: 70, DEPTH: 160, HEAD: 180, TOP: 20, LEAF_T: 40, LAP: 30, TRIM: 15, TEXT_MAX: 20 });
+export const ONE_WALL = Object.freeze({ front: 100, back: 100 });   // 벽을 모를 때(라이브러리 그림·벽에서 뗀 문) — 두께 200 벽 한 장
 export const DOOR_WAYS = ['face', 'pocket'], DOOR_GLASS = ['clear', 'circle'];
 export const AUTO_DOOR_IDS = ['door-slide-auto', 'door-slide-auto-circle'];
 export const isAutoDoor = it => it?.kind === 'door' && AUTO_DOOR_IDS.includes(it.productId);   // geom은 카탈로그를 읽지 않는다(트렌치와 같다)
@@ -36,11 +38,22 @@ export function doorLayout(w, way = 'face') {
   return { x0: -hw - LAP - POST, x1: hw + LAP + travel + POST, l0: -hw - LAP, l1: hw + LAP, travel };
 }
 
+// 문이 앉은 벽의 앞면·뒷면까지 거리(mm · 벽 중심선에서). 벽 두 장이 등을 맞대고 겹쳐 있으면(geom/openings.wallBand) 그 바깥 면이다 —
+// 앉은 벽의 면만 보면 틀이 뒤쪽 벽 속에 묻힌다. 벽이 없으면 undefined(쓰는 쪽이 ONE_WALL).
+export const slideSign = it => (it.side >= 0 ? 1 : -1) * (it.flipH ? -1 : 1);   // 로컬 +x의 벽 축 방향(벽 a→b와 같으면 1)
+export function doorFaces(item, walls) {
+  const w = (walls ?? []).find(x => x.id === item.wallId);
+  if (!w) return undefined;
+  const L = doorLayout(item.size[0], item.door?.way), s = slideSign(item), uc = item.t * dist(w.a, w.b), u = [uc + s * L.x0, uc + s * L.x1].sort((a, b) => a - b);
+  const { lo, hi } = wallBand(w, walls, u[0], u[1]), plus = (item.side >= 0 ? 1 : -1) * (item.flipV ? -1 : 1) > 0;   // 앞이 벽 법선 +n 쪽인가
+  return plus ? { front: hi, back: -lo } : { front: -lo, back: hi };
+}
+
 // 자동문이 벽 밖에서 차지하는 상자(아이템 꼴 { pos, size, rot, z } — 겹침 검사 · 2D 테두리 · 2D 클릭). 벽 속으로 들어가는 문은 벽과 테두리 두께뿐이다.
-export function doorBox(item, wallT = DOOR.WALL_T) {
+export function doorBox(item, faces = ONE_WALL) {
   const [w, , h] = item.size, L = doorLayout(w, item.door?.way), pocket = item.door?.way === 'pocket';
-  const d = pocket ? wallT + DOOR.TRIM * 2 : DOOR.DEPTH;
-  const x = ((L.x0 + L.x1) / 2) * (item.flipH ? -1 : 1), y = (pocket ? 0 : wallT / 2 + d / 2) * (item.flipV ? -1 : 1);
+  const { front, back } = faces, d = pocket ? front + back + DOOR.TRIM * 2 : DOOR.DEPTH;
+  const x = ((L.x0 + L.x1) / 2) * (item.flipH ? -1 : 1), y = (pocket ? (front - back) / 2 : front + d / 2) * (item.flipV ? -1 : 1);
   const c = Math.cos(RAD(item.rot)), s = Math.sin(RAD(item.rot));
   return { pos: [item.pos[0] + x * c - y * s, item.pos[1] + x * s + y * c], size: [L.x1 - L.x0, d, h + DOOR.TOP + DOOR.HEAD], rot: item.rot, z: item.z };
 }
@@ -54,6 +67,3 @@ export function steadySide(item, hit, walls, p) {
   const off = Math.abs(dot(sub(p, w.a), wallAxis(w).n));
   return off > w.thickness / 2 + SIDE_PULL ? hit : { ...hit, side: item.side, ...placeOnWall(w, hit.t, item.side, item.size, { embed: true }) };
 }
-
-// 로컬 +x의 벽 축 방향 부호(벽 a→b와 같으면 1).
-export const slideSign = it => (it.side >= 0 ? 1 : -1) * (it.flipH ? -1 : 1);
