@@ -4,6 +4,7 @@
 //  - path: 문길을 다른 벽이 막는다(등을 맞대고 겹친 벽은 구멍이 함께 나므로 세지 않는다 — geom/openings.floorHoles)
 //  - same: 문 자리에 이미 다른 문·창이 있다(통로 위에 다는 것은 괜찮다)
 //  - hole: 열린 문짝이 옆의 문·통로를 막는다(벽 속으로 들어가는 문은 창도 — 벽 속에 주머니를 낼 수 없다)
+//  양개(way 'fix' · 2026-12-07)는 틀·문짝이 모두 자기 벽 구멍 안이다: 벽에 걸리는 것은 구멍이 벽 끝을 넘을 때뿐이고(등을 맞댄 벽은 함께 뚫린다) hole은 없다(same이 센다).
 // 자동문이 없는 도면에서는 memoCollisions의 결과를 그대로 돌려준다(값도 비용도 예전과 같다).
 import { memoCollisions, collidingFor, obbOverlap } from './collide.js';
 import { isEmbed, wallAxis, normDeg } from './items.js';
@@ -39,13 +40,13 @@ function wallRun(wall, walls) {
 export function doorClash(floor, door) {
   const walls = floor?.walls ?? [], wall = isAutoDoor(door) && !door.hidden ? walls.find(w => w.id === door.wallId) : null;
   if (!wall) return NONE;
-  const T = wall.thickness, faces = doorFaces(door, walls), box = doorBox(door, faces), pocket = door.door?.way === 'pocket', L = doorLayout(door.size[0], door.door?.way);
+  const T = wall.thickness, faces = doorFaces(door, walls), box = doorBox(door, faces), pocket = door.door?.way === 'pocket', fix = door.door?.way === 'fix', L = doorLayout(door.size[0], door.door?.way);
   const zHit = (z, h) => !(z >= box.z + box.size[2] - TOL || box.z >= z + h - TOL);
   const run = wallRun(wall, walls), s = slideSign(door), uc = run.along(door.pos);
   const span = (a, b) => [uc + s * a, uc + s * b].sort((x, y) => x - y);
   const [u0, u1] = pocket ? span(L.l0, L.l1 + L.travel) : span(L.x0, L.x1), park = span(L.l0 + L.travel, L.l1 + L.travel);
   const short = u0 < run.lo - T / 2 - TOL || u1 > run.hi + T / 2 + TOL;
-  const bent = !pocket && walls.some(w => !w.virtual && !run.ids.has(w.id) && obbOverlap(box, wallBox(w), TOL));
+  const bent = !pocket && !fix && walls.some(w => !w.virtual && !run.ids.has(w.id) && obbOverlap(box, wallBox(w), TOL));
   const half = door.size[0] / 2, band = wallBand(wall, walls, uc - half, uc + half), deep = Math.max(band.hi, -band.lo) + BEHIND;
   const path = walls.some(w => !w.virtual && !band.ids.has(w.id) && obbOverlap({ pos: door.pos, size: [door.size[0] - 100, deep * 2], rot: door.rot }, wallBox(w), TOL));
   const items = [];
@@ -57,7 +58,7 @@ export function doorClash(floor, door) {
       if (!run.ids.has(it.wallId) && !band.ids.has(it.wallId)) continue;
       const u = run.along(it.pos), w2 = it.size[0] / 2, lap = (a, b) => Math.min(u + w2, b) - Math.max(u - w2, a) > TOL && it.z < door.z + door.size[2] - TOL && it.z + it.size[2] > door.z + TOL;
       if (it.kind !== 'opening' && lap(uc - half, uc + half)) same = true;
-      else if ((it.kind !== 'window' || pocket) && lap(...park)) hole = true;
+      else if (!fix && (it.kind !== 'window' || pocket) && lap(...park)) hole = true;
     } else if (!isFloorInset(it) && zHit(it.z, it.size[2]) && obbOverlap(box, it, TOL)) items.push(it.id);
   }
   return { items, wall: short || bent, path, same, hole };

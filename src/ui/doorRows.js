@@ -1,7 +1,7 @@
 // 속성 패널의 자동 슬라이딩도어 칸(2026-12-03): 열림 · 열리는 방향 · 문짝 방식 · 유리 · 글자. 3D의 문 아래 줄(view3d/doorBar.js)과 같은 글자·같은 함수다.
 import { activeFloor } from '../state/schema.js';
 import { setDoor, setDoorWay, flipDoorFace } from '../state/doorOps.js';
-import { isAutoDoor, opensRight, DOOR } from '../geom/autoDoor.js';
+import { isAutoDoor, isDoubleDoor, opensRight, DOOR } from '../geom/autoDoor.js';
 import { doorClash } from '../geom/doorClash.js';
 import { field } from './fieldUtils.js';
 import { toast } from './toast.js';
@@ -18,14 +18,14 @@ const press = (name, v, label, on) => `<button type="button" name="${name}" data
 
 export function doorRowsHtml(floor, it, { clash = true } = {}) {
   if (!isAutoDoor(it)) return '';
-  const d = it.door, right = opensRight(it);
+  const d = it.door, right = opensRight(it), one = !isDoubleDoor(it);   // 양개(2026-12-07)는 가운데에서 갈라진다 — 방향 · 벽 반대쪽 · 문짝 방식이 없다
   return `${clash ? clashLines(doorClash(floor, it)).map(t => `<p class="error">${t}</p>`).join('') : ''}
         <h3>문 열기</h3>
         <div class="row three">${OPEN_STEPS.map(([v, l]) => press('doorOpen', v, l, d.open === v)).join('')}</div>
-        <h3>열리는 방향 (문 앞에서 볼 때)</h3>
+        ${one ? `<h3>열리는 방향 (문 앞에서 볼 때)</h3>
         <div class="row">${press('doorWay', 'left', '◀ 왼쪽', !right)}${press('doorWay', 'right', '오른쪽 ▶', right)}</div>
         <div class="row one"><button type="button" name="doorFace">벽 반대쪽으로 옮기기</button></div>
-        ${field('문짝', `<select name="doorLeaf">${options(WAY_LABELS, d.way)}</select>`)}
+        ${field('문짝', `<select name="doorLeaf">${options(WAY_LABELS, d.way)}</select>`)}` : ''}
         ${field('유리', `<select name="doorGlass">${options(GLASS_LABELS, d.glass)}</select>`)}
         ${field('유리 글자', `<input type="text" name="doorText" maxlength="${DOOR.TEXT_MAX}" value="${esc(d.text)}" placeholder="예: 조리실">`)}`;
 }

@@ -40,7 +40,7 @@ export const ATTACH_LABELS = { floor: '바닥에 서있는 제품', floorLay: '�
 // 남는 기존 제품의 단가(원 · 정적 — 명세 §17). 구조물(기둥·개구부)은 사는 물건이 아니라 도면 요소라 0원이다.
 const KEPT_PRICES = {
   'door-swing-900': 180000, 'door-swing-1000': 190000, 'door-double-1800': 360000, 'door-slide-1500': 420000, 'door-pocket-900': 390000, 'door-slide-900': 300000,
-  'door-slide-auto': 0, 'door-slide-auto-circle': 0,   // 단가 미정(2026-12-03)
+  'door-slide-auto': 0, 'door-slide-auto-circle': 0, 'door-slide-auto-double': 0,   // 단가 미정(2026-12-03 · 양개 2026-12-07)
   'window-slide-1200': 260000, 'window-slide-1800': 380000, 'window-fix-600': 140000,
   'column-square': 0, 'column-round': 0, 'opening-pass': 0,
   'diffuser-650': 120000, 'diffuser-650-350': 95000, 'diffuser-500-350': 85000,
@@ -73,6 +73,9 @@ const KEPT_BASE = [
   // 열림 · 방향 · 벽 속으로 들어가는 방식 · 유리 글자는 아이템의 door가 갖는다. id가 door-slide로 시작해 DXF로는 미닫이(SLIDING)로 나간다.
   ...[['door-slide-auto', '자동 슬라이딩도어 (맑은 유리)', 'DR-A100'], ['door-slide-auto-circle', '자동 슬라이딩도어 (원 무늬 유리)', 'DR-A100C']].map(([id, name, code]) =>
     P(id, name, code, B, '문', [1000, 40, 2100], 'wall', 'doorAuto', { ...hole('door', 1000, 2100, 0, '#c9ced3'), tags: '자동문 자동 슬라이딩도어 슬라이드도어 문 미닫이 유리문 스텐 스테인리스 센서 조리실 교실' })),
+  // 자동 양개 슬라이딩도어(2026-12-07 · 사용자 사진): 벽 구멍 안에 [고정 유리 | 문짝 | 문짝 | 고정 유리] · 가운데에서 두 짝이 양옆 고정 유리 뒤로 갈라진다.
+  // 크기 = 벽 구멍 = 고정 유리까지 전체(기계함도 구멍 안 위쪽) — 다 열면 가운데 절반쯤(3600이면 1730)이 트인다.
+  P('door-slide-auto-double', '자동 양개 슬라이딩도어 (양옆 고정 유리)', 'DR-A360W', B, '문', [3600, 40, 2300], 'wall', 'doorAuto', { ...hole('door', 3600, 2300, 0, '#c9ced3'), tags: '자동문 양개 양개형 양쪽 두짝 갈라지는 자동 슬라이딩도어 슬라이드도어 유리문 고정유리 픽스 스텐 센서 출입구 현관 식당 급식실' }),
   // 건축 요소 — 창
   P('window-slide-1200', '미닫이창 1200', 'WD-1200', B, '창문', [1200, 40, 1200], 'wall', 'window', { ...hole('window', 1200, 1200, 900, '#9fd3e3'), tags: '창 창문 미닫이' }),
   P('window-slide-1800', '미닫이창 1800', 'WD-1800', B, '창문', [1800, 40, 1200], 'wall', 'window', { ...hole('window', 1800, 1200, 900, '#9fd3e3'), tags: '창 창문 거실창' }),

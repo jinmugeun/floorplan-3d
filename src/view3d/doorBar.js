@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { activeFloor } from '../state/schema.js';
 import { setDoor, setDoorWay, flipDoorFace } from '../state/doorOps.js';
 import { attachToNearestWall } from '../state/floorOps.js';
-import { isAutoDoor, opensRight, doorBox, doorFaces, DOOR } from '../geom/autoDoor.js';
+import { isAutoDoor, isDoubleDoor, opensRight, doorBox, doorFaces, DOOR } from '../geom/autoDoor.js';
 import { OPEN_STEPS, WAY_LABELS, GLASS_LABELS } from '../ui/doorRows.js';
 import { wallGaps, itemAABB, wallAxis } from '../geom/items.js';
 import { infoText } from './dragReadout.js';
@@ -15,7 +15,8 @@ const BTN = 'height:28px;padding:0 9px;border:1px solid #d1d5db;border-radius:6p
 const BIG = 'height:34px;min-width:64px;font-weight:700;font-size:14px;border-radius:8px;';
 const btn = (k, v, label, tip, extra = '') => `<button type="button" data-k="${k}" data-v="${v}" title="${tip}" style="${BTN}${extra}">${label}</button>`;
 const pick = (k, labels, tip) => `<select data-in="${k}" title="${tip}" aria-label="${tip}" style="${BTN}padding:0 4px">${Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
-const gap = '<span style="width:8px"></span>';
+const gap = '<span data-one style="width:8px"></span>';
+const ONE_ONLY = '[data-k="way"],[data-k="face"],[data-in="way"],[data-one]';   // 외짝 자동문에만 있는 칸
 // 벽에서 떨어진 문(2D에서 벽 밖으로 끌어 놓았을 때)만 맨 위에 보이는 줄 — 무엇이 잘못됐고 한 번에 고치는 단추.
 const LOOSE = `<div data-row="loose" style="${ROW}margin-bottom:6px;padding:5px 8px;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:600">⚠ 벽에 붙어 있지 않은 문입니다${btn('seat', 1, '가까운 벽에 붙이기', '가장 가까운 벽에 문을 다시 붙입니다', `${BIG}background:${BLUE};color:#fff;border-color:${BLUE}`)}</div>`;
 const HTML = LOOSE + `<div style="${ROW}">${OPEN_STEPS.map(([v, l]) => btn('open', v, l, `문을 ${l} 상태로`, BIG)).join('')}${gap}${btn('way', 'left', '◀ 왼쪽으로', '문 앞에서 볼 때 왼쪽으로 열리게', BIG)}${btn('way', 'right', '오른쪽으로 ▶', '문 앞에서 볼 때 오른쪽으로 열리게', BIG)}</div>`
@@ -67,6 +68,8 @@ export function createDoorBar({ renderer, getCamera, store, canShow = () => true
     el.hidden = false;
     const on = { open: String(it.door.open), way: opensRight(it) ? 'right' : 'left' };
     el.querySelector('[data-row="loose"]').style.display = it.wallId ? 'none' : 'flex';
+    const one = isDoubleDoor(it) ? 'none' : '';   // 양개(2026-12-07)는 가운데에서 갈라진다 — 방향 · 벽 반대쪽 · 문짝 방식을 숨긴다
+    for (const e of el.querySelectorAll(ONE_ONLY)) if (e.style.display !== one) e.style.display = one;
     for (const b of el.querySelectorAll('button[data-k]')) {
       if (b.dataset.k === 'seat') continue;
       const hit = on[b.dataset.k] === b.dataset.v;
