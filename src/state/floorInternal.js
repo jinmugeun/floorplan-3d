@@ -9,7 +9,43 @@ import { wallLength } from '../geom/walls.js';
 import { steadySide } from '../geom/autoDoor.js';
 import { seatOpts, seatPoint } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
-export const reroom = f => { f.walls = normalizeWalls(f.walls); f.rooms = detectRooms(f.walls, f.rooms); };
+// seats는 벽을 바꾸기 **전**의 자리다(splitWallAt처럼 벽 목록을 통째로 바꾸는 길이 넘긴다). 주지 않으면 지금 벽 기준이다(벽을 옮기면 따라간다).
+export const reroom = (f, seats = wallSeats(f)) => { f.walls = normalizeWalls(f.walls); reseat(f, seats); f.rooms = detectRooms(f.walls, f.rooms); };
+
+// 벽 정리(normalizeWalls)는 겹친 벽을 조각내고 원래 id를 **순서대로** 한 조각에만 남긴다. 벽 제품은 (wallId, t)로 자리를 기억하므로
+// 문을 단 벽에 다른 방을 걸쳐 그리면 문이 다른 조각의 같은 비율 자리로 튀거나(x 1500 → 4500) 벽을 잃었다(2026-12-07 — 떨어진 자동문은
+// 3D에서 기구 줄과 문 줄이 겹쳤다). 정리 전에 벽 위의 실제 점과 방향을 적어 두고, 정리 뒤 그 점을 품은 같은 직선 위 조각에 다시 앉힌다.
+// 벽을 옮긴 경우(updateWall)는 옮긴 벽 기준의 점이라 예전처럼 벽을 따라간다. 점을 품은 조각이 없으면 손대지 않는다(reattach가 맡는다).
+const ON_LINE = 1;   // mm
+export function wallSeats(f) {
+  const seats = [];
+  for (const it of f.items ?? []) {
+    const w = it.attach === 'wall' && it.wallId ? f.walls.find(x => x.id === it.wallId) : null, len = w ? wallLength(w) : 0;
+    if (!len) continue;
+    const d = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], k = Math.max(0, Math.min(1, it.t)) * len;
+    seats.push({ id: it.id, wallId: w.id, a: w.a, b: w.b, d, p: [w.a[0] + d[0] * k, w.a[1] + d[1] * k] });
+  }
+  return seats;
+}
+function reseat(f, seats) {
+  for (const s of seats) {
+    const same = f.walls.find(x => x.id === s.wallId);
+    if (same && same.a[0] === s.a[0] && same.a[1] === s.a[1] && same.b[0] === s.b[0] && same.b[1] === s.b[1]) continue;   // 그 벽은 그대로다
+    let best = null;
+    for (const w of f.walls) {
+      const len = wallLength(w);
+      if (!len) continue;
+      const d = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], v = [s.p[0] - w.a[0], s.p[1] - w.a[1]];
+      if (Math.abs(d[0] * s.d[1] - d[1] * s.d[0]) > 1e-6 || Math.abs(v[0] * d[1] - v[1] * d[0]) > ON_LINE) continue;   // 같은 직선이 아니다
+      const k = v[0] * d[0] + v[1] * d[1];
+      if (k < -ON_LINE || k > len + ON_LINE) continue;   // 점이 이 조각 밖이다
+      if (!best || w.id === s.wallId) best = { w, t: Math.max(0, Math.min(1, k / len)), flip: d[0] * s.d[0] + d[1] * s.d[1] < 0 };
+    }
+    if (!best) continue;
+    const i = f.items.findIndex(x => x.id === s.id), it = f.items[i];
+    f.items[i] = { ...it, wallId: best.w.id, t: best.t, side: best.flip ? -it.side : it.side };   // 방향이 반대인 조각이면 side를 뒤집어 같은 면을 지킨다
+  }
+}
 
 // 벽이 움직이거나 사라졌을 때 그 벽에 붙은 아이템을 다시 앉힌다. reroom이 도는 곳마다 함께 돈다.
 // 벽이 사라지면 wallId만 비우고 아이템은 남긴다 — setWalls·transformFloor·splitWall처럼 벽 묶음이
@@ -51,14 +87,20 @@ export function seatCopy(draft, { walls = null, idMap = null, items = [] } = {})
   const it = normalizeItem({ ...draft, id: uid('i') });
   if (it.attach !== 'wall' || !it.wallId) return it;
   if (idMap) { const id = idMap.get(it.wallId) ?? null; return normalizeItem({ ...it, wallId: id, t: id ? it.t : 0 }); }
-  const hit = walls?.length ? steadySide({ ...it, wallId: null }, nearestWallPlacement(walls, seatPoint(it), it.size, WALL_ATTACH_DIST, seatOpts(it)), walls, seatPoint(it)) : null;   // 자동문은 앞면을 지킨다
-  if (!hit) return normalizeItem({ ...it, wallId: null, t: 0 });
+  const s = seatNear(it, { walls: walls ?? [], items });
+  return normalizeItem(s ? { ...it, ...s } : { ...it, wallId: null, t: 0 });
+}
+// 벽 제품 하나를 자리(seatPoint)에서 maxDist 안의 가장 가까운 벽에 앉힐 값(wallId · t · side · pos · rot). 그 벽에 이미 앉은 제품과 겹치지 않는
+// 자리를 찾고(freeT), 벽이 없거나 자리가 없으면 null. 자동문은 앞면을 지킨다(steadySide). 사본(seatCopy)과 "가까운 벽에 붙이기"가 함께 쓴다.
+export function seatNear(it, { walls = [], items = [], maxDist = WALL_ATTACH_DIST } = {}) {
+  const at = seatPoint(it), hit = walls.length ? steadySide({ ...it, wallId: null }, nearestWallPlacement(walls, at, it.size, maxDist, seatOpts(it)), walls, at) : null;
+  if (!hit) return null;
   const wall = walls.find(w => w.id === hit.wallId);
   const taken = items.filter(o => o.attach === 'wall' && o.wallId === hit.wallId && o.id !== it.id).map(o => ({ t: o.t, w: o.size[0] }));
   const t = freeT(wall, hit.t, it.size[0], taken);
-  if (t === null) return normalizeItem({ ...it, wallId: null, t: 0 });
+  if (t === null) return null;
   const r = placeOnWall(wall, t, hit.side, it.size, seatOpts(it));
-  return normalizeItem({ ...it, wallId: hit.wallId, t, side: hit.side, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot });
+  return { wallId: hit.wallId, t, side: hit.side, pos: [Math.round(r.pos[0]), Math.round(r.pos[1])], rot: r.rot };
 }
 // 사용자가 만든 사본의 초안(2026-10-13 · 계획 14 Task D · 근거: 계획 13 최종 재리뷰 M-1 이월 "복사본은 0원이 남는 edge"):
 // 붙여넣기·복제·배열 복사의 사본은 사용자가 놓은 것이라 dxfProduct(가져올 때 맞춘 제품 — estimate.isDrawnItem이 0원으로 센다)를 뗀다.

@@ -1,7 +1,7 @@
 import { activeFloor } from '../../state/schema.js';
-import { setWalls, expandGroups, nudgeItems, rotateItems } from '../../state/floorOps.js';
+import { setWalls, splitWallAt, expandGroups, nudgeItems, rotateItems } from '../../state/floorOps.js';
 import { applyMaterial } from '../../state/materialOps.js';
-import { hitWall, moveWallParallel, moveVertex, translateNodes, splitWall, wallPolygon, nodeKey } from '../../geom/walls.js';
+import { hitWall, moveWallParallel, moveVertex, translateNodes, wallPolygon, nodeKey } from '../../geom/walls.js';
 import { pointInPolygon } from '../../geom/rooms.js';
 import { eq, sub, add, dist } from '../../geom/vec.js';
 import { fmtLen } from '../../util/units.js';
@@ -60,7 +60,7 @@ export function createSelectTool({ store, ui, view, onLocked = () => {}, itemAct
         if (w) {
           // 벽을 나누면 u 좌표의 뜻이 달라져 영역을 이을 수 없다: 지워진다는 것을 알린다.
           if ((w.regions?.in?.length ?? 0) + (w.regions?.out?.length ?? 0) > 0) toast(SPLIT_REGIONS_RESET);
-          setWalls(store, splitWall(f.walls, w.id, p));
+          splitWallAt(store, w.id, p);   // 붙은 문·창은 제자리에 남는다
         }
         ui.set({ splitWall: false }); return;
       }

@@ -1,9 +1,9 @@
 import { activeFloor, uid, normalizeItem } from './schema.js';
 import { pointInPolygon, centroid } from '../geom/rooms.js';
-import { transformWalls, wallDir } from '../geom/walls.js';
+import { transformWalls, wallDir, splitWall } from '../geom/walls.js';
 import { eq, dot } from '../geom/vec.js';
 import { wallAxis, placeOnWall, isEmbed } from '../geom/items.js';
-import { reroom, reattach, seatCopies, userCopy, movable, ROOM_PROPS, cloneProp, pruneDuctConnections } from './floorInternal.js';
+import { reroom, reattach, seatCopies, userCopy, movable, ROOM_PROPS, cloneProp, pruneDuctConnections, wallSeats } from './floorInternal.js';
 import { seatOpts } from '../geom/wallSwing.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // mirrorItems, setItemFlag, replaceProduct, pasteItems, sameProductIds는 300줄을 넘어 itemOps.js로 나눴다.
@@ -22,6 +22,11 @@ export * from './ductOps.js';
 
 export function setWalls(store, walls, opts = {}) {
   return store.dispatch(d => { const f = activeFloor(d); f.walls = walls; reroom(f); reattach(f); }, opts);
+}
+// 벽 나누기(2D 선택 도구): 나눈 두 조각 중 제품이 실제로 있는 조각에 다시 앉힌다(2026-12-07). 예전에는 setWalls(splitWall(…))이라
+// 앞 조각의 같은 비율 자리로 문이 튀었다(x 1500 → 3750). 나누기 **전** 자리를 reroom에 넘긴다.
+export function splitWallAt(store, id, point, opts) {
+  return store.dispatch(d => { const f = activeFloor(d), seats = wallSeats(f); f.walls = splitWall(f.walls, id, point); reroom(f, seats); reattach(f); }, opts);
 }
 // 겹치는 벽은 추가하지 않는다. 그래서 **하나도 더하지 못하는** 호출이 있고(같은 사각형을 두 번
 // 확정 · 기존 끝점으로 끌려온 커서에서 같은 구간을 다시 확정), 그때 dispatch를 돌리면 상태만

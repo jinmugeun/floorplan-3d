@@ -179,6 +179,30 @@ describe('3D에서 고르기 · 끌기 · 아래 줄', () => {
     s.ui.set({ selection: { type: 'item', id: other } }); s.drag.refresh(); expect(bar.hidden).toBe(true);
     s.drag.destroy(); expect(document.querySelector('.door-toolbar')).toBeNull();
   });
+  // 2026-12-07 사용자 사진: 벽에서 떨어진 자동문을 고르면 기구 줄(이동·돌리기·크기)과 문 줄이 함께 떠서 확대·회전할 때마다 겹쳤다.
+  test('고른 것 하나에 줄 하나: 벽에서 떨어진 자동문은 문 줄만 뜨고 "가까운 벽에 붙이기"로 다시 붙는다(되돌리기 한 단계)', () => {
+    const a = doorScene(), before = a.item();
+    updateItem(a.store, a.door, { wallId: null, t: 0, pos: [4000, 1500] });   // 2D에서 벽 밖으로 끌어 놓은 문
+    const s = stage(a), bar = document.querySelector('.door-toolbar'), shown = sel => { const e = document.querySelector(sel); return !!e && !e.hidden; };
+    const loose = bar.querySelector('[data-row="loose"]');
+    expect(shown('.door-toolbar')).toBe(true);
+    expect(shown('.item-toolbar')).toBe(false);
+    expect(loose.style.display).not.toBe('none');
+    bar.querySelector('[data-k="seat"]').click();
+    const it = a.item();
+    expect(it.wallId).toBe(before.wallId);   // 가장 가까운 벽(아래 변 · 1.5 m)
+    expect(it.pos).toEqual([4000, before.pos[1]]);
+    expect(it.rot).toBe(before.rot);
+    expect(loose.style.display).toBe('none');
+    a.store.undo(); expect(a.item().wallId).toBeNull();
+    s.drag.destroy();
+  });
+  test('벽에 붙은 자동문에는 "벽에 붙어 있지 않음" 줄이 없다', () => {
+    const a = doorScene(), s = stage(a), loose = document.querySelector('.door-toolbar [data-row="loose"]');
+    expect(loose.style.display).toBe('none');
+    expect(document.querySelector('.item-toolbar')?.hidden ?? true).toBe(true);
+    s.drag.destroy();
+  });
 });
 
 describe('속성 패널 칸', () => {

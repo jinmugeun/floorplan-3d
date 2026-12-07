@@ -76,7 +76,10 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   let handle = null, ghost = null, drag = null, keep = false;
   // 손잡이와 아래 줄은 같은 때 뜬다(3D 화면 · 잠금 아님 · 보임 · 배치·마감재 적용 중 아님) — 줄은 매 프레임 이 조건을 다시 본다(모드가 바뀌어도 저절로 숨게).
   const editable = () => getMode() !== 'fp' && !isOrtho() && ui.get().tool !== 'place' && !ui.get().matPick && ui.get().mode !== '2d';
-  const shown = it => canHandle(it) && editable() && selected()?.id === it.id && itemVisible3(it, store.get().view?.v3 ?? {});
+  // 고른 것 하나에 줄 하나(2026-12-07 사용자 사진): 제 줄이 있는 기구(자동문 — doorBar)에는 이동·돌리기·크기 줄과 손잡이를 띄우지 않는다.
+  // 벽에서 떨어진 자동문에 두 줄이 함께 떠 확대·회전할 때마다 겹쳤다. 떨어진 문은 문 줄의 "가까운 벽에 붙이기"로 되돌린다.
+  const ownBar = it => isAutoDoor(it);
+  const shown = it => canHandle(it) && !ownBar(it) && editable() && selected()?.id === it.id && itemVisible3(it, store.get().view?.v3 ?? {});
   let stopFly = () => {};
   const flyFront = it => { const w = floor().walls.find(x => x.id === it.wallId), cam = getCamera(); if (!w || !cam) return; stopFly(); stopFly = flyCamera({ controls, getCamera, requestRender }, wallFrontView(w, it, { fov: cam.fov ?? 50 })); };
   // 손잡이는 이 파일의 리스너보다 먼저 건다(캡처 단계 — 보이는 손잡이를 몸체 끌기보다 먼저 잡는다). 끄는 동안 줄은 숨긴다.

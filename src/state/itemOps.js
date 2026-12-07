@@ -5,8 +5,17 @@ import { activeFloor } from './schema.js';
 import { placeOnWall, isEmbed } from '../geom/items.js';
 import { productById } from '../products/catalog.js';
 import { itemsOf, movableItems, updateItems } from './floorOps.js';
-import { reattach, seatCopies, pruneEquipRefs, userCopy } from './floorInternal.js';
+import { reattach, seatCopies, pruneEquipRefs, userCopy, seatNear } from './floorInternal.js';
 import { seatOpts } from '../geom/wallSwing.js';   // 제품을 바꿔도 돌린 각도는 남는다(2026-12-02)
+
+// 벽에서 떨어진 벽 제품(2D에서 벽 밖으로 끌어 놓은 문 등)을 가장 가까운 벽에 다시 앉힌다(2026-12-07 — 3D 문 줄의 "가까운 벽에 붙이기").
+// 거리는 따지지 않는다. 이미 붙어 있거나 잠겼거나 그 벽에 자리가 없으면 아무것도 하지 않는다(빈 되돌리기 단계를 만들지 않게).
+export function attachToNearestWall(store, id) {
+  const f = activeFloor(store.get()), it = f.items.find(x => x.id === id);
+  if (!it || it.attach !== 'wall' || it.wallId || it.locked) return store.get();
+  const s = seatNear(it, { walls: f.walls, items: f.items, maxDist: Infinity });
+  return s ? updateItems(store, [{ id, patch: s }]) : store.get();
+}
 
 export const sameProductIds = (floor, productId) => floor.items.filter(i => i.productId === productId).map(i => i.id);
 // "같은 …선택"이 고를 아이템(2026-10-13 · 계획 14 Task D · 근거: 계획 13 최종 리뷰 F-11 — 사동 '도면 기구' 83개 · 신상A 50개를 하나씩 바꿔야 했다).
