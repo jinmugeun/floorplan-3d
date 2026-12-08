@@ -8,6 +8,7 @@
 import { placeOnWall, wallAxis, RAD } from './items.js';
 import { wallBand } from './openings.js';
 import { sub, dot, dist } from './vec.js';
+import { isSteelDoor, normSteel, steelBox } from './steelDoor.js';
 
 export const DOOR = Object.freeze({ POST: 70, DEPTH: 160, HEAD: 180, TOP: 20, LEAF_T: 40, LAP: 30, TRIM: 15, TEXT_MAX: 20 });
 export const ONE_WALL = Object.freeze({ front: 100, back: 100 });   // 벽을 모를 때(라이브러리 그림·벽에서 뗀 문) — 두께 200 벽 한 장
@@ -16,11 +17,14 @@ export const DOUBLE_DOOR_ID = 'door-slide-auto-double';
 export const AUTO_DOOR_IDS = ['door-slide-auto', 'door-slide-auto-circle', DOUBLE_DOOR_ID];
 export const isAutoDoor = it => it?.kind === 'door' && AUTO_DOOR_IDS.includes(it.productId);   // geom은 카탈로그를 읽지 않는다(트렌치와 같다)
 export const isDoubleDoor = it => isAutoDoor(it) && it.productId === DOUBLE_DOOR_ID;
+// 제 모양 · 제 상태(door)를 가진 문: 자동문 + 철문(2026-12-08 · geom/steelDoor.js). 문 줄 · 2D 틀 테두리 · 열릴 자리 검사가 이것으로 고른다.
+export const isModelDoor = it => isAutoDoor(it) || isSteelDoor(it);
 const waysOf = productId => (productId === DOUBLE_DOOR_ID ? ['fix'] : DOOR_WAYS);
 
 export const doorDefaults = productId => ({ open: 0, way: waysOf(productId)[0], glass: productId === 'door-slide-auto-circle' ? 'circle' : 'clear', text: '' });
 // normalizeItem이 부른다: 자동문만 door를 갖고(없으면 제품 기본값), 다른 아이템의 door는 버린다.
 export function normDoor(out) {
+  if (isSteelDoor(out)) return normSteel(out);
   if (!isAutoDoor(out)) { if ('door' in out) delete out.door; return out; }
   const b = doorDefaults(out.productId), s = out.door && typeof out.door === 'object' ? out.door : {}, n = Number(s.open);
   out.door = {
@@ -51,13 +55,14 @@ export const slideSign = it => (it.side >= 0 ? 1 : -1) * (it.flipH ? -1 : 1);   
 export function doorFaces(item, walls) {
   const w = (walls ?? []).find(x => x.id === item.wallId);
   if (!w) return undefined;
-  const L = doorLayout(item.size[0], item.door?.way), s = slideSign(item), uc = item.t * dist(w.a, w.b), u = [uc + s * L.x0, uc + s * L.x1].sort((a, b) => a - b);
+  const L = isSteelDoor(item) ? { x0: -item.size[0] / 2, x1: item.size[0] / 2 } : doorLayout(item.size[0], item.door?.way), s = slideSign(item), uc = item.t * dist(w.a, w.b), u = [uc + s * L.x0, uc + s * L.x1].sort((a, b) => a - b);
   const { lo, hi } = wallBand(w, walls, u[0], u[1]), plus = (item.side >= 0 ? 1 : -1) * (item.flipV ? -1 : 1) > 0;   // 앞이 벽 법선 +n 쪽인가
   return plus ? { front: hi, back: -lo } : { front: -lo, back: hi };
 }
 
 // 자동문이 벽 밖에서 차지하는 상자(아이템 꼴 { pos, size, rot, z } — 겹침 검사 · 2D 테두리 · 2D 클릭). 벽 속으로 들어가는 문 · 양개는 벽과 테두리 두께뿐이다.
 export function doorBox(item, faces = ONE_WALL) {
+  if (isSteelDoor(item)) return steelBox(item, faces);   // 철문: 문틀 + 문선(구멍 안 · 벽 양면)
   const [w, , h] = item.size, way = item.door?.way, L = doorLayout(w, way), pocket = way === 'pocket' || way === 'fix';
   const { front, back } = faces, d = pocket ? front + back + DOOR.TRIM * 2 : DOOR.DEPTH;
   const x = ((L.x0 + L.x1) / 2) * (item.flipH ? -1 : 1), y = (pocket ? (front - back) / 2 : front + d / 2) * (item.flipV ? -1 : 1);
@@ -69,7 +74,7 @@ export function doorBox(item, faces = ONE_WALL) {
 // 조금만 흔들려도 틀이 벽 반대편으로 넘어갔다 온다. 점이 벽면을 SIDE_PULL 넘게 벗어났을 때만 그쪽으로 넘긴다.
 export const SIDE_PULL = 120;
 export function steadySide(item, hit, walls, p) {
-  const w = hit && isAutoDoor(item) ? walls.find(x => x.id === hit.wallId) : null;
+  const w = hit && isModelDoor(item) ? walls.find(x => x.id === hit.wallId) : null;
   if (!w || hit.side === item.side || (hit.wallId !== item.wallId && item.wallId)) return hit;
   const off = Math.abs(dot(sub(p, w.a), wallAxis(w).n));
   return off > w.thickness / 2 + SIDE_PULL ? hit : { ...hit, side: item.side, ...placeOnWall(w, hit.t, item.side, item.size, { embed: true }) };

@@ -1,11 +1,13 @@
 // 3D에서 고른 자동 슬라이딩도어 아래의 줄(2026-12-03): 다른 기구의 이동·돌리기·크기 줄(itemToolbar.js)과 같은 생김새 · 같은 자리 규칙이다.
 // 첫 줄 = 여닫기와 열리는 방향(가장 자주 누르는 것), 둘째 줄 = 벽 반대쪽 · 문짝 방식 · 유리 · 글자. 옮기기는 문을 잡고 벽을 따라 민다(bodyDrag.js).
+// 철문(2026-12-08): 첫 줄 = "철문" 여닫기, 둘째 줄(data-row steel) = 방충망 없음 · 닫힘 · 열림 · 여는 쪽 바꾸기. 자동문 둘째 줄(data-row auto)은 숨는다.
 import * as THREE from 'three';
 import { activeFloor } from '../state/schema.js';
 import { setDoor, setDoorWay, flipDoorFace } from '../state/doorOps.js';
 import { attachToNearestWall } from '../state/floorOps.js';
-import { isAutoDoor, isDoubleDoor, opensRight, doorBox, doorFaces, DOOR } from '../geom/autoDoor.js';
-import { OPEN_STEPS, WAY_LABELS, GLASS_LABELS } from '../ui/doorRows.js';
+import { isAutoDoor, isDoubleDoor, isModelDoor, opensRight, doorBox, doorFaces, DOOR } from '../geom/autoDoor.js';
+import { isSteelDoor } from '../geom/steelDoor.js';
+import { OPEN_STEPS, WAY_LABELS, GLASS_LABELS, NET_STEPS, netOn, netPatch } from '../ui/doorRows.js';
 import { wallGaps, itemAABB, wallAxis } from '../geom/items.js';
 import { infoText } from './dragReadout.js';
 
@@ -17,10 +19,13 @@ const btn = (k, v, label, tip, extra = '') => `<button type="button" data-k="${k
 const pick = (k, labels, tip) => `<select data-in="${k}" title="${tip}" aria-label="${tip}" style="${BTN}padding:0 4px">${Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const gap = '<span data-one style="width:8px"></span>';
 const ONE_ONLY = '[data-k="way"],[data-k="face"],[data-in="way"],[data-one]';   // 외짝 자동문에만 있는 칸
+const TAG = t => `<span data-steel style="font-weight:700;color:#374151;margin-right:2px">${t}</span>`;
+const SEP = `margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb`;
 // 벽에서 떨어진 문(2D에서 벽 밖으로 끌어 놓았을 때)만 맨 위에 보이는 줄 — 무엇이 잘못됐고 한 번에 고치는 단추.
 const LOOSE = `<div data-row="loose" style="${ROW}margin-bottom:6px;padding:5px 8px;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:600">⚠ 벽에 붙어 있지 않은 문입니다${btn('seat', 1, '가까운 벽에 붙이기', '가장 가까운 벽에 문을 다시 붙입니다', `${BIG}background:${BLUE};color:#fff;border-color:${BLUE}`)}</div>`;
-const HTML = LOOSE + `<div style="${ROW}">${OPEN_STEPS.map(([v, l]) => btn('open', v, l, `문을 ${l} 상태로`, BIG)).join('')}${gap}${btn('way', 'left', '◀ 왼쪽으로', '문 앞에서 볼 때 왼쪽으로 열리게', BIG)}${btn('way', 'right', '오른쪽으로 ▶', '문 앞에서 볼 때 오른쪽으로 열리게', BIG)}</div>`
-  + `<div style="${ROW}margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb">${btn('face', 1, '벽 반대쪽으로', '기계함과 단추를 벽 반대편으로 옮깁니다')}${pick('way', WAY_LABELS, '문짝이 열리는 방식')}${pick('glass', GLASS_LABELS, '유리 무늬')}`
+const HTML = LOOSE + `<div style="${ROW}">${TAG('철문')}${OPEN_STEPS.map(([v, l]) => btn('open', v, l, `문을 ${l} 상태로`, BIG)).join('')}${gap}${btn('way', 'left', '◀ 왼쪽으로', '문 앞에서 볼 때 왼쪽으로 열리게', BIG)}${btn('way', 'right', '오른쪽으로 ▶', '문 앞에서 볼 때 오른쪽으로 열리게', BIG)}</div>`
+  + `<div data-row="steel" style="${ROW}${SEP}">${TAG('방충망')}${NET_STEPS.map(([v, l]) => btn('net', v, l, `방충망문 ${l}`, BIG)).join('')}<span style="width:8px"></span>${btn('flip', 1, '여는 쪽 바꾸기', '철문이 열리는 쪽과 방충망 쪽을 서로 바꿉니다', BIG)}</div>`
+  + `<div data-row="auto" style="${ROW}${SEP}">${btn('face', 1, '벽 반대쪽으로', '기계함과 단추를 벽 반대편으로 옮깁니다')}${pick('way', WAY_LABELS, '문짝이 열리는 방식')}${pick('glass', GLASS_LABELS, '유리 무늬')}`
   + `<input data-in="text" type="text" maxlength="${DOOR.TEXT_MAX}" placeholder="유리 글자" title="유리에 붙일 글자 — 쓰고 Enter" aria-label="유리 글자" style="width:104px;height:28px;box-sizing:border-box;padding:0 6px;border:1px solid #d1d5db;border-radius:6px;font:600 13px system-ui,sans-serif"></div>`;
 
 // 문을 미는 동안 커서 옆 글자: 옮긴 거리 · 개구부 양 끝에서 벽까지(화면 왼쪽 · 오른쪽 차례 · 축에 평행한 벽에서만 — handles의 gapsOf와 같은 셈).
@@ -33,12 +38,13 @@ export function doorDragText({ base, patch, wall, walls, camera, units = 'mm' })
 export function createDoorBar({ renderer, getCamera, store, canShow = () => true }) {
   let el = null, id = null, raf = 0, busy = false;
   const floor = () => activeFloor(store.get());
-  const current = () => { const it = id ? floor().items.find(x => x.id === id) : null; return isAutoDoor(it) ? it : null; };
+  const current = () => { const it = id ? floor().items.find(x => x.id === id) : null; return isModelDoor(it) ? it : null; };
   function click(ev) {
     const b = ev.target.closest?.('button[data-k]'), it = current();
     if (!b || !it) return;
     const { k, v } = b.dataset;
     if (k === 'open') setDoor(store, it.id, { open: Number(v) });
+    else if (k === 'net') setDoor(store, it.id, netPatch(v));
     else if (k === 'way') setDoorWay(store, it.id, v === 'right');
     else if (k === 'seat') attachToNearestWall(store, it.id);
     else flipDoorFace(store, it.id);
@@ -66,18 +72,19 @@ export function createDoorBar({ renderer, getCamera, store, canShow = () => true
     if (!el) return;
     if (!it || !canShow(it)) { el.hidden = true; return; }
     el.hidden = false;
-    const on = { open: String(it.door.open), way: opensRight(it) ? 'right' : 'left' };
+    const steel = isSteelDoor(it), on = { open: String(it.door.open), way: opensRight(it) ? 'right' : 'left', net: steel ? netOn(it.door) : '' };
+    const shows = (sel, v) => { for (const e of el.querySelectorAll(sel)) if (e.style.display !== v) e.style.display = v; };
     el.querySelector('[data-row="loose"]').style.display = it.wallId ? 'none' : 'flex';
-    const one = isDoubleDoor(it) ? 'none' : '';   // 양개(2026-12-07)는 가운데에서 갈라진다 — 방향 · 벽 반대쪽 · 문짝 방식을 숨긴다
-    for (const e of el.querySelectorAll(ONE_ONLY)) if (e.style.display !== one) e.style.display = one;
+    shows(ONE_ONLY, isAutoDoor(it) && !isDoubleDoor(it) ? '' : 'none');   // 양개(2026-12-07)는 가운데에서 갈라진다 · 철문은 두 짝이 뒤로 연다 — 방향 · 벽 반대쪽 · 문짝 방식을 숨긴다
+    shows('[data-row="auto"]', steel ? 'none' : 'flex'); shows('[data-row="steel"]', steel ? 'flex' : 'none'); shows('[data-steel]', steel ? '' : 'none');
     for (const b of el.querySelectorAll('button[data-k]')) {
-      if (b.dataset.k === 'seat') continue;
+      if (b.dataset.k === 'seat' || b.dataset.k === 'flip') continue;
       const hit = on[b.dataset.k] === b.dataset.v;
       if (b.getAttribute('aria-pressed') === String(hit)) continue;
       b.setAttribute('aria-pressed', String(hit));
       Object.assign(b.style, { background: hit ? BLUE : '#f9fafb', color: hit ? '#fff' : '#111827', borderColor: hit ? BLUE : '#d1d5db' });
     }
-    for (const inp of el.querySelectorAll('[data-in]')) if (document.activeElement !== inp && inp.value !== it.door[inp.dataset.in]) inp.value = it.door[inp.dataset.in];
+    for (const inp of el.querySelectorAll('[data-in]')) if (document.activeElement !== inp && inp.dataset.in in it.door && inp.value !== it.door[inp.dataset.in]) inp.value = it.door[inp.dataset.in];   // 철문에는 유리 · 글자가 없다
     place(it);
   }
   // 문틀 상자의 화면 범위 아래 가운데(자리가 없으면 위, 그것도 없으면 화면 맨 아래).

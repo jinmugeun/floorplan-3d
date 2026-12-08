@@ -11,7 +11,9 @@
 import { activeFloor } from '../state/schema.js';
 import { canSwing, wallPose } from '../geom/wallSwing.js';
 import { floorClashes } from '../geom/doorClash.js';
-import { isAutoDoor } from '../geom/autoDoor.js';
+import { isAutoDoor, isModelDoor } from '../geom/autoDoor.js';
+import { isSteelDoor } from '../geom/steelDoor.js';
+import { swingSteel } from './steelMotion.js';
 import { slideLeaf } from './doorMotion.js';
 import { isFloorInset } from '../geom/grating.js';
 import { previewItemMesh, itemMeshOf } from './pick3d.js';
@@ -47,15 +49,19 @@ export function poseOnlyChange(prev, next) {
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (!POSE.has(k) && JSON.stringify(x[k]) !== JSON.stringify(y[k])) return null;
   const v3 = next.view?.v3 ?? {};
   if (v3.dims || v3.gapDims || rest(prev) !== rest(next)) return null;
-  if (v3.collision !== false && (!canSwing(y) || b.some(isAutoDoor)) && !sameSet(floorClashes(activeFloor(prev)), floorClashes(activeFloor(next)))) return null;   // 벽걸이는 자동문이 열릴 자리에 걸릴 수 있다
+  if (v3.collision !== false && (!canSwing(y) || b.some(isModelDoor)) && !sameSet(floorClashes(activeFloor(prev)), floorClashes(activeFloor(next)))) return null;   // 벽걸이는 자동문이 열릴 자리에 걸릴 수 있다
   return y;
 }
 // 자동문 하나의 열림만 바뀌었으면(2026-12-03 — [열기] · 되돌리기) 그 문, 아니면 null. 문짝만 밀면 되니 장면을 다시 짓지 않는다.
+// 철문(2026-12-08)은 철문 열림 · 방충망 열림이 그렇다(방충망을 달고 떼는 것은 다시 짓는다).
 export function doorOpenChange(prev, next) {
   const pair = oneChanged(prev, next);
-  if (!pair || !isAutoDoor(pair[0]) || !isAutoDoor(pair[1]) || pair[0].door.open === pair[1].door.open || rest(prev) !== rest(next)) return null;
-  const bare = it => JSON.stringify({ ...it, door: { ...it.door, open: 0 } });
-  return bare(pair[0]) === bare(pair[1]) ? pair[1] : null;
+  if (!pair || rest(prev) !== rest(next)) return null;
+  const [a, b] = pair, steel = isSteelDoor(a) && isSteelDoor(b);
+  if (!(steel || (isAutoDoor(a) && isAutoDoor(b)))) return null;
+  const moved = steel ? a.door.screen === b.door.screen && (a.door.open !== b.door.open || a.door.net !== b.door.net) : a.door.open !== b.door.open;
+  const bare = it => JSON.stringify({ ...it, door: { ...it.door, open: 0, ...(steel ? { net: 0 } : {}) } });
+  return moved && bare(a) === bare(b) ? b : null;
 }
 
 // store 구독에서 부른다: 매번 직전 상태를 기억하고, 자세만 바뀌었으면 옮기고 true. 3D가 숨겨져 있으면 하지 않는다(보일 때 문이 다시 짓는다).
@@ -67,7 +73,7 @@ export function createPoseFastPath({ store, getGroup, isVisible, requestRender =
       prev = next;
       if (!isVisible()) return false;
       const g = getGroup(), door = g && doorOpenChange(old, next);
-      if (door) return slideLeaf(itemMeshOf(g, door.id), door, { requestRender });
+      if (door) return (isSteelDoor(door) ? swingSteel : slideLeaf)(itemMeshOf(g, door.id), door, { requestRender });
       const it = poseOnlyChange(old, next);
       const obj = it && g ? itemMeshOf(g, it.id) : null;
       if (!obj) return false;

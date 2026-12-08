@@ -1,5 +1,5 @@
 import { itemCorners, itemAABB, RAD } from '../geom/items.js';
-import { isAutoDoor, doorBox, doorFaces } from '../geom/autoDoor.js';
+import { isModelDoor, doorBox, doorFaces } from '../geom/autoDoor.js';
 import { canSwing } from '../geom/wallSwing.js';   // 벽걸이 회전 손잡이(2026-12-02)
 import { symbolParts } from '../products/symbols.js';
 import { productById } from '../products/catalog.js';
@@ -106,7 +106,7 @@ export function drawItem(ctx, v, item, { alpha = 1, outline = null, showCode = f
     ctx.globalAlpha = 1;
   }
   if (showLabel) for (const t of itemTextLabels(v, item)) v.label(t.text, t.at, { size: t.size, color: ITEM_COLORS.label });
-  if (outline) strokePoly(ctx, v, itemCorners(isAutoDoor(item) ? doorBox(item, faces) : item), outline, 2);   // 자동문은 틀까지(개구부만 두르면 40 mm 줄이다)
+  if (outline) strokePoly(ctx, v, itemCorners(isModelDoor(item) ? doorBox(item, faces) : item), outline, 2);   // 자동문은 틀까지(개구부만 두르면 40 mm 줄이다)
   if (labels && showCode) {
     const box = itemAABB(item);
     v.label(`${item.name} ${item.code}`.trim(), [item.pos[0], box.max[1] + 12 / k], { size: 11, color: ITEM_COLORS.label, bg: LABEL_BG });
@@ -137,7 +137,7 @@ export function drawItems(ctx, v, floor, { sel = null, flags = {}, collisions = 
     const outline = bad ? ITEM_COLORS.locked : on ? (item.locked ? ITEM_COLORS.locked : ITEM_COLORS.sel) : null;
     // shown이 오면 설비 라벨은 뷰의 라벨 패스가 그린다(겹치면 생략하는 LOD를 거치게 — §14.5).
     // shown이 오면 제품 코드 라벨도 뷰의 라벨 패스가 그린다(겹치면 생략 — §14.5, m-3).
-    drawItem(ctx, v, item, { outline, showCode: !!flags.productCode && !shown, labels, equipLabels: flags.equipLabels !== false && !shown, alpha: dim ? dim(item) : 1, embedded: drawnByWall(item, floor.walls), ...(isAutoDoor(item) ? { faces: doorFaces(item, floor.walls) } : {}) });
+    drawItem(ctx, v, item, { outline, showCode: !!flags.productCode && !shown, labels, equipLabels: flags.equipLabels !== false && !shown, alpha: dim ? dim(item) : 1, embedded: drawnByWall(item, floor.walls), ...(isModelDoor(item) ? { faces: doorFaces(item, floor.walls) } : {}) });
   }
 }
 

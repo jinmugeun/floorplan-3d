@@ -8,6 +8,7 @@ import { esc } from '../util/html.js';
 import { TRENCH_MODULE, trenchPattern } from '../geom/trench.js';
 import { gratingPattern } from '../geom/grating.js';
 import { autoDoorParts } from './doorSymbol.js';
+import { steelDoorParts } from './steelDoorSymbol.js';
 
 export const TRENCH_BODY = '#5f6266', TRENCH_STRIP = '#f2b705', GRATING_BODY = '#c9ced3';
 
@@ -45,6 +46,8 @@ export function symbolParts(symbol, w, d, { text: label = null, door = null, fac
         arc(-hw, 0, w, -Math.PI / 2, 0)];                       // 열림 궤적
     case 'doorAuto':                                          // 자동 슬라이딩도어: 부채꼴이 아니라 벽을 따라 밀리는 기호
       return autoDoorParts(w, { door, faces });
+    case 'doorSteel':                                         // 양여닫이 철문(2026-12-08): 뒤로 연 두 짝 + 부채꼴 · 방충망이면 앞에 접이 표시
+      return steelDoorParts(w, { door, faces });
     case 'window':
       return [body, line(-hw, -d / 6, hw, -d / 6), line(-hw, d / 6, hw, d / 6)];
     case 'column':

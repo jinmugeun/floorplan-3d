@@ -6,8 +6,10 @@ import { productById } from '../products/catalog.js';
 import { itemVisible } from '../view2d/items2d.js';
 import { RAD } from '../geom/items.js';
 import { floorClashes } from '../geom/doorClash.js';
-import { isAutoDoor, doorFaces } from '../geom/autoDoor.js';
+import { isAutoDoor, isModelDoor, doorFaces } from '../geom/autoDoor.js';
+import { isSteelDoor } from '../geom/steelDoor.js';
 import { buildAutoDoor } from './autoDoor3d.js';   // 자동 슬라이딩도어(2026-12-03)
+import { buildSteelDoor } from './steelDoor3d.js';   // 양여닫이 철문 + 방충망(2026-12-08)
 import { shapeFor, itemMaterial, ITEM_EDGE_COLOR } from './itemShapes.js';
 import { perfSettings } from './perfMode.js';
 import { templateOf, requestAsset, fitClone, assetsChanged } from './itemAssets.js';
@@ -98,7 +100,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 바닥에 묻힌 덮개(트렌치 · 그레이팅 — 2026-12-01)는 바닥과 같은 높이의 무늬 판(inset3d.js · 턱 없음)
   const inset = !tpl && isFloorInset(item);
   const spec = tpl || inset ? null : shapeSpecFor(item, product);
-  const obj = isAutoDoor(item) ? buildAutoDoor(item, { faces }) : tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
+  const obj = isAutoDoor(item) ? buildAutoDoor(item, { faces }) : isSteelDoor(item) ? buildSteelDoor(item, { faces }) : tpl ? assetGroup(tpl, item) : inset ? insetMesh(item) : (spec && buildShape(spec, item, product)) || shapeFor(item) || simpleMesh(item);
   // 벽걸이 숙이기·눕히기(2026-12-02 · geom/wallSwing.wallPose): 설치 자리를 축으로 YXZ 회전 · 기울이지 않았으면 옛 식 그대로(rotation.y만)
   const ps = wallPose(item);
   obj.position.copy(toThree([ps.pos[0], ps.pos[1], ps.h]));
@@ -109,7 +111,7 @@ export function itemMesh(item, { edges = false, assets = true, product = product
   // 이것이 없으면 후드 슬릿·냉장고 손잡이·침대 헤드보드가 2D와 3D에서 반대쪽에 온다.
   obj.scale.set(item.flipH ? -1 : 1, 1, item.flipV ? -1 : 1);
   obj.name = 'item';
-  if (edges && !tpl && !spec && !inset && !isAutoDoor(item)) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
+  if (edges && !tpl && !spec && !inset && !isModelDoor(item)) addEdges(obj);   // 모델·스테인리스 형상에는 선 객체를 붙이지 않는다(형상은 병합 메시라 EdgesGeometry가 비싸다 — 윤곽선은 Task 6 후처리)
   // 레이캐스트가 자식을 맞혀도 어느 아이템인지 알 수 있게 모든 자손에 id를 박는다(엣지 선까지).
   obj.traverse(o => { o.userData.itemId = item.id; });
   return obj;
@@ -128,7 +130,7 @@ export function buildItems(floor, view = {}) {
   const bad = v3.collision === false ? null : floorClashes(floor);
   for (const item of floor.items ?? []) {
     if (!itemVisible3(item, v3)) continue;
-    const obj = itemMesh(item, { assets, faces: isAutoDoor(item) ? doorFaces(item, floor.walls) : undefined });
+    const obj = itemMesh(item, { assets, faces: isModelDoor(item) ? doorFaces(item, floor.walls) : undefined });
     if (!obj) continue;
     if (bad?.has(item.id)) paintItem(obj, COLLIDE_COLOR);
     g.add(obj);

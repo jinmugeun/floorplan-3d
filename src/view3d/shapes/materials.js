@@ -32,9 +32,14 @@ function make() {
     doorSteel: std({ color: DOOR_STEEL, metalness: 0.9, roughness: 0.34, envMapIntensity: 1.15, side: THREE.DoubleSide }),
     doorGlass: std({ color: '#dcebef', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.6, depthWrite: false }),
     doorInk: std({ color: '#0d0f11', metalness: 0, roughness: 0.45, envMapIntensity: 0.3 }),
+    // 양여닫이 철문 · 방충망(2026-12-08 · steelDoor3d.js): 아이보리 도장 문짝 · 흰 도장 문틀 · 흰 알루미늄 방충망 틀 · 회색 망(비친다)
+    doorPaint: std({ color: '#d3cfc0', metalness: 0.05, roughness: 0.55, envMapIntensity: 0.6 }),
+    framePaint: std({ color: '#eeefeb', metalness: 0.15, roughness: 0.45, envMapIntensity: 0.7 }),
+    netAlu: std({ color: '#f3f4f2', metalness: 0.35, roughness: 0.4, envMapIntensity: 0.8 }),
+    netFabric: std({ color: '#6c706e', metalness: 0, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
-function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
+function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
 onEnvMap(applyEnv);
 
 function loadTextures() {

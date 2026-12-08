@@ -33,7 +33,7 @@ export const CATEGORY_COLORS = {
   '환기 설비': '#e9eef2', '도면 기구': '#eef0f2',
 };
 
-export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap', 'trench', 'grating', 'doorAuto'];
+export const SYMBOL_NAMES = ['box', 'bed', 'sofa', 'table', 'chair', 'door', 'window', 'column', 'columnRound', 'circle', 'sink', 'range', 'fridge', 'lamp', 'hood', 'appliance', 'diffuser', 'fan', 'ventcap', 'trench', 'grating', 'doorAuto', 'doorSteel'];
 
 export const ATTACH_LABELS = { floor: '바닥에 서있는 제품', floorLay: '바닥에 깔리는 제품', wall: '벽에 붙는 제품', ceiling: '천장에 붙는 제품' };
 
@@ -41,6 +41,7 @@ export const ATTACH_LABELS = { floor: '바닥에 서있는 제품', floorLay: '�
 const KEPT_PRICES = {
   'door-swing-900': 180000, 'door-swing-1000': 190000, 'door-double-1800': 360000, 'door-slide-1500': 420000, 'door-pocket-900': 390000, 'door-slide-900': 300000,
   'door-slide-auto': 0, 'door-slide-auto-circle': 0, 'door-slide-auto-double': 0,   // 단가 미정(2026-12-03 · 양개 2026-12-07)
+  'door-steel-double': 0, 'door-steel-double-net': 0,   // 단가 미정(철문 · 방충망 2026-12-08)
   'window-slide-1200': 260000, 'window-slide-1800': 380000, 'window-fix-600': 140000,
   'column-square': 0, 'column-round': 0, 'opening-pass': 0,
   'diffuser-650': 120000, 'diffuser-650-350': 95000, 'diffuser-500-350': 85000,
@@ -76,6 +77,11 @@ const KEPT_BASE = [
   // 자동 양개 슬라이딩도어(2026-12-07 · 사용자 사진): 벽 구멍 안에 [고정 유리 | 문짝 | 문짝 | 고정 유리] · 가운데에서 두 짝이 양옆 고정 유리 뒤로 갈라진다.
   // 크기 = 벽 구멍 = 고정 유리까지 전체(기계함도 구멍 안 위쪽) — 다 열면 가운데 절반쯤(3600이면 1730)이 트인다.
   P('door-slide-auto-double', '자동 양개 슬라이딩도어 (양옆 고정 유리)', 'DR-A360W', B, '문', [3600, 40, 2300], 'wall', 'doorAuto', { ...hole('door', 3600, 2300, 0, '#c9ced3'), tags: '자동문 양개 양개형 양쪽 두짝 갈라지는 자동 슬라이딩도어 슬라이드도어 유리문 고정유리 픽스 스텐 센서 출입구 현관 식당 급식실' }),
+  // 양여닫이 철문(2026-12-08 · 사용자 사진 2장 — 전처리실 출입문 · geom/steelDoor.js): 아이보리 두 짝이 뒤로 열린다 · 방충망문(흰 틀 다이아몬드 망 4짝 접이)은 달고 뗄 수 있다.
+  // 두 제품은 방충망이 처음부터 달렸는지만 다르다. 크기 = 벽 구멍. id가 door-로 시작해 DXF로는 문(DR)으로 나간다.
+  ...[['door-steel-double', '양여닫이 철문 1800', 'DR-ST180', '철문 스틸도어 철제문 양여닫이 양문 쌍문 여닫이 출입문 전처리실 조리실 급식실 창고'],
+    ['door-steel-double-net', '양여닫이 철문 + 방충망문 1800', 'DR-ST180N', '철문 스틸도어 철제문 양여닫이 양문 쌍문 방충망 방충망문 방충문 모기장 방범망 접이 폴딩 출입문 전처리실 조리실 급식실']].map(([id, name, code, tags]) =>
+    P(id, name, code, B, '문', [1800, 40, 2100], 'wall', 'doorSteel', { ...hole('door', 1800, 2100, 0, '#e7e2d1'), tags })),
   // 건축 요소 — 창
   P('window-slide-1200', '미닫이창 1200', 'WD-1200', B, '창문', [1200, 40, 1200], 'wall', 'window', { ...hole('window', 1200, 1200, 900, '#9fd3e3'), tags: '창 창문 미닫이' }),
   P('window-slide-1800', '미닫이창 1800', 'WD-1800', B, '창문', [1800, 40, 1200], 'wall', 'window', { ...hole('window', 1800, 1200, 900, '#9fd3e3'), tags: '창 창문 거실창' }),

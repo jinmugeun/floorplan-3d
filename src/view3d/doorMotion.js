@@ -9,7 +9,7 @@ export const leafX = it => (doorLayout(it.size[0], it.door.way).travel * it.door
 export const leavesOf = obj => obj?.children?.filter(c => c.name === 'doorLeaf') ?? [];
 export const leafOf = obj => leavesOf(obj)[0] ?? null;
 const putLeaves = (leaves, x) => { for (const l of leaves) l.position.x = (l.userData.dir ?? 1) * x; };
-const ease = k => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2);
+export const ease = k => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2);
 
 export function slideLeaf(obj, item, { requestRender = () => {}, raf = globalThis.requestAnimationFrame, now = () => performance.now() } = {}) {
   const leaves = leavesOf(obj), leaf = leaves[0], to = leafX(item);

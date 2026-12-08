@@ -16,7 +16,7 @@ import { field, num, numValue, lenField, readLen, withUnit, colorField, isDuplic
 import { roomAirflow } from '../vent/airflow.js';
 import { ROOM_TYPES } from '../state/roomTypes.js';   // 목록 자체는 상태 계층에 둔다(시방서 등 DOM 아닌 모듈도 쓴다)
 import { applyNumber, setKeepRatio, getKeepRatio, setDivider } from './propsApply.js';
-import { floorClashes } from '../geom/doorClash.js'; import { isAutoDoor } from '../geom/autoDoor.js'; import { doorRowsHtml, applyDoorField, doorRowsClick } from './doorRows.js';
+import { floorClashes } from '../geom/doorClash.js'; import { isModelDoor } from '../geom/autoDoor.js'; import { doorRowsHtml, applyDoorField, doorRowsClick } from './doorRows.js';
 import { COLLISION_ITEM, CLAMP_MAX, CLAMP_MIN, LAST_FLOOR, WALL_ITEM_SLIDE_HINT, WALL_ITEM_SWING_HINT } from './messages.js';
 export { lenField, readLen, withUnit } from './fieldUtils.js';
 export { applyNumber };
@@ -71,7 +71,7 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
       const p = productById(it.productId);
       const onWall = !!(it.attach === 'wall' && it.wallId); // 벽 부착 제품의 위치는 벽 위 t로 정해지므로 읽기 전용
       // 겹침은 빨간 테두리만으로는 눈치채기 어렵다(§14.8): 고른 제품이 충돌 중이면 한 줄로 말한다.
-      const clash = store.get().view?.v2?.collision !== false && !isAutoDoor(it) && floorClashes(f).has(it.id);   // 자동문은 doorRows가 까닭까지 말한다
+      const clash = store.get().view?.v2?.collision !== false && !isModelDoor(it) && floorClashes(f).has(it.id);   // 자동문은 doorRows가 까닭까지 말한다
       return `<h2>제품 상세 정보</h2>
         ${clash ? `<p class="error">${COLLISION_ITEM}</p>` : ''}
         <p class="muted">${esc(it.name || p?.name || '제품')} · ${esc(it.code || p?.code || '')}</p>${doorRowsHtml(f, it, { clash: store.get().view?.v2?.collision !== false })}

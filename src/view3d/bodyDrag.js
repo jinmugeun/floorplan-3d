@@ -18,7 +18,7 @@ import { seatOpts, seatPoint, canSwing } from '../geom/wallSwing.js';   // 벽�
 import { wallPlaneHit, wallDragTarget, grabOffset, wallDragSeat, seatAlong } from './wallDrag.js';   // 벽걸이 몸체 끌기(2026-12-02)
 import { createReadout } from './dragReadout.js';
 import { createItemHandles, canHandle } from './handles/index.js';
-import { isAutoDoor, doorTop } from '../geom/autoDoor.js';   // 자동 슬라이딩도어(2026-12-03): 몸체를 잡고 벽을 따라 민다 · 아래 줄
+import { isModelDoor, doorTop } from '../geom/autoDoor.js';   // 자동 슬라이딩도어(2026-12-03): 몸체를 잡고 벽을 따라 민다 · 아래 줄
 import { createDoorBar, doorDragText } from './doorBar.js';
 import { createItemToolbar } from './itemToolbar.js';   // 기구 아래 줄: 이동 · 돌리기 · 크기
 import { wallFrontView, flyCamera } from './frontView.js';
@@ -78,7 +78,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
   const editable = () => getMode() !== 'fp' && !isOrtho() && ui.get().tool !== 'place' && !ui.get().matPick && ui.get().mode !== '2d';
   // 고른 것 하나에 줄 하나(2026-12-07 사용자 사진): 제 줄이 있는 기구(자동문 — doorBar)에는 이동·돌리기·크기 줄과 손잡이를 띄우지 않는다.
   // 벽에서 떨어진 자동문에 두 줄이 함께 떠 확대·회전할 때마다 겹쳤다. 떨어진 문은 문 줄의 "가까운 벽에 붙이기"로 되돌린다.
-  const ownBar = it => isAutoDoor(it);
+  const ownBar = it => isModelDoor(it);   // 자동문 · 철문(2026-12-08)
   const shown = it => canHandle(it) && !ownBar(it) && editable() && selected()?.id === it.id && itemVisible3(it, store.get().view?.v3 ?? {});
   let stopFly = () => {};
   const flyFront = it => { const w = floor().walls.find(x => x.id === it.wallId), cam = getCamera(); if (!w || !cam) return; stopFly(); stopFly = flyCamera({ controls, getCamera, requestRender }, wallFrontView(w, it, { fov: cam.fov ?? 50 })); };
@@ -138,7 +138,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
       placeHandle(it);   // 레이캐스트는 matrixWorld를 보는데 렌더 전에 pointerdown이 올 수 있다
       scene.add(handle);
     }
-    if (isAutoDoor(it)) doorBar.show(it); else doorBar.hide();
+    if (isModelDoor(it)) doorBar.show(it); else doorBar.hide();
     if (it && shown(it)) {
       handles.show(it); toolbar.show(it);
       if (renderer.compile && ready?.mesh !== meshFor(it.id)) runWhenIdle(() => { if (alive && selected()?.id === it.id) prepareGhost(it.id); });
@@ -166,7 +166,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     const onWall = it.attach === 'wall' && !!it.wallId, w = onWall && canSwing(it) ? floor().walls.find(x => x.id === it.wallId) : null;
     if (onBody && onWall) {
       const p = w && getMode() !== 'plan' ? wallPlaneHit(ray, w, it.side) : null;
-      if (!w && !isAutoDoor(it)) return;
+      if (!w && !isModelDoor(it)) return;
       if (p) {
         drag = { id: it.id, base: it, onWall: true, grab: grabOffset(w, it, p), wallId: w.id, side: it.side, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
         if (controls) controls.enabled = false;
@@ -176,7 +176,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     }
     const y = mesh ? mesh.position.y : handle.position.y;
     // 자동문: 눈높이에서 정면으로 보면 바닥 평행면과는 먼 곳에서 만나 튄다 — 벽면에 비친 점을 쓴다(위에서 보면 예전처럼 평면).
-    const dw = isAutoDoor(it) ? floor().walls.find(x => x.id === it.wallId) : null, face = !!dw && getMode() !== 'plan' && !!wallPlaneHit(ray, dw, it.side);
+    const dw = isModelDoor(it) ? floor().walls.find(x => x.id === it.wallId) : null, face = !!dw && getMode() !== 'plan' && !!wallPlaneHit(ray, dw, it.side);
     const at = face ? wallPlaneHit(ray, dw, it.side) : dragPointOnPlane(ray, y);
     if (!at) return;
     // base는 시작 시점의 아이템이다: 드래그 중에는 store에 쓰지 않으므로(I-4) 끝까지 유효하고,
@@ -229,7 +229,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!next) return;             // 벽에서 300 mm 밖: 이동을 무시한다(부착을 풀지 않는다 — §17.5)
     drag.preview = next;
     showPreview();
-    if (isAutoDoor(drag.base) && drag.rail) readout.show(doorDragText({ base: drag.base, patch: next, wall: drag.rail, walls: floor().walls, camera: getCamera(), units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
+    if (isModelDoor(drag.base) && drag.rail) readout.show(doorDragText({ base: drag.base, patch: next, wall: drag.rail, walls: floor().walls, camera: getCamera(), units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
     else showReadout(ev, drag.slide ? 'wall' : 'floor');
     requestRender();
   }

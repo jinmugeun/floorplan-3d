@@ -1,6 +1,7 @@
 import { CATEGORIES, PRODUCTS, productById, productsIn, searchProducts, sortProducts, fmtSize, ATTACH_LABELS, CATEGORY_COLORS } from '../products/catalog.js';
 import { symbolSvg } from '../products/symbols.js';
 import { autoDoorThumb } from '../products/doorSymbol.js';
+import { steelDoorThumb } from '../products/steelDoorSymbol.js';
 import { activeFloor } from '../state/schema.js';
 import { esc } from '../util/html.js';
 import { chipsHtml, wasChipFocused, refocusChip } from './libraryChips.js';
@@ -50,7 +51,7 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
     const tint = CATEGORY_COLORS[p.category] ?? '#f4f6f8', vendor = p.extra?.vendor ?? '';
     return `<button type="button" class="tile" draggable="true" data-id="${p.id}" title="${esc(`${p.name} · ${ATTACH_LABELS[p.attach]}${vendor ? ` · ${vendor}` : ''}${p.asset ? ' · 실사 3D 모델' : ''}`)}">
       ${p.asset ? '<span class="tile-3d" aria-label="실사 3D 모델">3D</span>' : ''}
-      <span class="tile-thumb" style="background:${esc(tint)}">${p.symbol === 'doorAuto' ? autoDoorThumb(p.id, 96) : symbolSvg(p.symbol, p.size[0], p.size[1], { box: 96, solid: p.color })}</span>
+      <span class="tile-thumb" style="background:${esc(tint)}">${p.symbol === 'doorAuto' ? autoDoorThumb(p.id, 96) : p.symbol === 'doorSteel' ? steelDoorThumb(p.id, 96) : symbolSvg(p.symbol, p.size[0], p.size[1], { box: 96, solid: p.color })}</span>
       <span class="tile-name">${esc(p.name)}</span>
       <span class="tile-code muted">${esc(p.code)}${count ? ` · ${count}개` : ''}</span>
       ${vendor ? `<span class="tile-vendor muted">${esc(vendor)}</span>` : ''}

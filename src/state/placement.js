@@ -5,7 +5,7 @@
 import { createItem } from './schema.js';
 import { addItem } from './floorOps.js';
 import { snapItemPos, nearestWallPlacement, WALL_ATTACH_DIST } from '../geom/items.js';
-import { isAutoDoor, doorFaces } from '../geom/autoDoor.js';
+import { isAutoDoor, isModelDoor, doorFaces } from '../geom/autoDoor.js';
 import { roomySide } from '../geom/doorClash.js';
 
 // 점 p(월드 mm)에 놓일 아이템 + 스냅 가이드. 천장 제품은 층 높이에서 제품 높이를 뺀 z로 매달고, 벽 부착 제품은
@@ -25,7 +25,7 @@ export function placeGhost(floor, product, p, { noSnap = false } = {}) {
     if (!hit) return { item, guides: [] };
     const seated = { ...item, pos: [hit.pos[0], hit.pos[1]], rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side, ...(ang ?? {}) };
     // 자동문(2026-12-03): 열릴 자리가 있는 쪽으로 열리게 놓는다 · 틀이 벽면 앞에 서므로 고스트도 벽면까지 거리(faces)를 안다
-    if (isAutoDoor(seated)) { const door = roomySide(floor, seated); return { item: door, guides: [], faces: doorFaces(door, floor.walls) }; }
+    if (isModelDoor(seated)) { const door = isAutoDoor(seated) ? roomySide(floor, seated) : seated; return { item: door, guides: [], faces: doorFaces(door, floor.walls) }; }
     return { item: seated, guides: [] };
   }
   if (noSnap) return { item, guides: [] };
