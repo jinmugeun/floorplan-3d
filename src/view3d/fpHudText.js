@@ -7,6 +7,7 @@ import { fmtArea, fmtLen } from '../util/units.js';
 import { FOV_LABEL, horizontalDist } from '../util/fpScale.js';
 import { isEquip, equipLabel } from '../vent/equipment.js';
 import { productById } from '../products/catalog.js';
+import { isSteelDoor } from '../geom/steelDoor.js';
 import { sizeLabel } from '../view2d/ducts2d.js';
 
 // 방마다의 넓이 기준 이름. 'gross'(실면적+내외벽)는 층 합계에만 벽을 더하므로 방 하나는 실면적이다(floorMgmt.totalArea).
@@ -53,7 +54,7 @@ export function aimText(hit, { floor = {}, eyeXY = [0, 0], units = 'mm' } = {}) 
   if (hit.kind === 'item') {
     const it = (floor.items ?? []).find(x => x.id === hit.id);
     if (!it) return `기구 · ${d}`;
-    return `${itemTitle(it)} · ${(it.size ?? []).map(n => Math.round(Number(n) || 0)).join('×')} · ${d}`;
+    return `${itemTitle(it)} · ${(it.size ?? []).map(n => Math.round(Number(n) || 0)).join('×')} · ${d}${isSteelDoor(it) ? ' · 클릭하면 열고 닫힘' : ''}`;   // 철문(2026-12-08 · fpDoors.js)
   }
   if (hit.kind === 'duct') {
     const du = (floor.ducts ?? []).find(x => x.id === hit.id);

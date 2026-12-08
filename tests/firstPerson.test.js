@@ -300,3 +300,36 @@ describe('Esc로 커서만 풀기', () => {
     fp.exit();
   });
 });
+
+// 2026-12-08 사용자 요청 "1인칭 모드에서 문을 클릭하면 열리게": 누른 자리를 onClick(화면 좌표 −1..1)으로 알린다 — 문인지는 fpDoors가 본다.
+// 마우스가 잠긴 동안은 조준점(화면 가운데)이다. 커서가 풀린 동안은 문을 눌렀으면(onClick이 true) 다시 잠그지 않고, 아니면 예전처럼 다시 잠근다.
+describe('문 누르기', () => {
+  const setupClick = answer => {
+    const dom = document.createElement('div'); document.body.appendChild(dom);
+    dom.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 });
+    const controls = fakeControls({ lockable: true }), calls = [];
+    const fp = createFirstPerson({ dom, controls, camera: () => fakeCamera(), onClick: ndc => { calls.push(ndc); return answer(ndc); } });
+    return { dom, controls, fp, calls };
+  };
+  const release = c => { c.isLocked = false; document.dispatchEvent(new Event('pointerlockchange')); };
+  test('마우스가 잠긴 동안 누르면 조준점(화면 가운데)을 누른 것이다 · 나간 뒤에는 듣지 않는다', () => {
+    const a = setupClick(() => true);
+    a.fp.enter(); expect(a.controls.isLocked).toBe(true);
+    pointer(a.dom, 'pointerdown', 37, 81);
+    expect(a.calls).toEqual([{ x: 0, y: 0 }]);
+    a.fp.exit(); pointer(a.dom, 'pointerdown', 37, 81);
+    expect(a.calls).toHaveLength(1);
+  });
+  test('커서가 풀린 동안: 문을 누르면 다시 잠그지 않는다 · 끌기는 누르기가 아니다 · 문이 아니면 예전처럼 다시 잠근다', () => {
+    let door = true; const a = setupClick(() => door);
+    a.fp.enter(); release(a.controls);
+    const locks = a.controls.locks;
+    pointer(a.dom, 'pointerdown', 150, 25); pointer(a.dom, 'pointerup', 151, 25);
+    expect(a.calls).toEqual([{ x: 0.5, y: 0.5 }]); expect(a.controls.locks).toBe(locks); expect(a.fp.isFallback()).toBe(true);
+    pointer(a.dom, 'pointerdown', 10, 10); pointer(a.dom, 'pointermove', 90, 10); pointer(a.dom, 'pointerup', 90, 10);
+    expect(a.calls).toHaveLength(1);
+    door = false; pointer(a.dom, 'pointerdown', 100, 50); pointer(a.dom, 'pointerup', 100, 50);
+    expect(a.calls.at(-1)).toEqual({ x: 0, y: 0 }); expect(a.controls.locks).toBe(locks + 1);
+    a.fp.exit();
+  });
+});

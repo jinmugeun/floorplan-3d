@@ -15,6 +15,8 @@ export const MOVE_MPS = 2;            // 걷는 속도(m/s) — 예전 fpStep의
 // 같은 키를 페이지에도 줄 수 있다)의 Esc는 나가기가 아니다 — 그다음 Esc가 나가기다. 커서가 풀린 동안 제자리 클릭이면 다시 잠근다.
 export const ESC_GRACE_MS = 250;
 export const CLICK_PX = 4;            // 이보다 덜 움직였으면 끌기가 아니라 클릭(다시 잠그기)
+// 2026-12-08 "1인칭에서 문을 클릭하면 열리게": 누른 자리를 onClick({ x, y } — 화면 −1..1)으로 알린다(문인지는 fpDoors.js가 본다).
+// 마우스가 잠긴 동안은 조준점(가운데)이다. 커서가 풀린 동안의 제자리 클릭은 onClick이 true(문을 눌렀다)면 다시 잠그지 않는다.
 
 // code(또는 key) → [축, 방향]. 방향키도 이동이다(감사 §8 ②의 "Q/E/W/A/S/D·방향키").
 export const MOVE_KEYS = {
@@ -46,7 +48,7 @@ export function lookNext({ yaw = 0, pitch = 0 } = {}, dx = 0, dy = 0, { deg = LO
 }
 
 // onFallback(on, why): why = 'error'(락을 못 잡음) · 'released'(잡혀 있던 락을 Esc 등으로 풂) · 'locked'(다시 잠김).
-export function createFirstPerson({ dom = null, controls = null, camera = () => null, requestRender = () => {}, onFallback = () => {}, timeout = LOCK_TIMEOUT_MS, now = () => globalThis.performance?.now?.() ?? Date.now() } = {}) {
+export function createFirstPerson({ dom = null, controls = null, camera = () => null, requestRender = () => {}, onFallback = () => {}, onClick = () => false, timeout = LOCK_TIMEOUT_MS, now = () => globalThis.performance?.now?.() ?? Date.now() } = {}) {
   const keys = new Set();
   let active = false, fallback = false, timer = 0, lastT = 0, look = { yaw: 0, pitch: 0 }, drag = null, dragFrom = null, reqId = 0, wasLocked = false, releasedAt = -Infinity;
   const doc = () => dom?.ownerDocument ?? document;   // PLC와 같은 문서·창을 본다(주입된 캔버스 기준)
@@ -109,9 +111,11 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
     if (isLocked()) { wasLocked = true; if (fallback) { fallback = false; onFallback(false, 'locked'); } return; }
     if (wasLocked) { wasLocked = false; releasedAt = now(); goFallback('released'); } else goFallback('error');
   };
-  // 락이 없을 때만 드래그로 둘러본다(락이 걸려 있으면 PointerLockControls가 이미 마우스를 받는다).
+  const ndcOf = ([x, y]) => { const r = dom?.getBoundingClientRect?.(); return r?.width && r?.height ? { x: ((x - r.left) / r.width) * 2 - 1, y: 1 - ((y - r.top) / r.height) * 2 } : { x: 0, y: 0 }; };
+  // 락이 없을 때만 드래그로 둘러본다(락이 걸려 있으면 PointerLockControls가 이미 마우스를 받는다 — 그때 누르기는 조준점 누르기다).
   const onDown = ev => {
-    if (!active || !fallback || ev.button !== 0) return;
+    if (!active || ev.button !== 0) return;
+    if (!fallback) { if (isLocked()) onClick({ x: 0, y: 0 }); return; }
     drag = [ev.clientX, ev.clientY]; dragFrom = drag;
     dom?.setPointerCapture?.(ev.pointerId);
   };
@@ -123,10 +127,10 @@ export function createFirstPerson({ dom = null, controls = null, camera = () => 
   };
   const onUp = ev => {
     if (!drag) return;
-    const click = ev.type === 'pointerup' && Math.hypot(ev.clientX - dragFrom[0], ev.clientY - dragFrom[1]) <= CLICK_PX;
+    const at = dragFrom, click = ev.type === 'pointerup' && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) <= CLICK_PX;
     drag = null; dragFrom = null;
     if (dom?.hasPointerCapture?.(ev.pointerId)) dom.releasePointerCapture?.(ev.pointerId);
-    if (click) requestLock();                        // 제자리 클릭 = 다시 마우스로 둘러보기(잠기면 onLockChange가 fallback을 끈다)
+    if (click && !onClick(ndcOf(at))) requestLock();   // 제자리 클릭 = 문이면 문 열기, 아니면 다시 마우스로 둘러보기(잠기면 onLockChange가 fallback을 끈다)
   };
 
   return {

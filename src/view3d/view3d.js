@@ -45,7 +45,7 @@ export function createView3D(container, store, ui, { onFpFallback = () => {}, op
   // 1인칭 조작은 firstPerson.js(§15.1 — 락이 거부돼도 드래그로 둘러보고 WASD로 걷는다), 보기(눈높이·화각·정보 상자·이름표)는 fpMode.js다. requestRender는 아래 함수 선언이라 콜백이 돌 때는 이미 있다.
   const fpCtl = createFirstPerson({
     dom: renderer.domElement, controls: fp, camera: () => camera,
-    requestRender: () => requestRender(),
+    requestRender: () => requestRender(), onClick: ndc => fpMode.click(ndc),   // 1인칭에서 철문 누르기(2026-12-08 · fpDoors.js)
     onFallback: (on, why) => onFpFallback(on, why),
   });
   const fpMode = createFpMode({ container, store, getCamera: () => camera, getGroup: () => group, isActive: () => mode === 'fp', requestRender: () => requestRender() });

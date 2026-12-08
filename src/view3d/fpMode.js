@@ -3,6 +3,7 @@
 import { toThree } from './build.js';
 import { createFpHud } from './fpHud.js';
 import { createDoorSensor } from './doorMotion.js';
+import { createFpDoors } from './fpDoors.js';
 import { itemMeshOf } from './pick3d.js';
 import { roomAt } from '../vent/airflow.js';
 import { activeFloor } from '../state/schema.js';
@@ -19,6 +20,8 @@ export function createFpMode({ container, store, getCamera, getGroup, isActive, 
   });
   // 자동문(2026-12-03): 걸어서 가까이 가면 열린다
   const doors = createDoorSensor({ getItems: () => floor().items ?? [], meshOf: id => itemMeshOf(getGroup(), id) });
+  // 철문(2026-12-08): 누르면 열고 닫는다(firstPerson.onClick → click) · 화면만 바꾼다(나가면 저장된 상태)
+  const pressed = createFpDoors({ getGroup, getCamera, getItems: () => floor().items ?? [], requestRender });
   function applyFov() { const c = getCamera(); if (!c?.isPerspectiveCamera) return; c.fov = fovNow(); c.updateProjectionMatrix(); }
   // 1인칭 그룹: 천장을 보이고 이름표를 숨긴다(대상 이름은 조준점이 말한다). 리빌드 뒤에도 다시 부른다.
   function prepGroup(g) { g?.children.forEach(m => { if (m.name === 'ceiling') m.visible = true; if (m.name === 'labels') m.visible = false; }); }
@@ -29,9 +32,10 @@ export function createFpMode({ container, store, getCamera, getGroup, isActive, 
       c.position.copy(toThree([at[0], at[1], z])); c.lookAt(toThree([at[0], at[1] - 1000, z]));
       prepGroup(getGroup()); hud.show(true); settle();
     },
-    exit() { doors.reset(); hud.show(false); getGroup()?.children.forEach(m => { if (m.name === 'labels') m.visible = true; }); },
+    exit() { doors.reset(); pressed.reset(); hud.show(false); getGroup()?.children.forEach(m => { if (m.name === 'labels') m.visible = true; }); },
     prepGroup,
-    update(t) { const c = getCamera(); doors.step(t, [c.position.x * 1000, c.position.z * 1000]); hud.update(t); },
+    update(t) { const c = getCamera(); doors.step(t, [c.position.x * 1000, c.position.z * 1000]); pressed.step(); hud.update(t); },
+    click: ndc => isActive() && pressed.click(ndc),
     resize() { if (isActive()) settle(); },   // '실제 크기'는 창 높이를 따른다
     // [V]: 넓게 → 자연스럽게 → 실제 크기 → 넓게. 토스트에 쓸 새 단계를 돌려준다.
     cycleFov() {
