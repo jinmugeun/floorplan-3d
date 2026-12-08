@@ -105,7 +105,7 @@ const KEPT_BASE = [
   // (형상 sheet — 얇거나 낮아도 판·작업대 꼴로 바꾸지 않는다) · 재료분리대는 트렌치처럼 바닥에 묻힌 띠(view3d/inset3d.js · 색 = 아이템 색).
   P(COVER_ID, '퇴식대 커버', 'FN-CV', B, '마감', [1800, 30, 760], 'floor', 'box', { shape: 'sheet', color: '#c9ced3', tags: '퇴식대 퇴식구 커버 덮개 가림판 앞판 스텐 스테인리스 판 마감 세척실 잔반처리대 세정대' }),
   P(BAR_ID, '스텐바', 'FN-BAR', B, '마감', [200, 200, 2400], 'floor', 'box', { shape: 'sheet', color: '#c9ced3', tags: '스텐바 스텐 스테인리스 기둥 커버 벽 끝 모서리 코너 코너가드 마감 퇴식구' }),
-  P(DIVIDER_ID, '재료분리대 40', 'FN-DV40', B, '마감', [1000, 40, 10], 'floorLay', 'divider', { color: DIVIDER_COLOR, tags: '재료분리대 분리대 경계 바닥 마감 띠 에폭시 테라조 세척실 식당 40' }),
+  P(DIVIDER_ID, '재료분리대 40', 'FN-DV40', B, '마감', [1000, 40, 10], 'floorLay', 'divider', { color: DIVIDER_COLOR, tags: '재료분리대 분리대 경계 바닥 마감 띠 스텐 스테인리스 에폭시 테라조 세척실 식당 40' }),
   // 후드·환기 — 환기 부속(명세 §11.1). kind: 'equipment' + equip 씨앗 → createItem이 item.props로 옮긴다. 후드는 엑셀 제품이다.
   P('diffuser-650', '디퓨저 650×650', 'VD-6565', V, '디퓨저', [650, 650, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 650, cmh: 3200 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),
   P('diffuser-650-350', '디퓨저 650×350', 'VD-6535', V, '디퓨저', [650, 350, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 350, cmh: 1500 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),

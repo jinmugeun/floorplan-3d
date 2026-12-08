@@ -5,6 +5,8 @@
 // 환경 맵은 itemAssets가 가진 것(envMapNow · onEnvMap)을 쓴다 — 금속 재질은 환경 맵이 없으면 검게 보인다(envMap.js 머리).
 import * as THREE from 'three';
 import { envMapNow, onEnvMap } from '../itemAssets.js';
+import { steelEnvNow, onSteelEnv } from '../envMap.js';
+import { sheetNormalTexture } from './sheetNormal.js';
 
 export const SHAPE_MATERIALS = ['steel', 'dark', 'glass', 'accent', 'food', 'greens'];
 export const STEEL_BASE = '#c9ced3';          // 텍스처가 오기 전·node의 스테인리스 색
@@ -13,7 +15,7 @@ const TEX_DIR = 'textures/metal-brushed/', TEX_REPEAT = 2;   // 텍스처 한 �
 
 // 자동문(2026-12-03 · autoDoor3d.js): 사진의 스테인리스는 기구보다 어둡고 윤이 난다 · 맑은 유리 · 검은 고무·단추
 // 색·거칠기 질감은 쓰지 않는다: 넓은 기계함·기둥에서 구름 같은 얼룩으로 보였다(사진은 매끈한 헤어라인) — 결(법선) 질감만 붙인다.
-const DOOR_STEEL = '#85898c', SHEET_COLOR = '#c2c6ca';
+const DOOR_STEEL = '#85898c', SHEET_COLOR = '#d4d7da';
 
 let mats = null, loading = false;
 const subs = new Set();
@@ -36,14 +38,18 @@ function make() {
     doorPaint: std({ color: '#d3cfc0', metalness: 0.05, roughness: 0.55, envMapIntensity: 0.6 }),
     framePaint: std({ color: '#eeefeb', metalness: 0.15, roughness: 0.45, envMapIntensity: 0.7 }),
     netAlu: std({ color: '#f3f4f2', metalness: 0.35, roughness: 0.4, envMapIntensity: 0.8 }),
-    // 판 스테인리스(2026-12-08 · 퇴식대 커버 · 스텐바 — shapes/misc.sheet): 넓은 판이라 기구 steel의 색 질감이 구름 얼룩으로 보였다 →
-    // 색 질감 없이 결(법선 · 진하게)과 거칠기 질감만 · 사진의 커버는 기구보다 윤이 난다(값 8가지를 같은 각도로 찍어 고름 — scratch/finish/fn-tune.mjs).
-    sheet: std({ color: SHEET_COLOR, metalness: 0.8, roughness: 0.35, envMapIntensity: 1.1, side: THREE.DoubleSide }),
+    // 판 스테인리스(2026-12-08 · 퇴식대 커버 · 스텐바 — shapes/misc.sheet): 넓은 판이라 기구 steel의 색 질감이 구름 얼룩으로 보였다. 사용자 "조금 더
+    // 스텐 느낌" → 후보 A~D 렌더 비교에서 C안: 색 질감 없는 금속 + 가는 결 · 아주 약한 물결(sheetNormal.js — 처음 쓸 때 만든다) +
+    // 스테인리스 전용 환경(envMap.steelScene — 밝은 세로 띠가 비친다. 방 환경은 세로 판에 고른 회색만 비쳐 칠한 판 같았다).
+    sheet: std({ color: SHEET_COLOR, metalness: 1, roughness: 0.16, envMapIntensity: 1, side: THREE.DoubleSide }),
     netFabric: std({ color: '#6c706e', metalness: 0, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
-function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu', 'sheet']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
+function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } applySteelEnv(steelEnvNow()); }
 onEnvMap(applyEnv);
+// 판 스테인리스는 스테인리스 전용 환경(없으면 방 환경)
+function applySteelEnv(tex) { if (!mats) return; mats.sheet.envMap = tex ?? envMapNow() ?? null; mats.sheet.needsUpdate = true; }
+onSteelEnv(applySteelEnv);
 
 function loadTextures() {
   if (loading || typeof document === 'undefined') return;
@@ -57,13 +63,17 @@ function loadTextures() {
     mats.steel.color.setRGB(...STEEL_TINT);
     mats.steel.needsUpdate = true;
     mats.doorSteel.normalMap = normalMap; mats.doorSteel.normalScale.set(0.3, 0.3); mats.doorSteel.needsUpdate = true;
-    Object.assign(mats.sheet, { normalMap, roughnessMap }); mats.sheet.normalScale.set(1.5, 1.5); mats.sheet.needsUpdate = true;
     notifyReady();
   }).catch(e => console.warn(`스테인리스 텍스처 생략: ${e?.message ?? e}`));
 }
 
 export function shapeMaterial(name) {
   if (!mats) { mats = make(); applyEnv(envMapNow()); loadTextures(); }
+  if (name === 'sheet' && !mats.sheet.userData.grain) {   // 결·물결 법선은 판 스테인리스를 처음 쓸 때 한 번(1024² — 기구만 있는 프로젝트는 만들지 않는다)
+    mats.sheet.userData.grain = true;
+    const t = sheetNormalTexture();
+    if (t) { mats.sheet.normalMap = t; mats.sheet.needsUpdate = true; }
+  }
   return mats[name] ?? mats.steel;
 }
 

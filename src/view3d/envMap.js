@@ -33,6 +33,24 @@ export function roomScene() {
 export function createEnvMap(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const tex = pmrem.fromScene(roomScene(), 0.04).texture;
+  setSteelEnv(pmrem.fromScene(steelScene(), 0.02).texture);   // 판 스테인리스 전용(아래) — 같은 자리에서 한 번 굽는다
   pmrem.dispose();
   return tex;
 }
+
+// 판 스테인리스 전용 환경(2026-12-08 · 사용자 "퇴식대 커버·스텐바·재료분리대를 조금 더 스텐 느낌이 나는 소재로"): RoomEnvironment는 세로 판에 고른
+// 밝은 회색만 비쳐 칠한 판처럼 보였다(사진의 스테인리스는 밝고 어두운 띠가 비친다). 어두운 회색 방 + 밝은 바닥 + 사방의 밝은 세로 띠(창·조명) —
+// 어느 쪽에서 보아도 판에 띠가 비친다. 이 맵은 shapes/materials.js의 sheet(커버·스텐바)와 inset3d의 재료분리대만 쓴다(기구 스테인리스는 그대로).
+const BARS = [[-7.8, -3, 2.2], [-7.8, 2, 1.6], [7.8, -1, 2.4], [7.8, 4, 1.4], [-2, 7.8, 2.0], [3, 7.8, 1.5], [0, -7.8, 1.8], [-4.5, -7.8, 1.2]];
+export function steelScene() {
+  const s = new THREE.Scene(), add = (geo, color, k, pos, side = THREE.FrontSide) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, side })); m.material.color.multiplyScalar(k); m.position.set(...pos); s.add(m); return m; };
+  add(new THREE.BoxGeometry(16, 6, 16), 0x62666b, 1, [0, 0, 0], THREE.BackSide);
+  add(new THREE.PlaneGeometry(16, 16), 0xb2b4b6, 1, [0, -2.9, 0]).rotation.x = -Math.PI / 2;
+  for (const [x, z, k] of BARS) { const side = Math.abs(x) > 7; add(new THREE.BoxGeometry(side ? 0.3 : 1.2, 4.5, side ? 1.2 : 0.3), 0xffffff, k, [x, 0.4, z]); }
+  return s;
+}
+let steelEnv = null;
+const steelSubs = new Set();
+export const steelEnvNow = () => steelEnv;
+export const onSteelEnv = cb => { steelSubs.add(cb); return () => { steelSubs.delete(cb); }; };
+export function setSteelEnv(tex) { const old = steelEnv; steelEnv = tex ?? null; for (const cb of steelSubs) cb(steelEnv); old?.dispose(); }

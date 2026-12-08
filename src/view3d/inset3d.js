@@ -1,5 +1,5 @@
 // 바닥에 묻힌 덮개의 3D — 트렌치 덮개(2026-12-01 · A안: 판에 구멍·노란 띠·거친 코팅을 그림으로) · 스텐 그레이팅(살·틈·가로대·틀을 그림으로) ·
-// 재료분리대(2026-12-08 · 매끈한 띠 — 색 = 아이템 색, 기본은 사진의 진회색).
+// 재료분리대(2026-12-08 · 스테인리스 띠 — 색 = 아이템 색).
 // 사용자 2026-12-01: "트렌치가 바닥이랑 완전 평평하게 있어야하는데 턱이 생기면 안됨. 바닥내부에 공사를 하는거라서" — 윗면 한 장만 아이템 바닥 높이(item.z,
 // 보통 바닥 면)에 그리고 옆면은 그리지 않는다(바닥 밑이다). 같은 높이의 바닥 면과 깜빡이지(z-파이팅) 않게 재질에 polygonOffset을 준다(늘 바닥보다 앞).
 // 3D 클릭은 아이템 묶음만 맞히므로(pick3d) 바닥과 같은 높이여도 덮개가 잡힌다.
@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { TRENCH_MODULE, trenchPattern, isTrench } from '../geom/trench.js';
 import { gratingPattern } from '../geom/grating.js';
 import { isDivider, DIVIDER_COLOR } from '../geom/finish.js';
+import { envMapNow } from './itemAssets.js';
+import { steelEnvNow, onSteelEnv } from './envMap.js';
 import { TRENCH_BODY, GRATING_BODY } from '../products/symbols.js';
 
 const M = v => v / 1000;
@@ -102,8 +104,15 @@ const material = (c, repeat, fallback, look) => new THREE.MeshStandardMaterial({
 const MATS = new Map();
 const cached = (key, make) => { if (!MATS.has(key)) MATS.set(key, make()); return MATS.get(key); };
 export const trenchMaterial = w => cached(`t${Math.round(w)}`, () => material(trenchCanvases(Math.round(w)), true, TRENCH_BODY, { roughness: 0.88, metalness: 0.1 }));
-// 재료분리대: 사진의 매끈한 띠(살짝 윤 — 에폭시보다 매끈하다). 색마다 한 번.
-export const dividerMaterial = color => cached(`d${color}`, () => new THREE.MeshStandardMaterial({ ...OFFSET, color, roughness: 0.5, metalness: 0.15 }));
+// 재료분리대: 스테인리스 띠(2026-12-08 사용자 C안 — 커버·스텐바와 같은 스테인리스 전용 환경을 비춘다. 바닥에 누운 띠는 어두운 주변을 비쳐 사진처럼
+// 진회색 띠로 보이고 보는 각에 따라 밝게 번쩍인다). 색마다 한 번 · 환경을 다시 구우면(뷰를 다시 만들 때) 따라 바꾼다.
+const DIVIDERS = new Set();
+export const dividerMaterial = color => cached(`d${color}`, () => {
+  const m = new THREE.MeshStandardMaterial({ ...OFFSET, color, metalness: 1, roughness: 0.22, envMap: steelEnvNow() ?? envMapNow() ?? null });
+  DIVIDERS.add(m);
+  return m;
+});
+onSteelEnv(tex => { for (const m of DIVIDERS) { m.envMap = tex ?? envMapNow() ?? null; m.needsUpdate = true; } });
 export const gratingMaterial = (w, d) => cached(`g${Math.round(w)}x${Math.round(d)}`, () => material(gratingCanvases(Math.round(w), Math.round(d)), false, GRATING_BODY, { roughness: 0.5, metalness: 0.35 }));
 
 // 바닥에 묻힌 덮개 아이템 → Group(메시 'trench' · 'grating' · 'divider' 하나 · 바닥 높이의 윗면). 트렌치는 길이 방향으로 덮개 800마다 되풀이한다.
