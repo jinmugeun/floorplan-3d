@@ -13,7 +13,7 @@ const TEX_DIR = 'textures/metal-brushed/', TEX_REPEAT = 2;   // 텍스처 한 �
 
 // 자동문(2026-12-03 · autoDoor3d.js): 사진의 스테인리스는 기구보다 어둡고 윤이 난다 · 맑은 유리 · 검은 고무·단추
 // 색·거칠기 질감은 쓰지 않는다: 넓은 기계함·기둥에서 구름 같은 얼룩으로 보였다(사진은 매끈한 헤어라인) — 결(법선) 질감만 붙인다.
-const DOOR_STEEL = '#85898c';
+const DOOR_STEEL = '#85898c', SHEET_COLOR = '#c2c6ca';
 
 let mats = null, loading = false;
 const subs = new Set();
@@ -36,10 +36,13 @@ function make() {
     doorPaint: std({ color: '#d3cfc0', metalness: 0.05, roughness: 0.55, envMapIntensity: 0.6 }),
     framePaint: std({ color: '#eeefeb', metalness: 0.15, roughness: 0.45, envMapIntensity: 0.7 }),
     netAlu: std({ color: '#f3f4f2', metalness: 0.35, roughness: 0.4, envMapIntensity: 0.8 }),
+    // 판 스테인리스(2026-12-08 · 퇴식대 커버 · 스텐바 — shapes/misc.sheet): 넓은 판이라 기구 steel의 색 질감이 구름 얼룩으로 보였다 →
+    // 색 질감 없이 결(법선 · 진하게)과 거칠기 질감만 · 사진의 커버는 기구보다 윤이 난다(값 8가지를 같은 각도로 찍어 고름 — scratch/finish/fn-tune.mjs).
+    sheet: std({ color: SHEET_COLOR, metalness: 0.8, roughness: 0.35, envMapIntensity: 1.1, side: THREE.DoubleSide }),
     netFabric: std({ color: '#6c706e', metalness: 0, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
-function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
+function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu', 'sheet']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } }
 onEnvMap(applyEnv);
 
 function loadTextures() {
@@ -54,6 +57,7 @@ function loadTextures() {
     mats.steel.color.setRGB(...STEEL_TINT);
     mats.steel.needsUpdate = true;
     mats.doorSteel.normalMap = normalMap; mats.doorSteel.normalScale.set(0.3, 0.3); mats.doorSteel.needsUpdate = true;
+    Object.assign(mats.sheet, { normalMap, roughnessMap }); mats.sheet.normalScale.set(1.5, 1.5); mats.sheet.needsUpdate = true;
     notifyReady();
   }).catch(e => console.warn(`스테인리스 텍스처 생략: ${e?.message ?? e}`));
 }
@@ -66,8 +70,9 @@ export function shapeMaterial(name) {
 // 사용자가 색을 바꾼 아이템의 스테인리스: 공유 재질을 복제해 색만 바꾼다(아이템 전용 — disposeGroup이 지운다).
 // 텍스처가 붙은 뒤의 복제(map 있음)는 고른 색에 공유 스테인리스와 같은 STEEL_TINT를 곱한다(같은 작업 색 공간 setRGB — loadTextures와 똑같은 배율):
 // 어두운 헤어라인을 밝히는 보정이라, 빼면 고른 색(≤ 1)만 곱해져 고른 색보다 어둡게 보인다(계획 17 Task 5 리뷰). 텍스처 전에는 고른 색 그대로다.
-export function tintedSteel(color) {
-  const m = shapeMaterial('steel').clone();
+// name = 'sheet'(판 스테인리스 — 색 질감이 없어 고른 색 그대로)도 같은 길이다.
+export function tintedSteel(color, name = 'steel') {
+  const m = shapeMaterial(name).clone();
   m.color.set(color);
   if (m.map) m.color.multiply(new THREE.Color(...STEEL_TINT));
   m.userData = { perMesh: true };

@@ -1,4 +1,4 @@
-import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { normWallAngles } from '../geom/wallSwing.js'; import { normDoor } from '../geom/autoDoor.js';
+import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { isDivider } from '../geom/finish.js'; import { normWallAngles } from '../geom/wallSwing.js'; import { normDoor } from '../geom/autoDoor.js';
 import { detectRooms, ROOM_FLOOR_COLOR, ROOM_CEILING_COLOR } from '../geom/rooms.js';
 import { materialById } from '../materials/catalog.js';
 import { normalizeEquipProps, hoodCmh } from '../vent/equipment.js';
@@ -78,7 +78,7 @@ function normalizeWall(w) {
   };
 }
 export const ITEM_RANGE = { size: [10, 5000], rot: [0, 360], z: [-1000, 8000], t: [0, 1] };
-export const itemSizeMax = (item, i) => (i === 0 && isTrench(item) ? TRENCH_MAX_LEN : ITEM_RANGE.size[1]);   // 축 i 상한 — 트렌치 길이만 20 m(2026-12-01 사용자 결정)
+export const itemSizeMax = (item, i) => (i === 0 && (isTrench(item) || isDivider(item)) ? TRENCH_MAX_LEN : ITEM_RANGE.size[1]);   // 축 i 상한 — 트렌치(2026-12-01 사용자 결정) · 재료분리대(2026-12-08) 길이만 20 m
 export const deg360 = v => { const n = Number(v); return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 0; };   // 각도 정규화(0 이상 360 미만) — ui/propsApply가 "쓰일 값"으로 비교하려고 같은 함수를 쓴다(§16.1)
 const ATTACH = ['floor', 'floorLay', 'wall', 'ceiling'];
 

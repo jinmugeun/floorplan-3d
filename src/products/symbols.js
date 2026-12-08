@@ -101,6 +101,8 @@ export function symbolParts(symbol, w, d, { text: label = null, door = null, fac
       for (let x = -hw + TRENCH_MODULE; x < hw - 1; x += TRENCH_MODULE) seams.push(line(x, -hd, x, hd));
       return [rect(-hw, -hd, w, d, TRENCH_BODY), ...strips.map(([v0, v1]) => rect(-hw, v0 - hd, w, v1 - v0, TRENCH_STRIP)), ...seams];
     }
+    case 'divider':                                  // 재료분리대(2026-12-08): 아이템 색으로 채운 띠
+      return [rect(-hw, -hd, w, d, 'solid')];
     case 'grating': {                                // 스텐 그레이팅(2026-12-01): 몸통 + 틀 안쪽 선 + 살마다 선(짧은 변 방향) + 가로대 선
       const p = gratingPattern(w, d), f = p.frame, out = [rect(-hw, -hd, w, d, GRATING_BODY), rect(-hw + f, -hd + f, w - 2 * f, d - 2 * f)];
       if (p.along === 'd') { for (const x of p.bars) out.push(line(x, -hd + f, x, hd - f)); for (const y of p.rods) out.push(line(-hw + f, y, hw - f, y)); }

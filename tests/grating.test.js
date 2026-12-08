@@ -58,7 +58,7 @@ describe('그레이팅 제품 6종', () => {
       expect(p.shape).toBeUndefined();   // 형상(입체 살) 아님 — 바닥과 평평한 무늬 판(2026-12-01)
       expect(p.hidden).toBeFalsy();
     }
-    expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toEqual(['문', '창문', '기둥', '개구부', '트렌치', '그레이팅']);
+    expect(CATEGORIES.find(c => c.name === '건축 요소').subs).toEqual(['문', '창문', '기둥', '개구부', '트렌치', '그레이팅', '마감']);
   });
 
   test('기구와 겹쳐도 충돌이 아니다 · 2D에서 트렌치처럼 맨 밑에 그린다', () => {

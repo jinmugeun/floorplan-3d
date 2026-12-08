@@ -40,6 +40,13 @@ export function wallunit(P) {
   P.front('dark', [w * 0.85, g], [0, -hh + g / 2 + 0.01]);
 }
 
+// 스테인리스 판 마감(2026-12-08 · 퇴식대 커버 · 스텐바 — geom/finish.js): 접은 판으로 싼 상자. 앞에서 보면 판 한 장이고 옆·위는 두께만큼의 날개다
+// (사진: 커버 끝과 스텐바 모서리가 접힌 날개로 보인다). 얇거나 낮아도 그대로다(index.fitSpec).
+export function sheet(P) {
+  const { w, d, h } = P.size;
+  P.box('sheet', [w, h, d], [0, 0, 0]);   // 판 스테인리스(materials.js — 결만 · 얼룩 없음)
+}
+
 // 판: 가장 얇은 축이 높이면 바닥 매트(어두운 판), 깊이면 세운 칸막이(테두리 + 가운데 판).
 export function panel(P) {
   const { w, d, h, hw, hh } = P.size;

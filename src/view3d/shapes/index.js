@@ -11,10 +11,10 @@ import { range, kettle, ricecooker, oven, griddle } from './cook.js';
 import { sink, dishwasher } from './wash.js';
 import { cabinet, rack, cart } from './store.js';
 import { worktable, counter, table, chair } from './serve.js';
-import { hood, machine, wallunit, panel } from './misc.js';
+import { hood, machine, wallunit, panel, sheet } from './misc.js';
 import { enclosure } from './enclosure.js';
 
-export const FAMILY = { worktable, sink, range, kettle, ricecooker, oven, griddle, dishwasher, cabinet, hood, rack, cart, counter, table, chair, machine, wallunit, panel, enclosure };
+export const FAMILY = { worktable, sink, range, kettle, ricecooker, oven, griddle, dishwasher, cabinet, hood, rack, cart, counter, table, chair, machine, wallunit, panel, enclosure, sheet };
 export { SHAPE_FAMILIES };
 export const GENERIC_ID = 'equip-generic';
 
@@ -42,6 +42,7 @@ const customColor = (item, product) => {
 const LOW_OK = new Set(['worktable', 'panel', 'cart', 'wallunit', 'machine', 'sink', 'enclosure']);   // 함체는 비율로 늘어나 낮아도 같은 꼴(기본 높이 310)
 export function fitSpec(spec, sizeMm) {
   if (!spec) return null;
+  if (spec.shape === 'sheet') return spec;   // 마감 판(2026-12-08): 얇고(커버 깊이 30) 낮아도(걸레받이) 그 모양 그대로
   if (isThin(sizeMm)) return { shape: 'panel', opts: {} };
   if (sizeMm[2] < 300 && !LOW_OK.has(spec.shape)) return { shape: 'worktable', opts: {} };
   return spec;
@@ -54,7 +55,7 @@ export function buildShape(rawSpec, item, product) {
   const tint = customColor(item, product);
   const g = new THREE.Group();
   for (const [mat, geo] of geos) {
-    const m = new THREE.Mesh(geo, mat === 'steel' && tint ? tintedSteel(tint) : shapeMaterial(mat));
+    const m = new THREE.Mesh(geo, (mat === 'steel' || mat === 'sheet') && tint ? tintedSteel(tint, mat) : shapeMaterial(mat));
     m.name = `shape-${mat}`; m.userData.shared = true; m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   }

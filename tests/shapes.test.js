@@ -19,10 +19,10 @@ const OPTS = {
 const bboxOf = list => { const b = new THREE.Box3(); for (const p of list) { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); } return b; };
 const item = (size, patch = {}) => ({ id: 'i1', kind: 'product', productId: 'k-1', name: '시험', size, color: '#cfd4da', ...patch });
 
-describe('형상 19종 — 바운딩 박스 규약(부품이 item.size 밖으로 나가지 않는다)', () => {
+describe('형상 20종 — 바운딩 박스 규약(부품이 item.size 밖으로 나가지 않는다)', () => {
   test('계열 목록', () => {
-    expect(SHAPE_FAMILIES).toHaveLength(19);
-    expect(SHAPE_FAMILIES.at(-1)).toBe('enclosure');
+    expect(SHAPE_FAMILIES).toHaveLength(20);
+    expect(SHAPE_FAMILIES.at(-1)).toBe('sheet');   // 마감 판(2026-12-08 · 퇴식대 커버 · 스텐바)
     expect(Object.keys(FAMILY).sort()).toEqual([...SHAPE_FAMILIES].sort());
   });
   const cases = [];

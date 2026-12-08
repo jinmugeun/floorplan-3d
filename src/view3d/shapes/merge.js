@@ -30,7 +30,7 @@ export function mergeParts(list) {
   for (const [mat, geos] of groups) {
     const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
     if (g !== geos[0]) for (const x of geos) x.dispose();
-    if (mat === 'steel') boxProjectUv(g);
+    if (mat === 'steel' || mat === 'sheet') boxProjectUv(g);   // sheet = 판 스테인리스(2026-12-08) — 결(법선) 질감도 미터 투영
     g.computeBoundingBox(); g.computeBoundingSphere();
     out.set(mat, g);
   }
