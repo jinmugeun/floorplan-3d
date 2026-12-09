@@ -18,6 +18,9 @@ export const DOUBLE_DOOR_ID = 'door-slide-auto-double';
 export const AUTO_DOOR_IDS = ['door-slide-auto', 'door-slide-auto-circle', DOUBLE_DOOR_ID];
 export const isAutoDoor = it => it?.kind === 'door' && AUTO_DOOR_IDS.includes(it.productId);   // geom은 카탈로그를 읽지 않는다(트렌치와 같다)
 export const isDoubleDoor = it => isAutoDoor(it) && it.productId === DOUBLE_DOOR_ID;
+// 2D에서 '돌리면' 열리는 방향이 좌우로 바뀌는 문(2026-12-09 사용자 "2D에서 자동문 돌리기가 안 됨" → "열리는 방향 좌우 바꾸기"): 외짝 자동문.
+// 벽에 박힌 문의 각도는 벽에 고정이다(명세 8.5) · 양개 자동문 · 철문은 좌우 대칭이라 방향이 없다.
+export const turnsByWay = it => isAutoDoor(it) && !isDoubleDoor(it);
 // 제 모양 · 제 상태(door)를 가진 문: 자동문 + 철문(2026-12-08 · geom/steelDoor.js). 문 줄 · 2D 틀 테두리 · 열릴 자리 검사가 이것으로 고른다.
 export const isModelDoor = it => isAutoDoor(it) || isSteelDoor(it);
 // 벽면까지 거리(doorFaces)를 받아 짓는 것: 제 모양 문 + 퇴식구 상부 유리창(2026-12-09 · 틀이 벽 두께를 채운다 — geom/finish.js). 3D · 배치 고스트가 고른다.

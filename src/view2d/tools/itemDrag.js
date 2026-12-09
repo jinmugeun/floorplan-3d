@@ -4,7 +4,7 @@ import { sub, add, dist } from '../../geom/vec.js';
 import { pointInItem, itemAABB, snapItemPos, wallGaps, nearestWallPlacement, isEmbed, WALL_ATTACH_DIST, scaleFromHandle, rotateToPoint } from '../../geom/items.js';
 import { itemVisible, itemHandles, drawOrder, previewFloor, HANDLE_HIT_PX } from '../items2d.js';
 import { dragClashes } from '../../geom/doorClash.js';
-import { isModelDoor, doorBox, doorFaces, steadySide } from '../../geom/autoDoor.js';
+import { isModelDoor, doorBox, doorFaces, steadySide, turnsByWay } from '../../geom/autoDoor.js';
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
 import { seatOpts, seatPoint, swingOf, canSwing, swingDragger } from '../../geom/wallSwing.js';
@@ -44,7 +44,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
   function handleHit(item, p) {
     if (!item || item.locked) return null;
     const h = itemHandles(item, view.camera.scale);
-    const onWall = item.attach === 'wall' && item.wallId && !canSwing(item); // 문·창·개구부는 벽 방향에 고정된다(명세 8.5): 회전 핸들이 없다 · 벽걸이는 돈다(2026-12-02)
+    const onWall = item.attach === 'wall' && item.wallId && !canSwing(item) && !turnsByWay(item); // 문·창·개구부는 벽 방향에 고정된다(명세 8.5): 회전 핸들이 없다 · 벽걸이는 돈다(2026-12-02) · 외짝 자동문은 누르면 열리는 방향이 좌우로(2026-12-09)
     if (!onWall && dist(p, h.rotHandle) <= px(HANDLE_HIT_PX)) return { kind: 'rotate' };
     const index = h.handles.findIndex(q => dist(p, q) <= px(HANDLE_HIT_PX));
     return index >= 0 ? { kind: 'scale', index } : null;
@@ -57,6 +57,10 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     if (!base.length) return null;
     drag = { kind, ids: base.map(i => i.id), startP: p, guides: [], gaps: null, moved: false, warned: false, ...extra, base };
     store.beginTransaction();
+    if (kind === 'rotate' && base.length === 1 && turnsByWay(base[0])) {   // 외짝 자동문: 누르는 순간 열리는 방향을 좌우로(끌어도 한 번 · 각도는 벽에 고정)
+      updateItems(store, [{ id: base[0].id, patch: { flipH: !base[0].flipH } }], { record: false });
+      drag.moved = true; drag.turned = true;
+    }
     return drag;
   }
 
@@ -120,6 +124,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     // 핸들을 잡자마자 생기는 손떨림은 크기·각도를 바꾸지 않는다(1mm 데드존은 확대 배율에 따라 너무 작다).
     if (!drag.moved && drag.kind !== 'items' && dist(p, drag.startP) < px(2)) return;
     if (drag.kind === 'rotate') {
+      if (drag.turned) return;
       const b = drag.base[0], w = canSwing(b) ? floor().walls.find(x => x.id === b.wallId) : null;
       if (w) {   // 벽걸이: 설치 자리를 축으로(swing) — pos·rot은 벽에 다시 앉힌 결과다
         drag.moved = true;

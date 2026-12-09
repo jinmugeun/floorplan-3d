@@ -1,5 +1,5 @@
 import { itemCorners, itemAABB, RAD } from '../geom/items.js';
-import { isModelDoor, doorBox, doorFaces } from '../geom/autoDoor.js';
+import { isModelDoor, doorBox, doorFaces, turnsByWay } from '../geom/autoDoor.js';
 import { canSwing } from '../geom/wallSwing.js';   // 벽걸이 회전 손잡이(2026-12-02)
 import { symbolParts } from '../products/symbols.js';
 import { productById } from '../products/catalog.js';
@@ -161,7 +161,7 @@ export function drawItemSelection(ctx, v, item, { locked = false } = {}) {
     ctx.beginPath(); ctx.rect(s[0] - HANDLE_PX / 2, s[1] - HANDLE_PX / 2, HANDLE_PX, HANDLE_PX);
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
   }
-  if (!locked && (!(item.attach === 'wall' && item.wallId) || canSwing(item))) { // 회전 핸들: 아래쪽 파란 호 + 손잡이(문·창·개구부는 벽 방향에 고정이라 없다 · 벽걸이는 벽 설치 자리를 축으로 돈다 — 2026-12-02)
+  if (!locked && (!(item.attach === 'wall' && item.wallId) || canSwing(item) || turnsByWay(item))) { // 회전 핸들: 아래쪽 파란 호 + 손잡이(문·창·개구부는 벽 방향에 고정이라 없다 · 벽걸이는 벽 설치 자리를 축으로 돈다 — 2026-12-02 · 외짝 자동문은 누르면 열리는 방향이 좌우로 — 2026-12-09)
     const s = v.toScreen(h.rotHandle);
     ctx.beginPath(); ctx.arc(s[0], s[1], HANDLE_PX, 0, Math.PI * 2);
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = ITEM_COLORS.rot; ctx.lineWidth = 2; ctx.stroke();

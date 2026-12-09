@@ -74,7 +74,7 @@ export const RESERVED_KEYS = [
   { key: 'arrowright', label: '제품 이동' },
   { key: 'arrowup', label: '제품 이동' },
   { key: 'arrowdown', label: '제품 이동' },
-  { key: 'q', label: '제품 90° 회전' },
+  { key: 'q', label: '제품 90° 회전 (자동문은 열리는 방향 좌우 바꾸기)' },
   { key: 'shift+f10', label: '선택 메뉴 열기' },
   { key: 'contextmenu', label: '선택 메뉴 열기' },
 ];

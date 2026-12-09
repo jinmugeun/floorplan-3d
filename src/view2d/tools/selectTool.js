@@ -1,5 +1,6 @@
 import { activeFloor } from '../../state/schema.js';
-import { setWalls, splitWallAt, expandGroups, nudgeItems, rotateItems } from '../../state/floorOps.js';
+import { setWalls, splitWallAt, expandGroups, nudgeItems } from '../../state/floorOps.js';
+import { turnItems } from '../../state/doorOps.js';   // Q: 제품 90° · 외짝 자동문은 열리는 방향 좌우(2026-12-09)
 import { applyMaterial } from '../../state/materialOps.js';
 import { hitWall, moveWallParallel, moveVertex, translateNodes, wallPolygon, nodeKey } from '../../geom/walls.js';
 import { pointInPolygon } from '../../geom/rooms.js';
@@ -204,7 +205,7 @@ export function createSelectTool({ store, ui, view, onLocked = () => {}, itemAct
         nudgeItems(store, ids, [ARROWS[ev.key][0] * k, ARROWS[ev.key][1] * k]);
         return true;
       }
-      if (ev.key.toLowerCase() === 'q' && ids.length && !ev.ctrlKey && !ev.altKey) { rotateItems(store, ids, 90); return true; }
+      if (ev.key.toLowerCase() === 'q' && ids.length && !ev.ctrlKey && !ev.altKey) { turnItems(store, ids, 90); return true; }
       return false;
     },
     // 키보드로 연 메뉴는 다시 픽하지 않는다(§15.3): 이미 고른 대상의 메뉴이고, 다시 픽하면
