@@ -13,11 +13,11 @@ describe('제품 카탈로그', () => {
     expect(CATEGORIES.find(c => c.name === '후드·환기').subs).toContain('상업용주방후드');
   });
 
-  test('남는 기존 제품은 41종(문 11 · 창 3 · 기둥 2 · 개구부 · 트렌치 덮개 4 · 그레이팅 6 · 마감 3 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 초음파 튀김봉 · 도면 기구)이고 도면 기구만 숨김이다', () => {
+  test('남는 기존 제품은 42종(문 11 · 창 3 · 기둥 2 · 개구부 · 트렌치 덮개 4 · 그레이팅 6 · 마감 4 · 디퓨저 3 · 팬 3 · 환기캡 2 · 공기질 함체 · 초음파 튀김봉 · 도면 기구)이고 도면 기구만 숨김이다', () => {
     expect(KEPT_IDS).toEqual(['door-swing-900', 'door-swing-1000', 'door-double-1800', 'door-slide-1500', 'door-slide-900', 'door-pocket-900', 'door-slide-auto', 'door-slide-auto-circle', 'door-slide-auto-double',
       'door-steel-double', 'door-steel-double-net', 'window-slide-1200', 'window-slide-1800', 'window-fix-600', 'column-square', 'column-round', 'opening-pass', 'trench-cover-150', 'trench-cover-200', 'trench-cover-250', 'trench-cover-300',
       'grating-300-300', 'grating-400-400', 'grating-500-500', 'grating-550-500', 'grating-600-600', 'grating-600-1200',
-      'finish-dish-cover', 'finish-steel-bar', 'finish-divider-40',
+      'finish-dish-cover', 'finish-steel-bar', 'finish-divider-40', 'finish-transom-glass',
       'diffuser-650', 'diffuser-650-350', 'diffuser-500-350', 'fan-exhaust-700', 'fan-supply-filter', 'fan-wall-500', 'ventcap-100', 'ventcap-150', 'aq-enclosure', 'fryer-ultrasonic-stand', 'equip-generic']);
     expect(KEPT_IDS.filter(id => productById(id).hidden)).toEqual(['equip-generic']);
     expect(productById('door-swing-900')).toMatchObject({ category: '건축 요소', sub: '문' });

@@ -9,6 +9,7 @@ import { placeOnWall, wallAxis, RAD } from './items.js';
 import { wallBand } from './openings.js';
 import { sub, dot, dist } from './vec.js';
 import { isSteelDoor, normSteel, steelBox } from './steelDoor.js';
+import { isTransom } from './finish.js';
 
 export const DOOR = Object.freeze({ POST: 70, DEPTH: 160, HEAD: 180, TOP: 20, LEAF_T: 40, LAP: 30, TRIM: 15, TEXT_MAX: 20 });
 export const ONE_WALL = Object.freeze({ front: 100, back: 100 });   // 벽을 모를 때(라이브러리 그림·벽에서 뗀 문) — 두께 200 벽 한 장
@@ -19,6 +20,8 @@ export const isAutoDoor = it => it?.kind === 'door' && AUTO_DOOR_IDS.includes(it
 export const isDoubleDoor = it => isAutoDoor(it) && it.productId === DOUBLE_DOOR_ID;
 // 제 모양 · 제 상태(door)를 가진 문: 자동문 + 철문(2026-12-08 · geom/steelDoor.js). 문 줄 · 2D 틀 테두리 · 열릴 자리 검사가 이것으로 고른다.
 export const isModelDoor = it => isAutoDoor(it) || isSteelDoor(it);
+// 벽면까지 거리(doorFaces)를 받아 짓는 것: 제 모양 문 + 퇴식구 상부 유리창(2026-12-09 · 틀이 벽 두께를 채운다 — geom/finish.js). 3D · 배치 고스트가 고른다.
+export const wantsFaces = it => isModelDoor(it) || isTransom(it);
 const waysOf = productId => (productId === DOUBLE_DOOR_ID ? ['fix'] : DOOR_WAYS);
 
 export const doorDefaults = productId => ({ open: 0, way: waysOf(productId)[0], glass: productId === 'door-slide-auto-circle' ? 'circle' : 'clear', text: '' });
@@ -55,7 +58,7 @@ export const slideSign = it => (it.side >= 0 ? 1 : -1) * (it.flipH ? -1 : 1);   
 export function doorFaces(item, walls) {
   const w = (walls ?? []).find(x => x.id === item.wallId);
   if (!w) return undefined;
-  const L = isSteelDoor(item) ? { x0: -item.size[0] / 2, x1: item.size[0] / 2 } : doorLayout(item.size[0], item.door?.way), s = slideSign(item), uc = item.t * dist(w.a, w.b), u = [uc + s * L.x0, uc + s * L.x1].sort((a, b) => a - b);
+  const L = isSteelDoor(item) || isTransom(item) ? { x0: -item.size[0] / 2, x1: item.size[0] / 2 } : doorLayout(item.size[0], item.door?.way), s = slideSign(item), uc = item.t * dist(w.a, w.b), u = [uc + s * L.x0, uc + s * L.x1].sort((a, b) => a - b);
   const { lo, hi } = wallBand(w, walls, u[0], u[1]), plus = (item.side >= 0 ? 1 : -1) * (item.flipV ? -1 : 1) > 0;   // 앞이 벽 법선 +n 쪽인가
   return plus ? { front: hi, back: -lo } : { front: -lo, back: hi };
 }

@@ -62,6 +62,29 @@ describe('벽 개구부', () => {
     }
   });
 
+  // 2026-12-09 퇴식구 상부 유리창: 개구부(0 ~ 2100) 바로 위에 같은 너비의 창(2100 ~ 2700)을 놓는다. 예전에는 구멍을 너비 방향으로만 차례로 깎아
+  // 같은 구간의 둘째 구멍을 건너뛰었다(유리창 자리가 벽으로 막혀 틀이 벽 면과 겹쳐 깜빡였다).
+  test('위아래로 쌓인 구멍(개구부 + 그 위 유리창)은 둘 다 뚫리고 그 위 벽만 남는다 · 놓은 순서와 상관없다', () => {
+    const w = makeWall({ a: [0, 0], b: [4000, 0], thickness: 200, height: 3000 });
+    const ops = openingsOnWall([on(w, 'opening-pass', { t: 0.5, size: [2400, 40, 2100] }), on(w, 'finish-transom-glass', { t: 0.5 })], w);
+    expect(ops.map(o => [o.u0, o.u1, o.z0, o.z1])).toEqual([[800, 3200, 0, 2100], [800, 3200, 2100, 2700]]);
+    const want = [{ u0: 0, u1: 800, z0: 0, z1: 3000 }, { u0: 800, u1: 3200, z0: 2700, z1: 3000 }, { u0: 3200, u1: 4000, z0: 0, z1: 3000 }];
+    expect(wallPieces(w, ops, { start: 0, end: 4000 })).toEqual(want);
+    expect(wallPieces(w, [...ops].reverse(), { start: 0, end: 4000 })).toEqual(want);
+  });
+
+  test('쌓인 구멍 사이가 떨어져 있으면 그 사이 벽(인방)이 남는다 · 너비가 다르면 겹치지 않는 곳은 제 구멍만', () => {
+    const w = makeWall({ a: [0, 0], b: [4000, 0], thickness: 200, height: 3000 });
+    const lo = { u0: 1000, u1: 3000, z0: 0, z1: 2100 }, hi = { u0: 1500, u1: 2500, z0: 2300, z1: 2800 };
+    expect(wallPieces(w, [lo, hi], { start: 0, end: 4000 })).toEqual([
+      { u0: 0, u1: 1000, z0: 0, z1: 3000 },
+      { u0: 1000, u1: 1500, z0: 2100, z1: 3000 },
+      { u0: 1500, u1: 2500, z0: 2100, z1: 2300 }, { u0: 1500, u1: 2500, z0: 2800, z1: 3000 },
+      { u0: 2500, u1: 3000, z0: 2100, z1: 3000 },
+      { u0: 3000, u1: 4000, z0: 0, z1: 3000 },
+    ]);
+  });
+
   test('시작·끝을 벽 접합만큼 늘려도 조각이 그 범위를 덮는다', () => {
     const w = wall();
     const ops = openingsOnWall([on(w, 'door-swing-900', { t: 0.5 })], w);

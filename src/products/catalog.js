@@ -13,7 +13,7 @@ import { KITCHEN_PRODUCTS, PURCHASE_PRODUCTS, KITCHEN_PRICES, KITCHEN_CATEGORIES
 import { expandProjectProducts } from './projectProducts.js';
 import { TRENCH_WIDTHS, trenchId } from '../geom/trench.js';
 import { GRATING_SIZES, gratingId } from '../geom/grating.js';
-import { COVER_ID, BAR_ID, DIVIDER_ID, DIVIDER_COLOR } from '../geom/finish.js';
+import { COVER_ID, BAR_ID, DIVIDER_ID, DIVIDER_COLOR, TRANSOM_ID } from '../geom/finish.js';
 
 const BUILDING = { name: '건축 요소', subs: ['문', '창문', '기둥', '개구부', '트렌치', '그레이팅', '마감'] };
 const VENT_PARTS = ['디퓨저', '팬', '환기캡', '공기질'];
@@ -52,7 +52,7 @@ const KEPT_PRICES = {
   'fryer-ultrasonic-stand': 0,   // 단가 미정(2026-11-16)
   ...Object.fromEntries(TRENCH_WIDTHS.map(w => [trenchId(w), 0])),   // 트렌치 덮개 단가 미정(2026-12-01 — 사용자 확인 대기)
   ...Object.fromEntries(GRATING_SIZES.map(s => [gratingId(s), 0])),   // 그레이팅 단가 미정(2026-12-01)
-  [COVER_ID]: 0, [BAR_ID]: 0, [DIVIDER_ID]: 0,   // 마감재 단가 미정(2026-12-08)
+  [COVER_ID]: 0, [BAR_ID]: 0, [DIVIDER_ID]: 0, [TRANSOM_ID]: 0,   // 마감재 단가 미정(2026-12-08 · 상부 유리창 2026-12-09)
 };
 // 이름은 그대로 PRICES다 — 읽는 쪽(견적서·테스트)이 바뀌지 않는다.
 export const PRICES = { ...KEPT_PRICES, ...KITCHEN_PRICES, ...LEGACY_PRICES, ...DRAWING_PRICES };
@@ -106,6 +106,9 @@ const KEPT_BASE = [
   P(COVER_ID, '퇴식대 커버', 'FN-CV', B, '마감', [1800, 30, 760], 'floor', 'box', { shape: 'sheet', color: '#c9ced3', tags: '퇴식대 퇴식구 커버 덮개 가림판 앞판 스텐 스테인리스 판 마감 세척실 잔반처리대 세정대' }),
   P(BAR_ID, '스텐바', 'FN-BAR', B, '마감', [200, 200, 2400], 'floor', 'box', { shape: 'sheet', color: '#c9ced3', tags: '스텐바 스텐 스테인리스 기둥 커버 벽 끝 모서리 코너 코너가드 마감 퇴식구' }),
   P(DIVIDER_ID, '재료분리대 40', 'FN-DV40', B, '마감', [1000, 40, 10], 'floorLay', 'divider', { color: DIVIDER_COLOR, tags: '재료분리대 분리대 경계 바닥 마감 띠 스텐 스테인리스 에폭시 테라조 세척실 식당 40' }),
+  // 퇴식구 상부 유리창(2026-12-09 · 사용자 스크린샷 — geom/finish.js): 창처럼 벽에 앉아 구멍을 내고(kind 'window' · 기본 창 아래 2100) 벽 두께를 채운
+  // 판 스테인리스 틀 + 유리 칸(너비 800마다 · view3d/transom3d.js). 크기 = 벽 구멍. 아래 트인 곳은 개구부를 따로 놓는다.
+  P(TRANSOM_ID, '퇴식구 상부 유리창 (스텐 틀)', 'FN-TG', B, '마감', [2400, 40, 600], 'wall', 'window', { ...hole('window', 2400, 600, 2100, '#c9ced3'), tags: '퇴식구 상부 유리창 유리 창 창문 고정창 픽스 픽스창 란마 상부창 스텐 스테인리스 틀 마감 세척실 식당 배식구' }),
   // 후드·환기 — 환기 부속(명세 §11.1). kind: 'equipment' + equip 씨앗 → createItem이 item.props로 옮긴다. 후드는 엑셀 제품이다.
   P('diffuser-650', '디퓨저 650×650', 'VD-6565', V, '디퓨저', [650, 650, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 650, cmh: 3200 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),
   P('diffuser-650-350', '디퓨저 650×350', 'VD-6535', V, '디퓨저', [650, 350, 100], 'ceiling', 'diffuser', { kind: 'equipment', equip: { type: 'diffuser', a: 650, b: 350, cmh: 1500 }, color: '#e6eaef', tags: '디퓨저 급기 배기 천장' }),

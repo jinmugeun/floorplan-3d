@@ -67,27 +67,37 @@ export function floorHoles(items, walls) {
   return out;
 }
 
-// 벽면 위 사각형 [u0, u1] × [z0, z1]에서 개구부를 뺀 조각들(벽 축 좌표 mm, 개구부는 u0 오름차순).
-// 개구부마다 좌측 전체 높이 · 하단(sill 밑) · 상단(lintel 위)을 내고, 마지막에 오른쪽 남은 부분을 낸다.
+// 벽면 위 사각형 [u0, u1] × [z0, z1]에서 개구부를 뺀 조각들(벽 축 좌표 mm · 개구부 순서는 상관없다).
+// 개구부 양 끝(u)으로 사각형을 세로 띠로 나누고, 띠마다 그 띠를 덮는 개구부들의 높이 구간을 모두 뺀 나머지(창 밑 · 문·창 위 · 쌓인 구멍 사이)를 낸다.
+// 남는 높이가 같은 이웃 띠는 하나로 합친다 — 개구부 하나면 예전처럼 좌측 전체 높이 · 하단(sill 밑) · 상단(lintel 위) · 오른쪽 남은 부분이다.
+// 위아래로 쌓인 구멍(2026-12-09 · 퇴식구 개구부 + 그 위 상부 유리창)도 둘 다 뚫린다 — 예전에는 너비 방향으로만 차례로 깎아 같은 구간의 둘째 구멍을 건너뛰었다.
 // 사각형 밖으로 나간 개구부는 사각형에 맞춰 자르고, 사각형과 겹치지 않는(u 또는 z가 어긋난) 개구부는
-// 사각형을 나누지 않는다. 사각형이 개구부 안에 완전히 잠기면 조각이 하나도 나오지 않는다.
+// 사각형을 나누지 않는다. 사각형이 개구부 안에 완전히 잠기면 조각이 하나도 나오지 않는다. 1 mm 이하의 띠·틈은 조각으로 내지 않는다.
 export function clipRectByOpenings(rect, openings) {
-  const out = [];
-  let u = rect.u0;
+  const ops = [];
   for (const o of openings ?? []) {
     const u0 = Math.max(rect.u0, Math.min(o.u0, rect.u1)), u1 = Math.max(rect.u0, Math.min(o.u1, rect.u1));
     const z0 = Math.max(rect.z0, Math.min(o.z0, rect.z1)), z1 = Math.max(rect.z0, Math.min(o.z1, rect.z1));
-    if (u1 - u0 <= 1 || z1 - z0 <= 1) continue;        // 사각형 밖이거나 높이가 없는 개구부는 무시
-    // u 구간이 앞 개구부에 완전히 잠긴 개구부는 건너뛰고, 걸친 개구부는 겹치는 앞부분을 잘라 쓴다.
-    // (자르지 않으면 이 개구부의 sill·lintel 조각이 앞 개구부의 구멍을 다시 막는다.)
-    if (u1 <= u + 1) continue;
-    const a0 = Math.max(u0, u), a1 = u1;
-    if (a0 > u + 1) out.push({ u0: u, u1: a0, z0: rect.z0, z1: rect.z1 });
-    if (z0 > rect.z0 + 1) out.push({ u0: a0, u1: a1, z0: rect.z0, z1: z0 });   // 창 밑
-    if (z1 < rect.z1 - 1) out.push({ u0: a0, u1: a1, z0: z1, z1: rect.z1 });   // 문·창 위
-    u = Math.max(u, a1);
+    if (u1 - u0 > 1 && z1 - z0 > 1) ops.push({ u0, u1, z0, z1 });   // 사각형 밖이거나 높이가 없는 개구부는 무시
   }
-  if (rect.u1 - u > 1) out.push({ u0: u, u1: rect.u1, z0: rect.z0, z1: rect.z1 });
+  // 띠 하나에 남는 벽의 높이 구간들(아래부터)
+  const solid = (a, b) => {
+    const m = (a + b) / 2, cover = ops.filter(o => o.u0 < m && o.u1 > m).sort((p, q) => p.z0 - q.z0), out = [];
+    let z = rect.z0;
+    for (const o of cover) { if (o.z0 > z + 1) out.push([z, o.z0]); z = Math.max(z, o.z1); }
+    if (rect.z1 - z > 1) out.push([z, rect.z1]);
+    return out;
+  };
+  const same = (p, q) => p.length === q.length && p.every((s, i) => s[0] === q[i][0] && s[1] === q[i][1]);
+  const cuts = [...new Set([rect.u0, rect.u1, ...ops.flatMap(o => [o.u0, o.u1])])].sort((a, b) => a - b), cols = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const a = cuts[i], b = cuts[i + 1], s = solid(a, b), last = cols.at(-1);
+    if (last && last.u1 - last.u0 <= 1) { last.u1 = b; last.s = s; continue; }   // 앞 띠가 1 mm 이하면 이 띠에 붙인다
+    if (last && (b - a <= 1 || same(last.s, s))) { last.u1 = b; continue; }      // 1 mm 이하 띠 · 같은 높이는 앞 띠를 늘린다
+    cols.push({ u0: a, u1: b, s });
+  }
+  const out = [];
+  for (const c of cols) if (c.u1 - c.u0 > 1) for (const [z0, z1] of c.s) out.push({ u0: c.u0, u1: c.u1, z0, z1 });
   return out;
 }
 

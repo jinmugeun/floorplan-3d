@@ -15,6 +15,15 @@ import { itemMesh } from '../src/view3d/items3d.js';
 import { shapeMaterial } from '../src/view3d/shapes/materials.js';
 import { steelScene, setSteelEnv, steelEnvNow } from '../src/view3d/envMap.js';
 import { sheetNormalPixels } from '../src/view3d/shapes/sheetNormal.js';
+import { TRANSOM_ID, TRANSOM, isTransom, transomPanes } from '../src/geom/finish.js';
+import { wantsFaces, isModelDoor, doorFaces } from '../src/geom/autoDoor.js';
+import { openingsOnWall } from '../src/geom/openings.js';
+import { drawnByWall } from '../src/view2d/items2d.js';
+import { buildItems } from '../src/view3d/items3d.js';
+import { transomLayout } from '../src/view3d/transom3d.js';
+import { placeGhost } from '../src/state/placement.js';
+import { SKIP_KINDS } from '../src/purchase/match.js';
+import { doorScene } from './helpers/autoDoorScene.js';
 
 const mk = (id, patch) => createItem(productById(id), patch);
 const sizeOf = obj => { obj.updateMatrixWorld(true); const s = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()); return [s.x, s.z, s.y].map(v => Math.round(v * 1000)); };
@@ -22,7 +31,7 @@ const sizeOf = obj => { obj.updateMatrixWorld(true); const s = new THREE.Box3().
 describe('마감재 제품 3종 — 건축 요소 › 마감', () => {
   test('퇴식대 커버 · 스텐바 · 재료분리대 40이 라이브러리에 보이고 단가는 미정(0)', () => {
     expect(CATEGORIES.find(c => c.name === '건축 요소').subs.at(-1)).toBe('마감');
-    expect(productsIn('건축 요소', '마감').map(p => p.name)).toEqual(['퇴식대 커버', '스텐바', '재료분리대 40']);
+    expect(productsIn('건축 요소', '마감').map(p => p.name)).toEqual(['퇴식대 커버', '스텐바', '재료분리대 40', '퇴식구 상부 유리창 (스텐 틀)']);   // 상부 유리창은 2026-12-09(맨 아래)
     for (const id of [COVER_ID, BAR_ID, DIVIDER_ID]) {
       expect(isListed(productById(id)), id).toBe(true);
       expect(productById(id).price, id).toBe(0);
@@ -157,5 +166,83 @@ describe('퇴식대 커버 · 스텐바 3D — 스테인리스 판으로 싼 상
     const g = itemMesh(mk(COVER_ID, { pos: [0, 0], size: [1200, 30, 200] }));
     expect(g.userData.shape).toBe('sheet');
     expect(sizeOf(g)).toEqual([1200, 30, 200]);
+  });
+});
+
+// 퇴식구 상부 유리창(2026-12-09 · 사용자 스크린샷 2026-12-09 111233 — 식당 쪽에서 본 퇴식구 위의 체크 · "퇴식대 커버 · 스텐바 · 재료분리대를 만든 그 부분에 하나 더"):
+// 퇴식구 구멍 위를 막은 스테인리스 틀 고정 유리 3칸. 사용자 A안 — 유리창만 한 아이템(아래 트인 곳은 개구부 · 양옆 기둥은 스텐바).
+describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리', () => {
+  const ONE = { front: 100, back: 100 };
+  const named = (g, name) => g.getObjectByName(name);
+  const scene = (patch = {}) => doorScene({ id: TRANSOM_ID, x: 4500, patch });
+
+  test('마감 칸 넷째 · 벽에 앉는 창(구멍 2400 × 600 · 창 아래 2100) · 단가 미정 · 구입 매칭에서 빠진다(창과 같다)', () => {
+    expect(productById(TRANSOM_ID)).toMatchObject({ category: '건축 요소', sub: '마감', size: [2400, 40, 600], attach: 'wall', symbol: 'window', kind: 'window',
+      zDefault: 2100, opening: { w: 2400, h: 600, sill: 2100 }, price: 0 });
+    expect(isListed(productById(TRANSOM_ID))).toBe(true);
+    expect(SKIP_KINDS.has('window')).toBe(true);
+    expect(isTransom(mk(TRANSOM_ID))).toBe(true);
+    expect(isTransom(mk('window-slide-1800'))).toBe(false);
+  });
+
+  test('칸 수 = 옆 틀 안쪽을 800으로 나눠 반올림(사진 2400 = 3칸 · 1칸 이상)', () => {
+    expect([600, 1200, 1800, 2400, 3200, 4000].map(transomPanes)).toEqual([1, 1, 2, 3, 4, 5]);
+  });
+
+  test('칸 자리: 세로 살 40 사이로 똑같이 나눈다(2400 × 600 → 유리 740 × 440 셋 · 살 ±390)', () => {
+    const L = transomLayout(2400, 600);
+    expect(L).toMatchObject({ n: 3, inner: 2400 - TRANSOM.POST * 2, gw: 740, gh: 600 - TRANSOM.RAIL * 2 });
+    expect(L.panes).toEqual([-780, 0, 780]);   // −1150 + 740 / 2 · 가운데 · 그 거울
+    expect(L.mullions).toEqual([-390, 390]);
+    expect(transomLayout(1800, 600)).toMatchObject({ n: 2, mullions: [0] });
+  });
+
+  test('벽에 놓으면 2100 ~ 2700에 구멍이 뚫린다 · 2D는 벽이 창 두 줄로 그린다 · 벽면까지 거리를 받는다(문 줄은 없다)', () => {
+    const a = scene(), it = a.item();
+    expect(it.z).toBe(2100);
+    const [hole] = openingsOnWall(a.floor().items, a.wall);
+    expect([hole.z0, hole.z1, Math.round(hole.u1 - hole.u0)]).toEqual([2100, 2700, 2400]);
+    expect(drawnByWall(it, a.floor().walls)).toBe(true);
+    expect(wantsFaces(it)).toBe(true);
+    expect(isModelDoor(it)).toBe(false);
+    expect(doorFaces(it, a.floor().walls)).toEqual(ONE);
+  });
+
+  test('놓을 때 고스트도 벽면까지 거리를 안다(틀이 벽 두께를 채운다)', () => {
+    const a = scene(), f = { ...a.floor(), items: [] }, g = placeGhost(f, productById(TRANSOM_ID), [4500, 120]);
+    expect(g.item.wallId).toBe(a.wall.id);
+    expect(g.item.z).toBe(2100);
+    expect(g.faces).toEqual(ONE);
+  });
+
+  test('3D = 벽 두께를 채운 판 스테인리스 틀(그림자) + 유리(그림자 없음) · 크기 = 구멍 × 벽 두께 · 구멍 높이에 선다', () => {
+    const a = scene(), it = a.item(), g = itemMesh(it, { faces: ONE });
+    expect(sizeOf(g)).toEqual([2400, 200, 600]);
+    const box = new THREE.Box3().setFromObject(g);
+    expect([box.min.y, box.max.y].map(v => Math.round(v * 1000))).toEqual([2100, 2700]);
+    const frame = named(g, 'transom-sheet'), glass = named(g, 'transom-glass');
+    expect(frame.material).toBe(shapeMaterial('sheet'));   // 퇴식대 커버 · 스텐바와 같은 판 스테인리스(C안)
+    expect(frame.castShadow).toBe(true);
+    expect(glass.material).toBe(shapeMaterial('doorGlass'));   // 자동문과 같은 맑은 유리
+    expect(glass.castShadow).toBe(false);
+    glass.geometry.computeBoundingBox();
+    const gs = glass.geometry.boundingBox.getSize(new THREE.Vector3());
+    expect([gs.x, gs.y, gs.z].map(v => Math.round(v * 1000))).toEqual([2300, 440, TRANSOM.GLASS_T]);   // 유리 = 옆 틀 안쪽 × 가로대 사이 · 벽 가운데
+  });
+
+  test('벽 두께를 따라 틀 깊이가 바뀐다(도면의 벽 200 · 두꺼운 벽 300) · 세로 살은 100만', () => {
+    const a = scene(), it = a.item();
+    const built = buildItems(a.floor()).children.find(o => o.userData.itemId === it.id);
+    expect(sizeOf(built)).toEqual([2400, 200, 600]);
+    expect(sizeOf(itemMesh(it, { faces: { front: 150, back: 150 } }))).toEqual([2400, 300, 600]);
+  });
+
+  test('틀 색을 바꾸면 그 아이템만 칠한다(공유 재질 · 유리는 그대로)', () => {
+    const a = scene({ color: '#a08060' }), g = itemMesh(a.item(), { faces: ONE });
+    const frame = named(g, 'transom-sheet');
+    expect(frame.material).not.toBe(shapeMaterial('sheet'));
+    expect(frame.material.userData.perMesh).toBe(true);
+    expect(`#${frame.material.color.getHexString()}`).toBe('#a08060');
+    expect(named(g, 'transom-glass').material).toBe(shapeMaterial('doorGlass'));
   });
 });
