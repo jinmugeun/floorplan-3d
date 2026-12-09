@@ -5,8 +5,10 @@
 import { createItem } from './schema.js';
 import { addItem } from './floorOps.js';
 import { snapItemPos, nearestWallPlacement, WALL_ATTACH_DIST } from '../geom/items.js';
-import { isAutoDoor, isModelDoor, wantsFaces, doorFaces } from '../geom/autoDoor.js';
+import { isAutoDoor, isModelDoor, doorFaces } from '../geom/autoDoor.js';
 import { roomySide } from '../geom/doorClash.js';
+import { isTransom } from '../geom/finish.js';
+import { seatTransom } from '../geom/transomSeat.js';
 
 // 점 p(월드 mm)에 놓일 아이템 + 스냅 가이드. 천장 제품은 층 높이에서 제품 높이를 뺀 z로 매달고, 벽 부착 제품은
 // 300 mm 안의 가장 가까운 벽에 붙이며(문·창·개구부는 벽 두께 안에 박힌다 — embed), 나머지는 벽면·다른 아이템
@@ -14,6 +16,8 @@ import { roomySide } from '../geom/doorClash.js';
 export function placeGhost(floor, product, p, { noSnap = false } = {}) {
   const embed = !!product.opening;
   const item = createItem(product, { pos: [p[0], p[1]] });
+  // 퇴식구 상부 유리창(2026-12-09): 스텐바·기둥 사이면 그 틈을 꽉 채우고 · 벽 위면 벽 속 · 아니면 그 자리(geom/transomSeat.js — 끌어 옮길 때도 같은 규칙)
+  if (isTransom(item)) { const s = seatTransom(floor, item, p, { noSnap }); return { item: s.item, guides: s.guides, ...(s.faces ? { faces: s.faces } : {}) }; }
   if (product.attach === 'ceiling') {
     item.z = Math.max(0, Math.round(floor.height - item.size[2]));  // 천장에 매단다
     return { item, guides: [] };
@@ -26,7 +30,6 @@ export function placeGhost(floor, product, p, { noSnap = false } = {}) {
     const seated = { ...item, pos: [hit.pos[0], hit.pos[1]], rot: hit.rot, wallId: hit.wallId, t: hit.t, side: hit.side, ...(ang ?? {}) };
     // 자동문(2026-12-03): 열릴 자리가 있는 쪽으로 열리게 놓는다 · 틀이 벽면 앞에 서므로 고스트도 벽면까지 거리(faces)를 안다
     if (isModelDoor(seated)) { const door = isAutoDoor(seated) ? roomySide(floor, seated) : seated; return { item: door, guides: [], faces: doorFaces(door, floor.walls) }; }
-    if (wantsFaces(seated)) return { item: seated, guides: [], faces: doorFaces(seated, floor.walls) };   // 퇴식구 상부 유리창(2026-12-09): 틀이 벽 두께를 채운다
     return { item: seated, guides: [] };
   }
   if (noSnap) return { item, guides: [] };

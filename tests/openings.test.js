@@ -62,11 +62,11 @@ describe('벽 개구부', () => {
     }
   });
 
-  // 2026-12-09 퇴식구 상부 유리창: 개구부(0 ~ 2100) 바로 위에 같은 너비의 창(2100 ~ 2700)을 놓는다. 예전에는 구멍을 너비 방향으로만 차례로 깎아
+  // 2026-12-09 퇴식구 상부 유리창(벽 속이면 창 — geom/transomSeat.js): 개구부(0 ~ 2100) 바로 위에 같은 너비의 창(2100 ~ 2700)을 놓는다. 예전에는 구멍을 너비 방향으로만 차례로 깎아
   // 같은 구간의 둘째 구멍을 건너뛰었다(유리창 자리가 벽으로 막혀 틀이 벽 면과 겹쳐 깜빡였다).
   test('위아래로 쌓인 구멍(개구부 + 그 위 유리창)은 둘 다 뚫리고 그 위 벽만 남는다 · 놓은 순서와 상관없다', () => {
     const w = makeWall({ a: [0, 0], b: [4000, 0], thickness: 200, height: 3000 });
-    const ops = openingsOnWall([on(w, 'opening-pass', { t: 0.5, size: [2400, 40, 2100] }), on(w, 'finish-transom-glass', { t: 0.5 })], w);
+    const ops = openingsOnWall([on(w, 'opening-pass', { t: 0.5, size: [2400, 40, 2100] }), on(w, 'window-fix-600', { t: 0.5, size: [2400, 40, 600], z: 2100 })], w);
     expect(ops.map(o => [o.u0, o.u1, o.z0, o.z1])).toEqual([[800, 3200, 0, 2100], [800, 3200, 2100, 2700]]);
     const want = [{ u0: 0, u1: 800, z0: 0, z1: 3000 }, { u0: 800, u1: 3200, z0: 2700, z1: 3000 }, { u0: 3200, u1: 4000, z0: 0, z1: 3000 }];
     expect(wallPieces(w, ops, { start: 0, end: 4000 })).toEqual(want);

@@ -11,11 +11,12 @@ export const DIVIDER_COLOR = '#d4d7da';   // 스테인리스(판 스테인리스
 export const isDivider = item => item?.productId === DIVIDER_ID;
 
 // 퇴식구 상부 유리창(2026-12-09 · 사용자 스크린샷 2026-12-09 111233 — 식당 쪽에서 본 퇴식구 위 체크 표시): 퇴식구 구멍 위를 막은 스테인리스 틀 고정 유리.
-// 벽에 앉는 창(kind 'window') — 벽에 구멍을 내고 그 안을 벽 두께만큼 판 스테인리스 틀(위 · 아래 가로대 · 양옆)이 채운다. 유리는 벽 가운데 한 장씩.
-// 칸은 너비 PANE마다 하나(사진 2400 = 3칸) · 칸 사이 세로 살. 아래 트인 곳은 개구부, 양옆 기둥은 스텐바를 따로 놓는다(사용자 A안).
+// 판 스테인리스 틀(위 · 아래 가로대 · 양옆) + 칸 사이 세로 살 + 가운데 유리. 칸은 너비 PANE마다 하나(사진 2400 = 3칸). 양옆 기둥은 스텐바를 따로 놓는다(사용자 A안).
+// 놓는 자리가 모양을 정한다(2026-12-09 둘째 판 · 사용자 스크린샷 115641 — geom/transomSeat.js): 스텐바·기둥 사이 → 그 틈을 꽉 채운 바닥 제품(높이: 아래 SILL · 위 = 스텐바 윗면,
+// 그러면 MIN_H보다 낮아지면 H로 윗면만) · 벽 위 → 창처럼 벽 속(kind 'window' · 구멍 · 틀 깊이 = 벽 두께) · 아니면 그 자리에 SILL 높이로 선다.
 // 치수는 사진 비율 어림(바닥 ~ 가로대 아래 2100 기준): 유리 단 600 · 위아래 가로대 80 · 옆 틀 50 · 세로 살 40(벽 두께 중 100만).
 export const TRANSOM_ID = 'finish-transom-glass';
-export const TRANSOM = Object.freeze({ RAIL: 80, POST: 50, MULLION: 40, MULLION_D: 100, GLASS_T: 8, PANE: 800 });
+export const TRANSOM = Object.freeze({ RAIL: 80, POST: 50, MULLION: 40, MULLION_D: 100, GLASS_T: 8, PANE: 800, SILL: 2100, H: 600, MIN_H: 300 });
 export const isTransom = item => item?.productId === TRANSOM_ID;
 // 칸 수: 옆 틀 안쪽 너비를 PANE으로 나눠 반올림(1칸 이상)
 export const transomPanes = w => Math.max(1, Math.round((w - TRANSOM.POST * 2) / TRANSOM.PANE));

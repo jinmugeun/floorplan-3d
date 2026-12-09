@@ -23,6 +23,8 @@ import { createDoorBar, doorDragText } from './doorBar.js';
 import { createItemToolbar } from './itemToolbar.js';   // 기구 아래 줄: 이동 · 돌리기 · 크기
 import { wallFrontView, flyCamera } from './frontView.js';
 import { runWhenIdle } from './rebuildGate.js';
+import { isTransom } from '../geom/finish.js';
+import { seatTransom } from '../geom/transomSeat.js';   // 퇴식구 상부 유리창(2026-12-09): 놓을 때와 같은 규칙으로 끈다
 
 export const DRAG_SNAP_MM = 10;      // 이동 화살표(handles/move.js)와 같은 격자
 export const DRAG_MIN_PX = 4;        // 선택 판정의 문턱과 같은 값(그보다 작으면 클릭이다)
@@ -164,7 +166,8 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     // 벽걸이 몸체(2026-12-02): 벽면 위로 끈다(좌우·높이 · 다른 벽으로 — wallDrag.js). 문·창·개구부는 몸체로 열지 않는다(주황 점).
     // 평면 보기이거나 벽면과 나란한 시선이면 높이를 읽을 수 없다(몇 px에 수백 mm가 튄다) — 벽을 따라 좌우로만 민다.
     const onWall = it.attach === 'wall' && !!it.wallId, w = onWall && canSwing(it) ? floor().walls.find(x => x.id === it.wallId) : null;
-    if (onBody && onWall) {
+    const transom = onBody && isTransom(it);   // 상부 유리창은 벽 속이어도 몸체로 끈다 — 스텐바 사이 · 다른 벽 · 빈 곳으로(주황 점은 예전처럼 벽을 따라)
+    if (onBody && onWall && !transom) {
       const p = w && getMode() !== 'plan' ? wallPlaneHit(ray, w, it.side) : null;
       if (!w && !isModelDoor(it)) return;
       if (p) {
@@ -181,7 +184,7 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     if (!at) return;
     // base는 시작 시점의 아이템이다: 드래그 중에는 store에 쓰지 않으므로(I-4) 끝까지 유효하고,
     // 취소가 되돌릴 자리(pos·rot)도 여기 있다. wasEnabled는 드래그를 열기 전의 궤도 조작 상태다.
-    drag = { id: it.id, base: it, slide: onHandle || onWall, rail: w ?? dw, face, y, grab: at, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
+    drag = { id: it.id, base: it, slide: onHandle || (onWall && !transom), transom, rail: w ?? dw, face, y, grab: at, from: [...it.pos], px: [ev.clientX, ev.clientY], open: false, preview: null, wasEnabled: controls ? controls.enabled : true };
     if (controls) controls.enabled = false;   // 궤도 회전이 같은 드래그를 함께 먹지 않게(손잡이와 같은 규칙)
     // 활성 포인터가 아닌 id는 NotFoundError를 던진다(리뷰 m-3 · 합성 포인터 이벤트). 캡처는 "있으면
     // 좋은 것"이지 드래그의 계약이 아니다 — 놓쳤다고 pointerdown이 예외로 끝나서는 안 된다.
@@ -225,13 +228,19 @@ export function createBodyDrag({ renderer, getCamera, getGroup, scene, store, ui
     // 벽걸이는 커서가 벽에서 벗어나도 벽을 따라간다(rail) · 문·창은 예전처럼 벽에서 300 mm 안에서만.
     const { dir, len } = drag.rail ? wallAxis(drag.rail) : {};
     const next = drag.rail ? seatAlong(drag.rail, drag.base, snapMm(drag.base.t * len + (p[0] - drag.from[0]) * dir[0] + (p[1] - drag.from[1]) * dir[1]), drag.base.z)
-      : drag.slide ? slidePlacement(floor(), drag.base, p) : { pos: [snapMm(p[0]), snapMm(p[1])] };
+      : drag.transom ? transomPatch(at, p, ev) : drag.slide ? slidePlacement(floor(), drag.base, p) : { pos: [snapMm(p[0]), snapMm(p[1])] };
     if (!next) return;             // 벽에서 300 mm 밖: 이동을 무시한다(부착을 풀지 않는다 — §17.5)
     drag.preview = next;
     showPreview();
     if (isModelDoor(drag.base) && drag.rail) readout.show(doorDragText({ base: drag.base, patch: next, wall: drag.rail, walls: floor().walls, camera: getCamera(), units: store.get().units ?? 'mm' }), ev.clientX, ev.clientY);
     else showReadout(ev, drag.slide ? 'wall' : 'floor');
     requestRender();
+  }
+
+  // 상부 유리창: 커서(at — 유리 가운데 높이의 평면)가 스텐바·기둥 사이면 그 틈 · 벽 위면 벽 속 · 아니면 끈 만큼 옮긴 자리(p · 10 mm) — 모양 · 크기 · 높이까지 바뀐다
+  function transomPatch(at, p, ev) {
+    const s = seatTransom(floor(), drag.base, at, { pos: [snapMm(p[0]), snapMm(p[1])], noSnap: !!ev?.ctrlKey }), it = s.item;
+    return { pos: it.pos, rot: it.rot, size: it.size, z: it.z, kind: it.kind, attach: it.attach, wallId: it.wallId, t: it.t, side: it.side };
   }
 
   function onUp(ev) {

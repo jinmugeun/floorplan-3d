@@ -22,7 +22,8 @@ import { drawnByWall } from '../src/view2d/items2d.js';
 import { buildItems } from '../src/view3d/items3d.js';
 import { transomLayout } from '../src/view3d/transom3d.js';
 import { placeGhost } from '../src/state/placement.js';
-import { SKIP_KINDS } from '../src/purchase/match.js';
+import { seatTransom } from '../src/geom/transomSeat.js';
+import { addItem } from '../src/state/floorOps.js';
 import { doorScene } from './helpers/autoDoorScene.js';
 
 const mk = (id, patch) => createItem(productById(id), patch);
@@ -171,16 +172,20 @@ describe('퇴식대 커버 · 스텐바 3D — 스테인리스 판으로 싼 상
 
 // 퇴식구 상부 유리창(2026-12-09 · 사용자 스크린샷 2026-12-09 111233 — 식당 쪽에서 본 퇴식구 위의 체크 · "퇴식대 커버 · 스텐바 · 재료분리대를 만든 그 부분에 하나 더"):
 // 퇴식구 구멍 위를 막은 스테인리스 틀 고정 유리 3칸. 사용자 A안 — 유리창만 한 아이템(아래 트인 곳은 개구부 · 양옆 기둥은 스텐바).
-describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리', () => {
+describe('퇴식구 상부 유리창 — 스텐 틀 고정 유리(벽 속 · 스텐바 사이 · 홀로 섬)', () => {
   const ONE = { front: 100, back: 100 };
   const named = (g, name) => g.getObjectByName(name);
-  const scene = (patch = {}) => doorScene({ id: TRANSOM_ID, x: 4500, patch });
+  // 벽 속 유리창: 9 × 6 m 방(벽 두께 200 · 높이 2700)의 아래 벽(y = 0) 가운데를 가리켜 앉힌다(놓을 때와 같은 길 — geom/transomSeat.js)
+  const scene = (patch = {}) => {
+    const a = doorScene({ id: 'opening-pass', x: 800 }), s = seatTransom(a.floor(), mk(TRANSOM_ID, patch), [4500, 0]);
+    const id = addItem(a.store, s.item);
+    return { ...a, item: () => a.floor().items.find(i => i.id === id) };
+  };
 
-  test('마감 칸 넷째 · 벽에 앉는 창(구멍 2400 × 600 · 창 아래 2100) · 단가 미정 · 구입 매칭에서 빠진다(창과 같다)', () => {
-    expect(productById(TRANSOM_ID)).toMatchObject({ category: '건축 요소', sub: '마감', size: [2400, 40, 600], attach: 'wall', symbol: 'window', kind: 'window',
-      zDefault: 2100, opening: { w: 2400, h: 600, sill: 2100 }, price: 0 });
+  test('마감 칸 넷째 · 2100 높이에 뜨는 바닥 제품(2400 × 200 × 600 · 벽 없이도 놓인다) · 단가 미정 · 라이브러리 설명', () => {
+    expect(productById(TRANSOM_ID)).toMatchObject({ category: '건축 요소', sub: '마감', size: [2400, 200, 600], attach: 'floor', symbol: 'window', kind: 'product',
+      zDefault: 2100, price: 0, attachLabel: '스텐바·기둥 사이에 맞춤 · 벽에 대면 벽 속' });
     expect(isListed(productById(TRANSOM_ID))).toBe(true);
-    expect(SKIP_KINDS.has('window')).toBe(true);
     expect(isTransom(mk(TRANSOM_ID))).toBe(true);
     expect(isTransom(mk('window-slide-1800'))).toBe(false);
   });
@@ -197,10 +202,10 @@ describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리'
     expect(transomLayout(1800, 600)).toMatchObject({ n: 2, mullions: [0] });
   });
 
-  test('벽에 놓으면 2100 ~ 2700에 구멍이 뚫린다 · 2D는 벽이 창 두 줄로 그린다 · 벽면까지 거리를 받는다(문 줄은 없다)', () => {
+  test('벽 위에 앉히면 창(벽 속)이 되어 2100 ~ 2700에 구멍이 뚫린다 · 2D는 벽이 창 두 줄로 그린다 · 벽면까지 거리를 받는다(문 줄은 없다)', () => {
     const a = scene(), it = a.item();
-    expect(it.z).toBe(2100);
-    const [hole] = openingsOnWall(a.floor().items, a.wall);
+    expect(it).toMatchObject({ kind: 'window', attach: 'wall', wallId: a.wall.id, z: 2100 });
+    const [hole] = openingsOnWall(a.floor().items.filter(isTransom), a.wall);
     expect([hole.z0, hole.z1, Math.round(hole.u1 - hole.u0)]).toEqual([2100, 2700, 2400]);
     expect(drawnByWall(it, a.floor().walls)).toBe(true);
     expect(wantsFaces(it)).toBe(true);
@@ -208,14 +213,13 @@ describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리'
     expect(doorFaces(it, a.floor().walls)).toEqual(ONE);
   });
 
-  test('놓을 때 고스트도 벽면까지 거리를 안다(틀이 벽 두께를 채운다)', () => {
+  test('놓을 때 벽을 가리키면 고스트도 벽 속 · 벽면까지 거리를 안다(틀이 벽 두께를 채운다)', () => {
     const a = scene(), f = { ...a.floor(), items: [] }, g = placeGhost(f, productById(TRANSOM_ID), [4500, 120]);
-    expect(g.item.wallId).toBe(a.wall.id);
-    expect(g.item.z).toBe(2100);
+    expect(g.item).toMatchObject({ wallId: a.wall.id, kind: 'window', z: 2100 });
     expect(g.faces).toEqual(ONE);
   });
 
-  test('3D = 벽 두께를 채운 판 스테인리스 틀(그림자) + 유리(그림자 없음) · 크기 = 구멍 × 벽 두께 · 구멍 높이에 선다', () => {
+  test('3D(벽 속) = 벽 두께를 채운 판 스테인리스 틀(그림자) + 유리(그림자 없음) · 크기 = 구멍 × 벽 두께 · 구멍 높이에 선다', () => {
     const a = scene(), it = a.item(), g = itemMesh(it, { faces: ONE });
     expect(sizeOf(g)).toEqual([2400, 200, 600]);
     const box = new THREE.Box3().setFromObject(g);
@@ -227,14 +231,23 @@ describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리'
     expect(glass.castShadow).toBe(false);
     glass.geometry.computeBoundingBox();
     const gs = glass.geometry.boundingBox.getSize(new THREE.Vector3());
-    expect([gs.x, gs.y, gs.z].map(v => Math.round(v * 1000))).toEqual([2300, 440, TRANSOM.GLASS_T]);   // 유리 = 옆 틀 안쪽 × 가로대 사이 · 벽 가운데
+    expect([gs.x, gs.y, gs.z].map(v => Math.round(v * 1000))).toEqual([2300, 440, TRANSOM.GLASS_T]);   // 유리 = 옆 틀 안쪽 × 가로대 사이 · 가운데
   });
 
-  test('벽 두께를 따라 틀 깊이가 바뀐다(도면의 벽 200 · 두꺼운 벽 300) · 세로 살은 100만', () => {
+  test('벽 속이면 벽 두께를 따라 틀 깊이가 바뀐다(도면의 벽 200 · 두꺼운 벽 300)', () => {
     const a = scene(), it = a.item();
     const built = buildItems(a.floor()).children.find(o => o.userData.itemId === it.id);
     expect(sizeOf(built)).toEqual([2400, 200, 600]);
     expect(sizeOf(itemMesh(it, { faces: { front: 150, back: 150 } }))).toEqual([2400, 300, 600]);
+  });
+
+  test('벽 없이 선 것(스텐바 사이 · 빈 곳)은 제 깊이가 틀 깊이 · 층을 지어도 같다', () => {
+    const free = mk(TRANSOM_ID, { pos: [2000, 2000], size: [1800, 300, 600] });
+    expect(sizeOf(itemMesh(free))).toEqual([1800, 300, 600]);
+    const built = buildItems({ walls: [], items: [free] }).children.find(o => o.userData.itemId === free.id);
+    expect(sizeOf(built)).toEqual([1800, 300, 600]);
+    const box = new THREE.Box3().setFromObject(built);
+    expect([box.min.y, box.max.y].map(v => Math.round(v * 1000))).toEqual([2100, 2700]);
   });
 
   test('틀 색을 바꾸면 그 아이템만 칠한다(공유 재질 · 유리는 그대로)', () => {
@@ -242,7 +255,7 @@ describe('퇴식구 상부 유리창 — 벽에 앉는 스텐 틀 고정 유리'
     const frame = named(g, 'transom-sheet');
     expect(frame.material).not.toBe(shapeMaterial('sheet'));
     expect(frame.material.userData.perMesh).toBe(true);
-    expect(`#${frame.material.color.getHexString()}`).toBe('#a08060');
+    expect('#' + frame.material.color.getHexString()).toBe('#a08060');
     expect(named(g, 'transom-glass').material).toBe(shapeMaterial('doorGlass'));
   });
 });

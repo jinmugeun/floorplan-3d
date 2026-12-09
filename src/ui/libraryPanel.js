@@ -49,7 +49,7 @@ export function createLibraryPanel(container, { store, ui, onPick = () => {}, on
   // 실사 3D 모델(asset)은 식별번호 하나에만 붙으므로 어느 타일인지 보이게 한다.
   function tileHtml(p, count) {
     const tint = CATEGORY_COLORS[p.category] ?? '#f4f6f8', vendor = p.extra?.vendor ?? '';
-    return `<button type="button" class="tile" draggable="true" data-id="${p.id}" title="${esc(`${p.name} · ${ATTACH_LABELS[p.attach]}${vendor ? ` · ${vendor}` : ''}${p.asset ? ' · 실사 3D 모델' : ''}`)}">
+    return `<button type="button" class="tile" draggable="true" data-id="${p.id}" title="${esc(`${p.name} · ${p.attachLabel ?? ATTACH_LABELS[p.attach]}${vendor ? ` · ${vendor}` : ''}${p.asset ? ' · 실사 3D 모델' : ''}`)}">
       ${p.asset ? '<span class="tile-3d" aria-label="실사 3D 모델">3D</span>' : ''}
       <span class="tile-thumb" style="background:${esc(tint)}">${p.symbol === 'doorAuto' ? autoDoorThumb(p.id, 96) : p.symbol === 'doorSteel' ? steelDoorThumb(p.id, 96) : symbolSvg(p.symbol, p.size[0], p.size[1], { box: 96, solid: p.color })}</span>
       <span class="tile-name">${esc(p.name)}</span>

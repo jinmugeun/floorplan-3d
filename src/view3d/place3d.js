@@ -19,6 +19,7 @@ import { previewItemMesh } from './pick3d.js';
 import { attachRightClickMenu } from '../ui/rightClick.js';
 import { toast as showToast } from '../ui/toast.js';
 import { DROP_NEEDS_WALL } from '../ui/messages.js';
+import { TRANSOM_ID } from '../geom/finish.js';
 
 export const PLACE_GHOST_OPACITY = 0.6;   // 2D 배치 고스트(placeTool.drawGhost의 alpha)와 같은 값
 export const PLACE_OUTLINE = '#14b8c4';   // 2D 배치 고스트 윤곽(view2d COLORS.wallSel)과 같은 색
@@ -32,6 +33,8 @@ export function placePoint(raycaster, group, product) {
     const hit = raycaster.intersectObjects(walls, false)[0];
     if (hit) return [hit.point.x * 1000, hit.point.z * 1000];
   }
+  // 퇴식구 상부 유리창(2026-12-09): 유리 가운데 높이의 수평면 — 스텐바 사이 위쪽을 가리키면 그 아래 바닥이 아니라 그 자리(geom/transomSeat.js가 틈 · 벽을 찾는다)
+  if (product?.id === TRANSOM_ID) { const at = dragPointOnPlane(raycaster, ((product.zDefault ?? 0) + product.size[2] / 2) / 1000); if (at) return at; }
   return dragPointOnPlane(raycaster, 0);
 }
 

@@ -8,7 +8,9 @@ import { isModelDoor, doorBox, doorFaces, steadySide } from '../../geom/autoDoor
 import { COLLISION_ITEM } from '../../ui/messages.js';
 import { LABEL_BG } from '../ducts2d.js';   // 라벨 상자 색은 한 곳에서 온다(§15.14 — 라벨 패스와 같은 값)
 import { seatOpts, seatPoint, swingOf, canSwing, swingDragger } from '../../geom/wallSwing.js';
-import { swingSeat } from '../../state/wallSwingOps.js';   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
+import { swingSeat } from '../../state/wallSwingOps.js';
+import { isTransom } from '../../geom/finish.js';
+import { seatTransom } from '../../geom/transomSeat.js';   // 퇴식구 상부 유리창(2026-12-09): 놓을 때와 같은 규칙으로 끈다   // 벽걸이 돌린 각도도 함께 다시 앉힌다(2026-12-02)
 
 // 아이템 드래그 한 묶음. selectTool은 "무엇을 잡았나"만 판단하고 나머지를 여기로 넘긴다.
 // drag.kind: 'items'(이동) | 'scale'(크기 핸들, Task 9) | 'rotate'(회전 핸들, Task 9)
@@ -63,7 +65,11 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
     if (!drag.moved && Math.abs(d[0]) < 1 && Math.abs(d[1]) < 1) return; // 1mm 미만 손떨림은 이동으로 보지 않는다
     const primary = drag.base[0];
     let moved;
-    if (drag.base.length === 1 && primary.attach === 'wall') {
+    if (drag.base.length === 1 && isTransom(primary)) {
+      // 퇴식구 상부 유리창: 커서가 스텐바·기둥 사이면 그 틈에 맞추고 · 벽 위면 벽 속 · 아니면 끈 만큼 옮긴 자리(Ctrl = 맞춤 끔)
+      const s = seatTransom(f, primary, p, { pos: add(primary.pos, d), noSnap: !!ev?.ctrlKey });
+      moved = [s.item]; drag.guides = s.guides;
+    } else if (drag.base.length === 1 && primary.attach === 'wall') {
       // 돌린 벽걸이(2026-12-02)는 가운데·앞쪽이 벽에서 멀다: 설치 자리 + 끈 만큼으로 벽을 찾는다(안 돌렸으면 커서 그대로 — 옛 동작)
       // 자동문(2026-12-03)은 개구부보다 훨씬 넓어 어디를 잡아도 끈 만큼만 움직이고(커서로 튀지 않게) 앞면을 지킨다
       const q = swingOf(primary) ? add(seatPoint(primary), d) : isModelDoor(primary) ? add(primary.pos, d) : p;
@@ -148,6 +154,7 @@ export function createItemDragger({ store, ui, view, toast = () => {} }) {
         patch: {
           pos: [...m.pos], rot: m.rot,
           ...(drag.single ? { wallId: m.wallId, t: m.t, side: m.side } : { wallId: null }),
+          ...(drag.single && isTransom(m) ? { kind: m.kind, attach: m.attach, size: [...m.size], z: m.z } : {}),   // 상부 유리창: 자리에 따라 모양(벽 속 · 홀로 섬)과 크기가 바뀐다
         },
       })), { record: false });
     }

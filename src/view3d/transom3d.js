@@ -1,9 +1,9 @@
 // 퇴식구 상부 유리창의 3D 모양(2026-12-09 · 사용자 스크린샷 — 치수 · 칸 수는 geom/finish.js). 벽 구멍 안을 벽 두께만큼 채운 판 스테인리스 틀
 // (위 · 아래 가로대 · 양옆) + 칸 사이 세로 살 + 벽 가운데의 유리 칸. 틀은 퇴식대 커버 · 스텐바와 같은 판 스테인리스(C안 — 스테인리스 전용 환경)다.
-// 로컬 원점 = 아이템 가운데(구멍 높이의 가운데 · 벽 중심선) · +z = 앞 · 벽면까지 거리(faces — 겹친 벽이면 그 바깥 면)를 받아 짓는다.
+// 로컬 원점 = 아이템 가운데(구멍 높이의 가운데 · 벽 중심선) · +z = 앞. 벽 속이면 벽면까지 거리(faces — 겹친 벽이면 그 바깥 면)를 받아 짓고,
+// 벽 없이 선 것(스텐바 사이 · 빈 곳 — geom/transomSeat.js)은 faces가 없어 제 깊이(size[1])가 틀 깊이다.
 // 지오메트리 · 재질은 같은 크기 · 같은 벽끼리 나눠 쓴다. 유리는 그림자를 던지지 않는다(투명 판이 그림자 맵에서는 막힌 판이 된다).
 import * as THREE from 'three';
-import { ONE_WALL } from '../geom/autoDoor.js';
 import { TRANSOM, transomPanes } from '../geom/finish.js';
 import { createParts } from './shapes/parts.js';
 import { cachedShape } from './shapes/merge.js';
@@ -48,8 +48,8 @@ const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
   return m;
 });
 
-export function buildTransom(item, { faces = ONE_WALL } = {}) {
-  const [w, , h] = item.size, F = { front: Math.max(30, faces.front), back: Math.max(30, faces.back) }, key = `${w}x${h}|${F.front}|${F.back}`;
+export function buildTransom(item, { faces } = {}) {
+  const [w, d, h] = item.size, f = faces ?? { front: d / 2, back: d / 2 }, F = { front: Math.max(20, f.front), back: Math.max(20, f.back) }, key = `${w}x${h}|${F.front}|${F.back}`;
   const base = String(productById(item.productId)?.color ?? '').toLowerCase(), color = String(item.color ?? '').toLowerCase(), tint = color && color !== base ? color : null;
   const g = new THREE.Group();
   g.add(...meshes(cachedShape(`transomFrame|${key}`, () => frameParts(w, h, F)), tint, true));
