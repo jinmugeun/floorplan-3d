@@ -55,7 +55,7 @@ describe('스텐바 사이 틈 찾기(postGap)', () => {
 
   test(`틈은 ${GAP.MIN} ~ ${GAP.MAX}만 · 기둥(kind column)도 · 숨긴 것과 다른 제품은 아니다`, () => {
     expect(postGap([bar([0, 0]), bar([450, 0])], [225, 0])).toBeNull();           // 틈 250
-    expect(postGap([bar([0, 0]), bar([6400, 0])], [3200, 0])).toBeNull();         // 틈 6200
+    expect(postGap([bar([0, 0]), bar([20400, 0])], [10200, 0])).toBeNull();       // 틈 20200
     const col = createItem(productById('column-square'), { pos: [3000, 0] });     // 400 × 400
     expect(postGap([bar([0, 0]), col], [1500, 0])).toMatchObject({ gap: 2700, depth: 200 });
     expect(postGap([bar([0, 0]), bar([3000, 0], { hidden: true })], [1500, 0])).toBeNull();
@@ -169,5 +169,48 @@ describe('놓기(placeGhost) — 벽이 없어도 놓인다', () => {
     const w = placeGhost(f, p, [3000, 5000]);
     expect(w.item).toMatchObject({ kind: 'window', attach: 'wall', wallId: wall.id });
     expect(w.faces).toEqual({ front: 100, back: 100 });
+  });
+});
+
+// 셋째 판(2026-12-09 · 사용자 스크린샷 135706 — 스텐바와 기둥 사이에 맞춘 유리창이 삐뚤게 섰다 · "벽과 벽 사이가 멀어 한 제품으로 끝까지 안 닿는다"):
+// 방향은 두 기둥 중심을 이은 선이 아니라 기둥 자신의 축(곧게) · 깊이는 두 기둥이 마주 보는 띠 · 벽 끝도 기둥처럼 · 20 m까지.
+describe('곧게 맞춤 · 벽 끝 · 긴 구간', () => {
+  test('스텐바와 기둥이 한 줄에서 조금 어긋나 있어도 유리창은 곧게(90°) · 둘이 마주 보는 띠에만', () => {
+    const top = bar([0, 0]), col = createItem(productById('column-square'), { pos: [40, 5000] });   // 400 × 400 · 가운데가 40 어긋남
+    const g = postGap([top, col], [20, 2500]);
+    expect(g.rot).toBe(90);
+    expect(g).toMatchObject({ gap: 5000 - 100 - 200, depth: 200 });
+    expect(g.center.map(r)).toEqual([0, 2450]);   // 스텐바 띠(−100 ~ 100) 가운데 · 두 면(100 · 4800) 가운데
+  });
+
+  test('한 줄에 놓인 두 벽 사이(벽 끝 ↔ 벽 끝) · 깊이 = 벽 두께 · 윗면 = 벽 높이', () => {
+    const w1 = makeWall({ a: [0, 0], b: [3000, 0], thickness: 200, height: 3000 }), w2 = makeWall({ a: [6000, 0], b: [9000, 0], thickness: 200, height: 3000 });
+    const g = postGap([], [4500, 60], [w1, w2]);
+    expect(g).toMatchObject({ gap: 3000, depth: 200, rot: 0, top: 3000 });
+    expect(g.center.map(r)).toEqual([4500, 0]);
+    const s = seatTransom(floorOf([], [w1, w2]), glass(), [4500, 60]);
+    expect(s.mode).toBe('posts');
+    expect(s.item).toMatchObject({ size: [3000, 200, 900], z: 2100, attach: 'floor' });
+  });
+
+  test('벽 끝 ↔ 스텐바도 · 벽 몸통 위를 가리키면 맞춤이 아니라 벽 속', () => {
+    const w = makeWall({ a: [0, 0], b: [3000, 0], thickness: 200, height: 2700 }), b = bar([5100, 0], { size: [200, 200, 2700] });
+    expect(postGap([b], [4000, 0], [w])).toMatchObject({ gap: 2000, depth: 200, rot: 0 });
+    expect(postGap([b], [1500, 0], [w])).toBeNull();
+    expect(seatTransom(floorOf([b], [w]), glass(), [1500, 0]).mode).toBe('wall');
+  });
+
+  test('방의 마주 보는 두 벽(옆면끼리) · 구획선은 잇지 않는다', () => {
+    const room = [[0, 0, 6000, 0], [6000, 0, 6000, 4000], [6000, 4000, 0, 4000], [0, 4000, 0, 0]].map(([ax, ay, bx, by]) => makeWall({ a: [ax, ay], b: [bx, by], thickness: 200, height: 2700 }));
+    expect(postGap([], [3000, 2000], room)).toBeNull();
+    const v1 = { ...makeWall({ a: [0, 0], b: [3000, 0], thickness: 200, height: 2700 }), virtual: true }, w2 = makeWall({ a: [6000, 0], b: [9000, 0], thickness: 200, height: 2700 });
+    expect(postGap([], [4500, 0], [v1, w2])).toBeNull();
+  });
+
+  test('긴 구간도 한 제품으로(12 m · 유리창 너비는 20 m까지)', () => {
+    const g = postGap([bar([0, 0]), bar([12200, 0])], [6100, 0]);
+    expect(g.gap).toBe(12000);
+    expect(seatTransom(floorOf([bar([0, 0], { size: [200, 200, 2700] }), bar([12200, 0], { size: [200, 200, 2700] })]), glass(), [6100, 0]).item.size[0]).toBe(12000);
+    expect(postGap([bar([0, 0]), bar([20400, 0])], [10200, 0])).toBeNull();   // 20 m 넘는 틈
   });
 });

@@ -191,15 +191,40 @@ describe('퇴식구 상부 유리창 — 스텐 틀 고정 유리(벽 속 · 스
   });
 
   test('칸 수 = 옆 틀 안쪽을 800으로 나눠 반올림(사진 2400 = 3칸 · 1칸 이상)', () => {
-    expect([600, 1200, 1800, 2400, 3200, 4000].map(transomPanes)).toEqual([1, 1, 2, 3, 4, 5]);
+    expect([600, 1200, 1800, 2400, 3200, 4000].map(w => transomPanes(w))).toEqual([1, 1, 2, 3, 4, 5]);
   });
 
-  test('칸 자리: 세로 살 40 사이로 똑같이 나눈다(2400 × 600 → 유리 740 × 440 셋 · 살 ±390)', () => {
+  // 칸 너비(2026-12-09 사용자 "유리창 너비를 정할 수 있게"): 가운데 칸은 정한 너비 그대로 · 남는 폭은 양 끝 두 칸이 똑같이 나눈다(두 칸 이하면 똑같이)
+  test('칸 자리: 가운데 칸 = 칸 너비(기본 800) · 남는 폭은 양 끝 두 칸 · 세로 살 40', () => {
     const L = transomLayout(2400, 600);
-    expect(L).toMatchObject({ n: 3, inner: 2400 - TRANSOM.POST * 2, gw: 740, gh: 600 - TRANSOM.RAIL * 2 });
-    expect(L.panes).toEqual([-780, 0, 780]);   // −1150 + 740 / 2 · 가운데 · 그 거울
-    expect(L.mullions).toEqual([-390, 390]);
-    expect(transomLayout(1800, 600)).toMatchObject({ n: 2, mullions: [0] });
+    expect(L).toMatchObject({ n: 3, inner: 2400 - TRANSOM.POST * 2, gh: 600 - TRANSOM.RAIL * 2 });
+    expect(L.widths).toEqual([710, 800, 710]);
+    expect(L.panes).toEqual([-795, 0, 795]);
+    expect(L.mullions).toEqual([-420, 420]);
+    expect(transomLayout(1800, 600)).toMatchObject({ n: 2, widths: [830, 830], mullions: [0] });
+    expect(transomLayout(7000, 600).widths).toEqual([910, 800, 800, 800, 800, 800, 800, 910]);
+    expect(transomLayout(3600, 600, 1000).widths).toEqual([1210, 1000, 1210]);   // 칸 너비 1000
+    const L2 = transomLayout(4100, 600, 700);
+    expect(L2.widths.slice(1, -1).every(w => w === 700)).toBe(true);
+    expect(L2.widths[0]).toBe(L2.widths.at(-1));
+    expect(L2.widths.reduce((a, b) => a + b) + TRANSOM.MULLION * (L2.n - 1)).toBeCloseTo(4000, 6);
+  });
+
+  test('칸 너비는 유리창 아이템에만 · 300 ~ 2000으로 맞춘다(기본 800) · 유리창 너비는 20 m까지', () => {
+    expect(mk(TRANSOM_ID).pane).toBe(800);
+    expect(normalizeItem({ ...mk(TRANSOM_ID), pane: 50 }).pane).toBe(300);
+    expect(normalizeItem({ ...mk(TRANSOM_ID), pane: 1234.6 }).pane).toBe(1235);
+    expect('pane' in normalizeItem({ ...mk(BAR_ID), pane: 900 })).toBe(false);
+    expect(itemSizeMax(mk(TRANSOM_ID), 0)).toBe(20000);
+    expect(itemSizeMax(mk(TRANSOM_ID), 2)).toBe(ITEM_RANGE.size[1]);
+    expect(normalizeItem({ ...mk(TRANSOM_ID), size: [12000, 200, 600] }).size[0]).toBe(12000);
+  });
+
+  test('3D 칸 수 · 유리 너비가 칸 너비를 따른다', () => {
+    const g = itemMesh(mk(TRANSOM_ID, { pos: [0, 0], size: [3600, 200, 600], pane: 1000 })), glass = g.getObjectByName('transom-glass');
+    glass.geometry.computeBoundingBox();
+    expect(Math.round(glass.geometry.boundingBox.getSize(new THREE.Vector3()).x * 1000)).toBe(3500);
+    expect(glass.geometry.attributes.position.count).toBe(3 * 24);   // 유리 세 장(상자마다 정점 24)
   });
 
   test('벽 위에 앉히면 창(벽 속)이 되어 2100 ~ 2700에 구멍이 뚫린다 · 2D는 벽이 창 두 줄로 그린다 · 벽면까지 거리를 받는다(문 줄은 없다)', () => {

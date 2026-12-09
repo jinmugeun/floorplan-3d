@@ -16,7 +16,18 @@ export const isDivider = item => item?.productId === DIVIDER_ID;
 // 그러면 MIN_H보다 낮아지면 H로 윗면만) · 벽 위 → 창처럼 벽 속(kind 'window' · 구멍 · 틀 깊이 = 벽 두께) · 아니면 그 자리에 SILL 높이로 선다.
 // 치수는 사진 비율 어림(바닥 ~ 가로대 아래 2100 기준): 유리 단 600 · 위아래 가로대 80 · 옆 틀 50 · 세로 살 40(벽 두께 중 100만).
 export const TRANSOM_ID = 'finish-transom-glass';
-export const TRANSOM = Object.freeze({ RAIL: 80, POST: 50, MULLION: 40, MULLION_D: 100, GLASS_T: 8, PANE: 800, SILL: 2100, H: 600, MIN_H: 300 });
+export const TRANSOM = Object.freeze({ RAIL: 80, POST: 50, MULLION: 40, MULLION_D: 100, GLASS_T: 8, PANE: 800, PANE_MIN: 300, PANE_MAX: 2000, SILL: 2100, H: 600, MIN_H: 300 });
 export const isTransom = item => item?.productId === TRANSOM_ID;
-// 칸 수: 옆 틀 안쪽 너비를 PANE으로 나눠 반올림(1칸 이상)
-export const transomPanes = w => Math.max(1, Math.round((w - TRANSOM.POST * 2) / TRANSOM.PANE));
+// 칸 너비(2026-12-09 사용자 "유리창 너비를 정할 수 있게"): 아이템 pane(mm · 속성 패널) · 없으면 PANE. normalizeItem이 PANE_MIN ~ PANE_MAX로 맞춘다.
+export const paneOf = item => (Number.isFinite(item?.pane) ? item.pane : TRANSOM.PANE);
+export const normPane = v => { const n = Number(v); return Number.isFinite(n) ? Math.min(TRANSOM.PANE_MAX, Math.max(TRANSOM.PANE_MIN, Math.round(n))) : TRANSOM.PANE; };
+// normalizeItem이 부른다: 유리창만 pane을 갖고(없으면 PANE) 다른 아이템의 pane은 버린다
+export const normTransomPane = out => { if (isTransom(out)) out.pane = normPane(out.pane); else delete out.pane; return out; };
+// 칸 수: 옆 틀 안쪽을 (칸 + 살)로 나눠 반올림(1칸 이상) — 가운데 칸은 칸 너비 그대로 · 남는 폭은 양 끝 두 칸이 나눈다(view3d/transom3d.transomLayout)
+export const transomPanes = (w, pane = TRANSOM.PANE) => Math.max(1, Math.round((w - TRANSOM.POST * 2 + TRANSOM.MULLION) / (pane + TRANSOM.MULLION)));
+// 칸 너비들(왼쪽부터) — 3D(transom3d) · 속성 패널(칸 줄)이 같은 값을 본다
+export function transomWidths(w, pane = TRANSOM.PANE) {
+  const n = transomPanes(w, pane), inner = Math.max(20, w - TRANSOM.POST * 2), M = TRANSOM.MULLION;
+  const end = n <= 2 ? (inner - M * (n - 1)) / n : (inner - (n - 2) * pane - (n - 1) * M) / 2;
+  return Array.from({ length: n }, (_, i) => Math.max(10, i === 0 || i === n - 1 ? end : pane));
+}

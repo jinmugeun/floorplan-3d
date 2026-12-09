@@ -4,7 +4,7 @@
 // 벽 없이 선 것(스텐바 사이 · 빈 곳 — geom/transomSeat.js)은 faces가 없어 제 깊이(size[1])가 틀 깊이다.
 // 지오메트리 · 재질은 같은 크기 · 같은 벽끼리 나눠 쓴다. 유리는 그림자를 던지지 않는다(투명 판이 그림자 맵에서는 막힌 판이 된다).
 import * as THREE from 'three';
-import { TRANSOM, transomPanes } from '../geom/finish.js';
+import { TRANSOM, transomWidths, paneOf } from '../geom/finish.js';
 import { createParts } from './shapes/parts.js';
 import { cachedShape } from './shapes/merge.js';
 import { shapeMaterial, tintedSteel } from './shapes/materials.js';
@@ -25,25 +25,27 @@ function parts(h, build) {
   return P.list;
 }
 
-// 유리 칸 자리(로컬 x 가운데 · 너비) — 옆 틀 안쪽을 세로 살 사이로 똑같이 나눈다.
-export function transomLayout(w, h) {
-  const n = transomPanes(w), inner = Math.max(20, w - POST * 2), gw = Math.max(10, (inner - MULLION * (n - 1)) / n), gh = Math.max(10, h - RAIL * 2);
-  const panes = Array.from({ length: n }, (_, i) => -inner / 2 + i * (gw + MULLION) + gw / 2);
-  const mullions = panes.slice(1).map(x => x - gw / 2 - MULLION / 2);
-  return { n, inner, gw, gh, panes, mullions };
+// 유리 칸 자리(로컬 x) — 가운데 칸은 칸 너비(pane) 그대로 · 남는 폭은 양 끝 두 칸이 똑같이 나눈다(사용자 2026-12-09 "유리창 너비를 정할 수 있게" ·
+// 너비를 바꿔도 가운데 칸 크기는 그대로). 두 칸 이하면 똑같이. widths = 칸 너비들 · panes = 칸 가운데 · mullions = 살 가운데.
+export function transomLayout(w, h, pane = TRANSOM.PANE) {
+  const widths = transomWidths(w, pane), n = widths.length, inner = Math.max(20, w - POST * 2), gh = Math.max(10, h - RAIL * 2);
+  const panes = [], mullions = [];
+  let x = -inner / 2;
+  widths.forEach((gw, i) => { panes.push(x + gw / 2); x += gw; if (i < n - 1) { mullions.push(x + MULLION / 2); x += MULLION; } });
+  return { n, inner, gh, widths, panes, mullions };
 }
 
 // 틀: 위 · 아래 가로대는 구멍 너비 그대로 · 옆 틀은 그 사이(한 면으로 맞물린다 — 몇 mm 턱은 비스듬히 보면 윤곽선이 점선이 된다).
-export const frameParts = (w, h, { front, back }) => parts(h, box => {
-  const D = front + back, mid = (front - back) / 2, L = transomLayout(w, h), md = Math.min(MULLION_D, D);
+export const frameParts = (w, h, { front, back }, pane) => parts(h, box => {
+  const D = front + back, mid = (front - back) / 2, L = transomLayout(w, h, pane), md = Math.min(MULLION_D, D);
   box('sheet', [w, RAIL, D], [0, h - RAIL / 2, mid]);
   box('sheet', [w, RAIL, D], [0, RAIL / 2, mid]);
   for (const s of [-1, 1]) box('sheet', [POST, L.gh, D], [s * (w - POST) / 2, h / 2, mid]);
   for (const x of L.mullions) box('sheet', [MULLION, L.gh, md], [x, h / 2, mid]);
 });
-export const glassParts = (w, h, { front, back }) => parts(h, box => {
-  const mid = (front - back) / 2, L = transomLayout(w, h);
-  for (const x of L.panes) box('glass', [L.gw, L.gh, GLASS_T], [x, h / 2, mid]);
+export const glassParts = (w, h, { front, back }, pane) => parts(h, box => {
+  const mid = (front - back) / 2, L = transomLayout(w, h, pane);
+  L.panes.forEach((x, i) => box('glass', [L.widths[i], L.gh, GLASS_T], [x, h / 2, mid]));
 });
 
 const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
@@ -53,13 +55,14 @@ const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
 });
 
 export function buildTransom(item, { faces } = {}) {
-  const [w, d, h] = item.size, f = faces ?? { front: d / 2, back: d / 2 }, F = { front: Math.max(20, f.front), back: Math.max(20, f.back) }, key = `${w}x${h}|${F.front}|${F.back}`;
+  const [w, d, h] = item.size, f = faces ?? { front: d / 2, back: d / 2 }, F = { front: Math.max(20, f.front), back: Math.max(20, f.back) }, pane = paneOf(item), key = `${w}x${h}|${F.front}|${F.back}|${pane}`;
   const base = String(productById(item.productId)?.color ?? '').toLowerCase(), color = String(item.color ?? '').toLowerCase(), tint = color && color !== base ? color : null;
   const g = new THREE.Group();
-  g.add(...meshes(cachedShape(`transomFrame|${key}`, () => frameParts(w, h, F)), tint, true));
-  g.add(...meshes(cachedShape(`transomGlass|${key}`, () => glassParts(w, h, F)), null, false));
+  g.add(...meshes(cachedShape(`transomFrame|${key}`, () => frameParts(w, h, F, pane)), tint, true));
+  g.add(...meshes(cachedShape(`transomGlass|${key}`, () => glassParts(w, h, F, pane)), null, false));
   // 겹침 표시(빨간 상자 선 — items3d.paintItem)는 벽 두께만큼의 틀 전체를 두른다
   g.userData.assetSize = [w, F.front + F.back, h];
+  g.userData.faces = faces;   // 끄는 동안 다시 지을 때(pick3d.previewItemMesh) 벽 속이면 같은 벽면 거리로
   g.userData.assetOffset = [0, 0, M((F.front - F.back) / 2)];
   return g;
 }

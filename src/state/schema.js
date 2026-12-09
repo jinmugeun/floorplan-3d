@@ -1,4 +1,4 @@
-import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { isDivider } from '../geom/finish.js'; import { normWallAngles } from '../geom/wallSwing.js'; import { normDoor } from '../geom/autoDoor.js';
+import { makeWall } from '../geom/walls.js'; import { isTrench, TRENCH_MAX_LEN } from '../geom/trench.js'; import { isDivider, isTransom, normTransomPane } from '../geom/finish.js'; import { normWallAngles } from '../geom/wallSwing.js'; import { normDoor } from '../geom/autoDoor.js';
 import { detectRooms, ROOM_FLOOR_COLOR, ROOM_CEILING_COLOR } from '../geom/rooms.js';
 import { materialById } from '../materials/catalog.js';
 import { normalizeEquipProps, hoodCmh } from '../vent/equipment.js';
@@ -78,7 +78,7 @@ function normalizeWall(w) {
   };
 }
 export const ITEM_RANGE = { size: [10, 5000], rot: [0, 360], z: [-1000, 8000], t: [0, 1] };
-export const itemSizeMax = (item, i) => (i === 0 && (isTrench(item) || isDivider(item)) ? TRENCH_MAX_LEN : ITEM_RANGE.size[1]);   // 축 i 상한 — 트렌치(2026-12-01 사용자 결정) · 재료분리대(2026-12-08) 길이만 20 m
+export const itemSizeMax = (item, i) => (i === 0 && (isTrench(item) || isDivider(item) || isTransom(item)) ? TRENCH_MAX_LEN : ITEM_RANGE.size[1]);   // 축 i 상한 — 트렌치(2026-12-01 사용자 결정) · 재료분리대(2026-12-08) · 퇴식구 상부 유리창(2026-12-09) 길이만 20 m
 export const deg360 = v => { const n = Number(v); return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 0; };   // 각도 정규화(0 이상 360 미만) — ui/propsApply가 "쓰일 값"으로 비교하려고 같은 함수를 쓴다(§16.1)
 const ATTACH = ['floor', 'floorLay', 'wall', 'ceiling'];
 
@@ -104,7 +104,7 @@ export function normalizeItem(it) {
     side: src.side === -1 ? -1 : 1,
     flipH: !!src.flipH, flipV: !!src.flipV, locked: !!src.locked, hidden: !!src.hidden,
   };
-  normDoor(normWallAngles(out));   // 자동문의 door(열림 · 방식 · 유리 · 글자 — 2026-12-03) · 벽걸이 각도 셋(swing · tilt · roll — 2026-12-02 · geom/wallSwing.js): 0 · 벽 없음 · 문·창은 버린다
+  normDoor(normWallAngles(normTransomPane(out)));   // 자동문의 door(열림 · 방식 · 유리 · 글자 — 2026-12-03) · 벽걸이 각도 셋(swing · tilt · roll — 2026-12-02 · geom/wallSwing.js): 0 · 벽 없음 · 문·창은 버린다 · 상부 유리창 칸 너비(2026-12-09)
   // 설비(kind: 'equipment')만 props를 갖는다(아키텍처 §11.1). 후드 풍량은 표시 전용 파생값이라
   // 크기·면풍속이 바뀔 때마다 여기서 다시 계산한다 — updateItems도 이 함수를 지나므로 어긋날 수 없다.
   if (out.kind === 'equipment') {

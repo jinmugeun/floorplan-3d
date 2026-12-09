@@ -78,7 +78,7 @@ export function createPlace3D({ renderer, getCamera, getGroup, scene, store, ui,
   // 고스트를 점 p로. 제품이 바뀌거나 실사 모델이 도착하면(템플릿 유무가 바뀌면) 새로 짓고, 아니면 자리만 옮긴다.
   function show(product, p, ev) {
     const { item, faces } = placeGhost(activeFloor(store.get()), product, p, { noSnap: !!ev?.ctrlKey });   // faces: 자동문만(틀이 벽면 앞에 선다)
-    const assets = assetsOn(), key = `${product.id}|${assets && templateOf(product.id) ? 1 : 0}${faces ? `|${faces.front}|${faces.back}|${item.flipH}` : ''}`;
+    const assets = assetsOn(), key = `${product.id}|${assets && templateOf(product.id) ? 1 : 0}${faces ? `|${faces.front}|${faces.back}|${item.flipH}` : ''}${product.id === TRANSOM_ID ? `|${item.kind}|${item.size.join('x')}|${item.pane}` : ''}`;   // 상부 유리창: 맞춘 크기 · 모양이 바뀌면 고스트도 새로
     if (ghost?.userData.key !== key) { hide(); ghost = buildPlaceGhost(item, { assets, faces }); ghost.userData.key = key; ghost.userData.productId = product.id; scene.add(ghost); }
     previewItemMesh(ghost, item);
     requestRender();

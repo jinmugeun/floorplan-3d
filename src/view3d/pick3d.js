@@ -7,6 +7,8 @@ import { itemMenuItems } from '../ui/itemMenu.js'; import { attachRightClickMenu
 // 3D 카메라가 카탈로그·풍량까지 딸린 모듈에 의존하지 않는다(view3d → geom은 이미 여는 방향이다).
 import { elevationFrame, planFrame } from '../geom/elevation.js';
 import { wallPose } from '../geom/wallSwing.js';
+import { isTransom } from '../geom/finish.js';
+import { buildTransom } from './transom3d.js';
 
 // items 그룹에서 아이템 하나의 오브젝트를 찾는다(조합 형상은 Group이고, 개구부는 메시가 없어 null이다).
 export const itemMeshOf = (group, id) => group?.children.find(c => c.name === 'items')?.children.find(o => o.userData?.itemId === id) ?? null;
@@ -20,7 +22,14 @@ export function previewItemMesh(obj, item, patch = {}) {
   const it = { ...item, ...patch }, ps = wallPose(it);   // 벽걸이 숙이기·눕히기(2026-12-02) — 아니면 pos · z + H/2 · rot 그대로
   obj.position.set(ps.pos[0] / 1000, ps.h / 1000, ps.pos[1] / 1000);
   obj.rotation.set(RAD(ps.tilt), -RAD(it.rot), RAD(ps.roll), 'YXZ');
-  if (patch.size || obj.userData.sized) {
+  // 퇴식구 상부 유리창(2026-12-09): 늘이면 틀 두께 · 살까지 늘어 보여 칸 크기가 바뀌는 것처럼 보였다 — 새 크기로 다시 짓는다(같은 크기는 형상 캐시 · 고스트는 아니다)
+  if (obj.name === 'item' && isTransom(it) && (patch.size || patch.kind || obj.userData.sized)) {
+    const fresh = buildTransom(it, { faces: it.attach === 'wall' && it.wallId ? obj.userData.faces : undefined });
+    for (const c of [...obj.children]) { obj.remove(c); if (c.material?.userData?.perMesh) { c.geometry?.dispose(); c.material.dispose(); } }   // 형상 메시는 캐시 공유 · 충돌 상자 선만 이 아이템 것
+    for (const c of [...fresh.children]) { c.traverse(o => { o.userData.itemId = obj.userData.itemId; }); obj.add(c); }
+    obj.scale.set(it.flipH ? -1 : 1, 1, it.flipV ? -1 : 1);
+    obj.userData.sized = !!(patch.size || patch.kind);
+  } else if (patch.size || obj.userData.sized) {
     const k = i => it.size[i] / item.size[i];
     obj.scale.set((it.flipH ? -1 : 1) * k(0), k(2), (it.flipV ? -1 : 1) * k(1));   // items3d의 반전(로컬 x = 너비 · z = 깊이)과 같은 축
     obj.userData.sized = !!patch.size;

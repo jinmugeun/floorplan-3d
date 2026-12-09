@@ -16,7 +16,7 @@ import { field, num, numValue, lenField, readLen, withUnit, colorField, isDuplic
 import { roomAirflow } from '../vent/airflow.js';
 import { ROOM_TYPES } from '../state/roomTypes.js';   // 목록 자체는 상태 계층에 둔다(시방서 등 DOM 아닌 모듈도 쓴다)
 import { applyNumber, setKeepRatio, getKeepRatio, setDivider } from './propsApply.js';
-import { floorClashes } from '../geom/doorClash.js'; import { isModelDoor } from '../geom/autoDoor.js'; import { doorRowsHtml, applyDoorField, doorRowsClick } from './doorRows.js';
+import { floorClashes } from '../geom/doorClash.js'; import { isModelDoor } from '../geom/autoDoor.js'; import { doorRowsHtml, applyDoorField, doorRowsClick } from './doorRows.js'; import { transomRowsHtml } from './transomRows.js';
 import { COLLISION_ITEM, CLAMP_MAX, CLAMP_MIN, LAST_FLOOR, WALL_ITEM_SLIDE_HINT, WALL_ITEM_SWING_HINT } from './messages.js';
 export { lenField, readLen, withUnit } from './fieldUtils.js';
 export { applyNumber };
@@ -82,6 +82,7 @@ export function createPropsPanel(container, store, ui, { deleteSelection = () =>
         ${lenField(withUnit('너비', units, showUnit), 'w', it.size[0], 10, itemSizeMax(it, 0), false, units)}
         ${lenField(withUnit('깊이', units, showUnit), 'd', it.size[1], 10, itemSizeMax(it, 1), false, units)}
         ${lenField(withUnit('높이', units, showUnit), 'h', it.size[2], 10, itemSizeMax(it, 2), false, units)}
+        ${transomRowsHtml(it, { units, showUnit })}
         <label class="check"><input type="checkbox" name="keepRatio" ${getKeepRatio() ? 'checked' : ''}> 크기 비율 유지</label>
         <button type="button" name="resetSize">수치 초기화</button>
         ${lenField(withUnit('바닥으로부터의 높이', units, showUnit), 'z', it.z, -1000, 8000, false, units)}
