@@ -6,14 +6,15 @@
 import * as THREE from 'three';
 import { HANDLE_COLORS, placeDist, sinTo, FLAT_SIN } from './frame.js';
 import { mat, lmat, put, lines } from './parts.js';
-import { sizeWith, scaleAll, anchorFor, resizeSeat, SIZE_SNAP, SIZE_AXIS } from './resize.js';
+import { sizeWith, scaleAll, anchorFor, resizeSeat, sizeCap, SIZE_SNAP, SIZE_AXIS } from './resize.js';
 
 export const CUBE_PX = 13, CUBE_GAP = 16, CUBE_MIN = 52, CUBE_MAX = 170, CUBE_PICK = 14, ALL_PX = 17;
 const AX = { w: ['x', 0, '너비'], h: ['y', 1, '높이'], d: ['z', 2, '깊이'] };
 const FAR = 36;   // 주황 상자는 다른 손잡이에서 화면으로 이만큼(px) 떨어진 자리를 고른다
 
-// 보일 면 손잡이: 벽걸이는 뒷면(벽), 바닥 기구는 밑면(바닥) 손잡이가 없다.
-export const sizeFaces = wall => (wall ? ['w+', 'w-', 'h+', 'h-', 'd+'] : ['w+', 'w-', 'd+', 'd-', 'h+']);
+// 보일 면 손잡이: 벽걸이는 뒷면(벽), 바닥 기구는 밑면(바닥) 손잡이가 없다 — 바닥에서 떠 있으면(z > 0) 밑면 손잡이도 있다(이동 손잡이의 아래 화살표와 같은 규칙 ·
+// 2026-12-09 사용자: 2100 높이에 뜬 퇴식구 상부 유리창이 좌 · 우 · 위는 되는데 아래는 크기를 바꿀 수 없었다). 밑면을 끌면 윗면은 제자리(resize.anchorFor) · 바닥에서 멈춘다(sizeCap).
+export const sizeFaces = (wall, item = null) => (wall ? ['w+', 'w-', 'h+', 'h-', 'd+'] : ['w+', 'w-', 'd+', 'd-', 'h+', ...(item?.z > 0 ? ['h-'] : [])]);
 
 export function createSizeTool({ screen, keepRatio = () => false }) {
   const group = new THREE.Group(), cubes = {};
@@ -34,7 +35,7 @@ export function createSizeTool({ screen, keepRatio = () => false }) {
     place({ item, wall, frame, s, eye, plan }) {
       for (const c of Object.values(cubes)) c.def = null;
       const on = [];
-      for (const key of sizeFaces(wall)) {
+      for (const key of sizeFaces(wall, item)) {
         const [, i] = AX[key[0]], sign = key[1] === '+' ? 1 : -1, dir = frame.axes[i].clone().multiplyScalar(sign), sin = sinTo(dir, eye), c = cubes[key];
         if (sin < FLAT_SIN || (plan && Math.abs(dir.y) > 0.7)) continue;   // 카메라를 똑바로 향한 면(정면에서 본 깊이) — 아래 줄의 숫자 칸으로 바꾼다
         c.def = { key: key[0], sign, dir };
@@ -79,7 +80,7 @@ export function createSizeTool({ screen, keepRatio = () => false }) {
       } else {
         const u = screen.alongAxis(d.o, d.dir, ev.clientX, ev.clientY);
         if (u === null) return null;
-        size = sizeWith(d.item, d.key, d.item.size[SIZE_AXIS[d.key]] + (u - d.from) * 1000, { keep: ev.shiftKey || keepRatio(), snap });
+        size = sizeWith(d.item, d.key, Math.min(sizeCap(d.item, d.wall, d.key, d.sign), d.item.size[SIZE_AXIS[d.key]] + (u - d.from) * 1000), { keep: ev.shiftKey || keepRatio(), snap });
       }
       return { patch: resizeSeat(d.item, d.wall, size, anchorFor(d.item, d.wall, d.all ? 'all' : d.key, d.sign)), info: { size: d.all ? 'all' : d.key } };
     },

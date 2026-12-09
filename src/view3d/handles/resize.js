@@ -22,6 +22,8 @@ export function scaleAll(item, k) {
   const lo = Math.max(...item.size.map(s => MIN / s)), hi = Math.min(...item.size.map((s, j) => itemSizeMax(item, j) / s)), c = Math.max(lo, Math.min(hi, k));
   return item.size.map(s => Math.round(s * c));
 }
+// 바닥 기구의 밑면을 끌 때 높이 상한 = 지금 윗면(바닥 아래로 내려가면 z가 0에서 멈추고 윗면이 대신 올라갔다). 그 밖은 제한 없음.
+export const sizeCap = (item, wall, key, sign) => (!wall && key === 'h' && sign < 0 ? (Number(item.z) || 0) + item.size[2] : Infinity);
 // 제자리에 남을 로컬 점([너비, 높이, 깊이] 반쪽 비율): 끈 면의 맞은편 + 바닥 기구는 밑면 · 벽걸이는 뒷면.
 export function anchorFor(item, wall, key, sign) {
   const a = wall ? [0, 0, -1] : [0, -1, 0];

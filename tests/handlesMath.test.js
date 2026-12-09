@@ -10,7 +10,7 @@ import { itemFrame, localPoint, extentAlong } from '../src/view3d/handles/frame.
 import { RING_KEYS, FIELD_SIGN, ringFrame, itemRadius, fieldValue, tickPoints, buildRings, placeRings, setDial } from '../src/view3d/handles/rings.js';
 import { moveDirs, movePatch } from '../src/view3d/handles/move.js';
 import { sizeFaces } from '../src/view3d/handles/size.js';
-import { sizeWith, scaleAll, anchorFor, resizeSeat } from '../src/view3d/handles/resize.js';
+import { sizeWith, scaleAll, anchorFor, resizeSeat, sizeCap } from '../src/view3d/handles/resize.js';
 import { wallFrontView, flyCamera, FRONT_ELEV } from '../src/view3d/frontView.js';
 import { setupItem as setup, quatOf } from './helpers/handleItem.js';
 
@@ -131,6 +131,19 @@ describe('크기 셈', () => {
     expect(r.t * wallAxis(w).len).toBeGreaterThanOrEqual(2499.9);
     expect(sizeFaces({})).toEqual(['w+', 'w-', 'h+', 'h-', 'd+']);
     expect(sizeFaces(null)).toEqual(['w+', 'w-', 'd+', 'd-', 'h+']);
+  });
+  // 2026-12-09 사용자 "퇴식구 상부 유리창 크기 조절이 좌 · 우 · 위는 되는데 아래는 왜 안 되나": 바닥 기구에는 밑면 손잡이가 없었다(바닥에 선다는 규칙) —
+  // 2100 높이에 뜬 유리창도 바닥 기구라 빠졌다. 이동 손잡이(떠 있으면 아래 화살표)와 같은 규칙으로: 떠 있는 바닥 기구는 밑면 손잡이도 · 윗면은 제자리 · 바닥 아래로는 안 간다.
+  test('떠 있는 바닥 기구(z > 0)는 밑면 손잡이도 있다 · 끌면 윗면은 제자리 · 바닥에서 멈춘다', () => {
+    expect(sizeFaces(null, { z: 2100 })).toEqual(['w+', 'w-', 'd+', 'd-', 'h+', 'h-']);
+    expect(sizeFaces(null, { z: 0 })).toEqual(['w+', 'w-', 'd+', 'd-', 'h+']);
+    expect(sizeFaces({}, { z: 2100 })).toEqual(['w+', 'w-', 'h+', 'h-', 'd+']);   // 벽걸이는 그대로
+    const it = { ...setup('sofa-3').item(), pos: [1000, 2000], z: 2100, size: [2400, 200, 600] };
+    const r = resizeSeat(it, null, [2400, 200, 900], anchorFor(it, null, 'h', -1));
+    expect(r).toMatchObject({ z: 1800, pos: [1000, 2000] });   // 윗면 2700 그대로 · 밑면만 1800으로
+    expect(sizeCap(it, null, 'h', -1)).toBe(2700);                // 밑면을 바닥까지 내리면 높이 2700(z 0)
+    expect([sizeCap(it, null, 'h', 1), sizeCap(it, {}, 'h', -1), sizeCap(it, null, 'w', -1)]).toEqual([Infinity, Infinity, Infinity]);
+    expect(resizeSeat(it, null, [2400, 200, 2700], anchorFor(it, null, 'h', -1)).z).toBe(0);
   });
 });
 
