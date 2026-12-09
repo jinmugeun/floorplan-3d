@@ -82,3 +82,7 @@ export const fpViewDist = () => clampViewDist(readRaw(FP_VIEW_DIST_KEY) ?? VIEW_
 export const setFpViewDist = mm => writeRaw(FP_VIEW_DIST_KEY, Math.round(clampViewDist(mm)));
 export const screenPitch = () => validPitch(readRaw(SCREEN_PITCH_KEY));
 export const setScreenPitch = mm => { if (validPitch(mm)) writeRaw(SCREEN_PITCH_KEY, validPitch(mm)); };
+// 1인칭 조준 정보(가리킨 물체의 이름 · 크기 · 거리 — 2026-12-09 사용자 "옵션으로 끄고 켤 수 있게"). 기본 켜짐.
+export const FP_AIM_KEY = 'kvp.fpAim';
+export const fpAim = () => readRaw(FP_AIM_KEY) !== '0';
+export const setFpAim = on => writeRaw(FP_AIM_KEY, on ? '1' : '0');

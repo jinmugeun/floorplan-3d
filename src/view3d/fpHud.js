@@ -51,7 +51,7 @@ export function createFpHud(container, { getCamera, getGroup, getContext }) {
       last = t; lastKey = key;
       const ctx = getContext(), eyeXY = toWorldXY(cam.position);
       info.innerHTML = roomInfoLines(ctx.floor, eyeXY, { ...ctx, camZ: cam.position.y * 1000, fovDeg: cam.fov }).map(l => `<div>${esc(l)}</div>`).join('');
-      aim.textContent = aimText(pick(cam), { floor: ctx.floor, eyeXY, units: ctx.units });
+      aim.textContent = ctx.aim === false ? '' : aimText(pick(cam), { floor: ctx.floor, eyeXY, units: ctx.units });   // 끄면 비워 숨긴다(.fp-aim:empty) · 광선도 쏘지 않는다(2026-12-09 보기 옵션)
     },
     destroy() { el.remove(); },
   };

@@ -1186,6 +1186,26 @@ test('라벨 밀도 select는 kvp에 남기고 onLabelDensity를 부른다', asy
   localStorage.clear();                                   // 뒤에 붙는 테스트에 '끔'을 물려주지 않는다(M-5)
 });
 
+// 1인칭 조준 정보(2026-12-09 · 사용자 "옵션으로 끄고 켤 수 있게"): 라벨 밀도처럼 kvp에 쓰고 onFpPrefs(1인칭이면 바로 다시 그림)를 부른다.
+test('보기 옵션의 조준 정보 체크를 풀면 kvp에 꺼짐이 남고 onFpPrefs를 부른다(프로젝트는 그대로)', async () => {
+  const { FP_AIM_KEY, fpAim } = await import('../src/ui/prefs.js');
+  localStorage.clear();
+  let calls = 0;
+  const { root, store, ui } = mountShell({ onFpPrefs: () => { calls++; } });
+  ui.set({ mode: 'iso' });
+  const before = JSON.stringify(store.get());
+  root.querySelector('#btnView').click();
+  const box = root.querySelector('.popover [data-pref="fpAim"]');
+  expect(box).not.toBeNull();
+  expect(box.checked).toBe(true);
+  box.checked = false; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true }));   // 누르면 둘 다 온다 — 한 번만 반영
+  expect(localStorage.getItem(FP_AIM_KEY)).toBe('0');
+  expect(fpAim()).toBe(false);
+  expect(calls).toBe(1);
+  expect(JSON.stringify(store.get())).toBe(before);
+  localStorage.clear();
+});
+
 // §17.12(5) · 감사 §47: 배너가 가리키는 [F]를 누를 수 없었고, 패널의 시각적 첫 항목은 "벽 그리기"다.
 test('첫 방 힌트는 누를 수 있고 방 그리기 버튼을 강조한다', () => {
   const picked = [];

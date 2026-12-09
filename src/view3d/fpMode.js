@@ -7,7 +7,7 @@ import { createFpDoors } from './fpDoors.js';
 import { itemMeshOf } from './pick3d.js';
 import { roomAt } from '../vent/airflow.js';
 import { activeFloor } from '../state/schema.js';
-import { fpEye, fpFov, setFpFov, fpViewDist, screenPitch } from '../ui/prefs.js';
+import { fpEye, fpFov, setFpFov, fpViewDist, screenPitch, fpAim } from '../ui/prefs.js';
 import { eyeZ, fovFor, nextFovStep, FOV_LABEL } from '../util/fpScale.js';
 
 export function createFpMode({ container, store, getCamera, getGroup, isActive, requestRender }) {
@@ -16,7 +16,7 @@ export function createFpMode({ container, store, getCamera, getGroup, isActive, 
   const fovNow = () => fovFor(fpFov(), { canvasH: container.clientHeight, dpr: globalThis.devicePixelRatio || 1, pitch: screenPitch(), dist: fpViewDist() });
   const hud = createFpHud(container, {
     getCamera, getGroup,
-    getContext: () => { const s = store.get(); return { floor: floor(), units: s.units ?? 'mm', pyeong: !!s.settings?.pyeong, areaMode: s.areaMode ?? 'net', fovStep: fpFov(), calibrated: !!screenPitch() }; },
+    getContext: () => { const s = store.get(); return { floor: floor(), units: s.units ?? 'mm', pyeong: !!s.settings?.pyeong, areaMode: s.areaMode ?? 'net', fovStep: fpFov(), calibrated: !!screenPitch(), aim: fpAim() }; },
   });
   // 자동문(2026-12-03): 걸어서 가까이 가면 열린다
   const doors = createDoorSensor({ getItems: () => floor().items ?? [], meshOf: id => itemMeshOf(getGroup(), id) });

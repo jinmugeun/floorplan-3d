@@ -1,5 +1,5 @@
 // 보기 옵션 목록과 팝오버 HTML. 라벨 문구는 오늘의집 표기를 그대로 쓴다.
-import { labelDensity, fpEye, fpFov, fpViewDist, screenPitch } from './prefs.js';
+import { labelDensity, fpEye, fpFov, fpViewDist, screenPitch, fpAim } from './prefs.js';
 import { FOV_STEPS, FOV_LABEL, FOV_DEG, EYE_RANGE, VIEW_DIST_RANGE } from '../util/fpScale.js';
 export const V2_OPTIONS = [
   ['grid', '격자'], ['guides', '보조선'], ['floorItems', '지면 가구'], ['wallItems', '벽면 가구'], ['ceilingItems', '천장 가구'],
@@ -24,13 +24,14 @@ const cb = (attr, key, label, on) => `<label class="pop-row"><input type="checkb
 const sel = (path, options, value, label = '') => `<select data-view="${path}"${label ? ` aria-label="${label}"` : ''}>${options.map(([v, l]) => `<option value="${v}" ${value === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
 // 1인칭 보기 설정(2026-11-16 · 스펙 §3.7). 라벨 밀도처럼 브라우저 설정이라 data-pref다(shellPopovers가 kvp에 쓴다).
-const fpPrefs = () => ({ eye: fpEye(), fov: fpFov(), dist: fpViewDist(), calibrated: !!screenPitch() });
-export function fpSectionHtml({ eye, fov, dist, calibrated } = fpPrefs()) {
+const fpPrefs = () => ({ eye: fpEye(), fov: fpFov(), dist: fpViewDist(), calibrated: !!screenPitch(), aim: fpAim() });
+export function fpSectionHtml({ eye, fov, dist, calibrated, aim = true } = fpPrefs()) {
   const opt = s => `<option value="${s}" ${fov === s ? 'selected' : ''}>${FOV_LABEL[s]}${FOV_DEG[s] ? ` ${FOV_DEG[s]}°` : ''}</option>`;
   return `<h4>1인칭</h4>
     <div class="pop-row"><span>눈높이</span><input type="number" data-pref="fpEye" min="${EYE_RANGE[0]}" max="${EYE_RANGE[1]}" step="10" value="${eye}" aria-label="1인칭 눈높이(mm)"> mm</div>
     <div class="pop-row"><span>화각 [V]</span><select data-pref="fpFov" aria-label="1인칭 화각">${FOV_STEPS.map(opt).join('')}</select></div>
     <div class="pop-row"><span>보는 거리</span><input type="number" data-pref="fpViewDist" min="${VIEW_DIST_RANGE[0]}" max="${VIEW_DIST_RANGE[1]}" step="10" value="${dist}" aria-label="화면까지 거리(mm)"> mm</div>
+    <label class="pop-row"><input type="checkbox" data-pref="fpAim" ${aim ? 'checked' : ''}> 조준 정보 (가리킨 물체의 이름 · 크기 · 거리)</label>
     <div class="pop-row"><button type="button" data-fp-calib>모니터 맞추기</button><span class="hint">${calibrated ? '맞춤 완료' : '미보정 — 실제 크기가 어림값'}</span></div>`;
 }
 
