@@ -8,11 +8,15 @@ import { TRANSOM, transomPanes } from '../geom/finish.js';
 import { createParts } from './shapes/parts.js';
 import { cachedShape } from './shapes/merge.js';
 import { shapeMaterial, tintedSteel } from './shapes/materials.js';
-import { productById } from '../products/catalog.js';
+import { productById, WINDOW_COLOR } from '../products/catalog.js';
+import { ITEM_MATERIALS, WINDOW_OPACITY } from './itemShapes.js';
 
 const M = v => v / 1000;
 const { RAIL, POST, MULLION, MULLION_D, GLASS_T } = TRANSOM;
-const MAT = { sheet: 'sheet', glass: 'transomGlass' };   // 유리 = 푸른 기 반투명 + 같은 판의 반사 층(transomGlassRefl — 사용자 C안 2026-12-09)
+// 유리 = 기존 창문(미닫이창 · 고정창 — items3d.simpleMesh)과 같은 값: 창 색 · 불투명도 · 건축 요소 거칠기 · 반사 없음(2026-12-09 사용자 "현재 창문처럼").
+// 자동문 유리(거의 투명)는 틀만 보여 "그냥 비어 있는 느낌"이었다. 유리창끼리 한 재질을 나눠 쓴다(처음 쓸 때 만든다).
+let glassMat = null;
+const windowGlass = () => (glassMat ??= new THREE.MeshStandardMaterial({ color: WINDOW_COLOR, roughness: ITEM_MATERIALS['건축 요소'].roughness, metalness: ITEM_MATERIALS['건축 요소'].metalness, transparent: true, opacity: WINDOW_OPACITY }));
 
 // 부품은 mm로 적는다: box(재질, [x 크기, 높이, 앞뒤], [가운데 x, 구멍 바닥에서 높이, 앞뒤 자리]) — 원점이 구멍 높이 가운데라 h/2만큼 내린다.
 function parts(h, build) {
@@ -42,13 +46,10 @@ export const glassParts = (w, h, { front, back }) => parts(h, box => {
   for (const x of L.panes) box('glass', [L.gw, L.gh, GLASS_T], [x, h / 2, mid]);
 });
 
-const meshes = (geos, tint, casts) => [...geos].flatMap(([mat, geo]) => {
-  const m = new THREE.Mesh(geo, mat === 'sheet' && tint ? tintedSteel(tint, 'sheet') : shapeMaterial(MAT[mat]));
+const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
+  const m = new THREE.Mesh(geo, mat === 'glass' ? windowGlass() : tint ? tintedSteel(tint, 'sheet') : shapeMaterial('sheet'));
   m.name = `transom-${mat}`; m.userData.shared = true; m.castShadow = casts; m.receiveShadow = true;
-  if (mat !== 'glass') return [m];
-  const r = new THREE.Mesh(geo, shapeMaterial('transomGlassRefl'));   // 반사 층: 같은 판 · 유리 다음에 그린다(더하기라 순서가 색을 바꾸지는 않는다)
-  r.name = 'transom-glass-refl'; r.userData.shared = true; r.castShadow = false; r.renderOrder = 1;
-  return [m, r];
+  return m;
 });
 
 export function buildTransom(item, { faces } = {}) {

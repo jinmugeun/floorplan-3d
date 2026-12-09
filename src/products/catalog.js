@@ -60,6 +60,7 @@ export const PRICES = { ...KEPT_PRICES, ...KITCHEN_PRICES, ...LEGACY_PRICES, ...
 const P = (id, name, code, category, sub, size, attach, symbol, extra = {}) =>
   ({ id, name, code, category, sub, size, attach, symbol, zDefault: 0, color: '#cfd4da', kind: 'product', tags: '', price: PRICES[id] ?? 0, ...extra });
 const hole = (kind, w, h, sill, color) => ({ kind, color, zDefault: sill, opening: { w, h, sill } });
+export const WINDOW_COLOR = '#9fd3e3';   // 창 유리 색(미닫이창 · 고정창 — 퇴식구 상부 유리창 유리도 이 색 · view3d/transom3d.js)
 
 const B = BUILDING.name, V = '후드·환기';
 const KEPT_BASE = [
@@ -85,9 +86,9 @@ const KEPT_BASE = [
     ['door-steel-double-net', '양여닫이 철문 + 방충망문 1800', 'DR-ST180N', '철문 스틸도어 철제문 양여닫이 양문 쌍문 방충망 방충망문 방충문 모기장 방범망 접이 폴딩 출입문 전처리실 조리실 급식실']].map(([id, name, code, tags]) =>
     P(id, name, code, B, '문', [1800, 40, 2100], 'wall', 'doorSteel', { ...hole('door', 1800, 2100, 0, '#e7e2d1'), tags })),
   // 건축 요소 — 창
-  P('window-slide-1200', '미닫이창 1200', 'WD-1200', B, '창문', [1200, 40, 1200], 'wall', 'window', { ...hole('window', 1200, 1200, 900, '#9fd3e3'), tags: '창 창문 미닫이' }),
-  P('window-slide-1800', '미닫이창 1800', 'WD-1800', B, '창문', [1800, 40, 1200], 'wall', 'window', { ...hole('window', 1800, 1200, 900, '#9fd3e3'), tags: '창 창문 거실창' }),
-  P('window-fix-600', '고정창 600', 'WD-0600', B, '창문', [600, 40, 600], 'wall', 'window', { ...hole('window', 600, 600, 1200, '#9fd3e3'), tags: '창 고정창 픽스창' }),
+  P('window-slide-1200', '미닫이창 1200', 'WD-1200', B, '창문', [1200, 40, 1200], 'wall', 'window', { ...hole('window', 1200, 1200, 900, WINDOW_COLOR), tags: '창 창문 미닫이' }),
+  P('window-slide-1800', '미닫이창 1800', 'WD-1800', B, '창문', [1800, 40, 1200], 'wall', 'window', { ...hole('window', 1800, 1200, 900, WINDOW_COLOR), tags: '창 창문 거실창' }),
+  P('window-fix-600', '고정창 600', 'WD-0600', B, '창문', [600, 40, 600], 'wall', 'window', { ...hole('window', 600, 600, 1200, WINDOW_COLOR), tags: '창 고정창 픽스창' }),
   // 건축 요소 — 기둥·개구부
   P('column-square', '사각 기둥', 'SR-CS', B, '기둥', [400, 400, 2300], 'floor', 'column', { kind: 'column', color: '#b6bdc4', tags: '기둥 사각 구조물' }),
   P('column-round', '원형 기둥', 'SR-CR', B, '기둥', [400, 400, 2300], 'floor', 'columnRound', { kind: 'column', color: '#b6bdc4', tags: '기둥 원형 구조물' }),

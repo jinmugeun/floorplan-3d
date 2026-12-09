@@ -10,6 +10,7 @@ import { symbolOf } from '../view2d/items2d.js';
 const M = v => v / 1000;
 export const ITEM_BASE_COLOR = '#cfd4da';      // schema.normalizeItem이 쓰는 기본 색
 export const ITEM_EDGE_COLOR = 0x2b3440;
+export const WINDOW_OPACITY = 0.35;   // 창(kind window) 유리 상자의 불투명도(items3d.simpleMesh) — 퇴식구 상부 유리창 유리도 같다(transom3d.js)
 
 // 카테고리별 기본 면 색·거칠기·금속도. 색은 제품이 스키마 기본색을 쓸 때만 쓰인다.
 export const ITEM_MATERIALS = {

@@ -227,7 +227,7 @@ describe('퇴식구 상부 유리창 — 스텐 틀 고정 유리(벽 속 · 스
     const frame = named(g, 'transom-sheet'), glass = named(g, 'transom-glass');
     expect(frame.material).toBe(shapeMaterial('sheet'));   // 퇴식대 커버 · 스텐바와 같은 판 스테인리스(C안)
     expect(frame.castShadow).toBe(true);
-    expect(glass.material).toBe(shapeMaterial('transomGlass'));   // 푸른 기 도는 유리(아래 · 사용자 C안)
+    expect(glass.material.opacity).toBe(0.35);   // 기존 창문과 같은 유리(아래)
     expect(glass.castShadow).toBe(false);
     glass.geometry.computeBoundingBox();
     const gs = glass.geometry.boundingBox.getSize(new THREE.Vector3());
@@ -250,25 +250,19 @@ describe('퇴식구 상부 유리창 — 스텐 틀 고정 유리(벽 속 · 스
     expect([box.min.y, box.max.y].map(v => Math.round(v * 1000))).toEqual([2100, 2700]);
   });
 
-  // 둘째 판 유리(2026-12-09 · 사용자 "창문 같은 느낌 없이 그냥 비어 있는 느낌" → 같은 장면 후보 A~D 렌더 비교(비교/상부유리창-유리후보.png)에서 C안):
-  // 자동문 유리(불투명도 0.1)는 틀만 보였다 → 푸른 기 도는 반투명 유리 + 반사 층(검은 유전체를 더하기로 얹어 비친 빛만 — 스테인리스 전용 환경의 밝은 띠).
-  test('유리 = 푸른 기 반투명(0.38) + 같은 판에 얹은 반사 층(더하기 · 스테인리스 전용 환경) · 둘 다 그림자 없음 · 자동문 유리는 그대로', () => {
-    const g = itemMesh(mk(TRANSOM_ID, { pos: [0, 0] })), glass = named(g, 'transom-glass'), refl = named(g, 'transom-glass-refl');
-    expect(glass.material).toBe(shapeMaterial('transomGlass'));
-    expect(glass.material).toMatchObject({ transparent: true, opacity: 0.38, metalness: 0, depthWrite: false });
-    expect(glass.material.color.getHexString()).toBe('8fbcc4');
-    expect(refl.material).toBe(shapeMaterial('transomGlassRefl'));
-    expect(refl.material).toMatchObject({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, metalness: 0 });
-    expect(refl.material.color.getHexString()).toBe('000000');   // 바탕색 없이 비친 빛만 더한다
-    expect(refl.geometry).toBe(glass.geometry);
-    expect([glass.castShadow, refl.castShadow]).toEqual([false, false]);
-    expect(refl.userData.shared).toBe(true);
+  // 유리(2026-12-09): 자동문 유리(불투명도 0.1)는 틀만 보여 사용자 "그냥 비어 있는 느낌" → 후보 렌더에서 C안(푸른 유리 + 반사)을 골랐다가
+  // "현재 창문처럼 만드는 게 좋지 않을까?" → 기존 창문과 나란히 비교(비교/상부유리창-기존창문과비교.png)해 기존 창문과 같은 유리로.
+  test('유리 = 기존 창문(미닫이창 · 고정창)과 같은 값(색 · 불투명도 · 거칠기 · 반사 없음) · 그림자 없음 · 자동문 유리는 그대로', () => {
+    const win = itemMesh(mk('window-slide-1800', { pos: [0, 0] })).material, g = itemMesh(mk(TRANSOM_ID, { pos: [0, 0] })), glass = named(g, 'transom-glass').material;
+    expect(glass.color.getHexString()).toBe(win.color.getHexString());
+    expect(glass.color.getHexString()).toBe(productById('window-slide-1800').color.slice(1));
+    expect([glass.opacity, glass.transparent, glass.roughness, glass.metalness]).toEqual([win.opacity, true, win.roughness, win.metalness]);
+    expect([glass.envMap, win.envMap]).toEqual([null, null]);
+    expect(named(g, 'transom-glass-refl')).toBeUndefined();
+    expect(named(g, 'transom-glass').castShadow).toBe(false);
+    expect(named(g, 'transom-glass').userData.shared).toBe(true);
+    expect(itemMesh(mk(TRANSOM_ID, { pos: [500, 0] })).getObjectByName('transom-glass').material).toBe(glass);   // 유리창끼리 나눠 쓴다
     expect(shapeMaterial('doorGlass').opacity).toBe(0.1);
-    const env = new THREE.Texture();
-    setSteelEnv(env);
-    expect(shapeMaterial('transomGlassRefl').envMap).toBe(env);
-    expect(shapeMaterial('transomGlass').envMap).not.toBe(env);   // 유리 바탕은 방 환경
-    setSteelEnv(null);
   });
 
   test('틀 색을 바꾸면 그 아이템만 칠한다(공유 재질 · 유리는 그대로)', () => {
@@ -277,6 +271,6 @@ describe('퇴식구 상부 유리창 — 스텐 틀 고정 유리(벽 속 · 스
     expect(frame.material).not.toBe(shapeMaterial('sheet'));
     expect(frame.material.userData.perMesh).toBe(true);
     expect('#' + frame.material.color.getHexString()).toBe('#a08060');
-    expect(named(g, 'transom-glass').material).toBe(shapeMaterial('transomGlass'));
+    expect(named(g, 'transom-glass').material.userData.perMesh).toBeUndefined();   // 유리는 공유 재질 그대로
   });
 });

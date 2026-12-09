@@ -12,7 +12,7 @@ import { isSteelDoor } from '../geom/steelDoor.js';
 import { buildAutoDoor } from './autoDoor3d.js';   // 자동 슬라이딩도어(2026-12-03)
 import { buildSteelDoor } from './steelDoor3d.js';   // 양여닫이 철문 + 방충망(2026-12-08)
 import { buildTransom } from './transom3d.js';   // 퇴식구 상부 유리창(2026-12-09)
-import { shapeFor, itemMaterial, ITEM_EDGE_COLOR } from './itemShapes.js';
+import { shapeFor, itemMaterial, ITEM_EDGE_COLOR, WINDOW_OPACITY } from './itemShapes.js';
 import { perfSettings } from './perfMode.js';
 import { templateOf, requestAsset, fitClone, assetsChanged } from './itemAssets.js';
 import { shapeSpecFor, buildShape } from './shapes/index.js';
@@ -73,7 +73,7 @@ function simpleMesh(item) {
     ? new THREE.CylinderGeometry(M(w / 2), M(w / 2), M(h), 24)
     : new THREE.BoxGeometry(M(w), M(h), M(d));
   const mat = itemMaterial(item);
-  if (item.kind === 'window') { mat.transparent = true; mat.opacity = 0.35; }
+  if (item.kind === 'window') { mat.transparent = true; mat.opacity = WINDOW_OPACITY; }
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
