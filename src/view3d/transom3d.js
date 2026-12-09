@@ -12,7 +12,7 @@ import { productById } from '../products/catalog.js';
 
 const M = v => v / 1000;
 const { RAIL, POST, MULLION, MULLION_D, GLASS_T } = TRANSOM;
-const MAT = { sheet: 'sheet', glass: 'doorGlass' };
+const MAT = { sheet: 'sheet', glass: 'transomGlass' };   // 유리 = 푸른 기 반투명 + 같은 판의 반사 층(transomGlassRefl — 사용자 C안 2026-12-09)
 
 // 부품은 mm로 적는다: box(재질, [x 크기, 높이, 앞뒤], [가운데 x, 구멍 바닥에서 높이, 앞뒤 자리]) — 원점이 구멍 높이 가운데라 h/2만큼 내린다.
 function parts(h, build) {
@@ -42,10 +42,13 @@ export const glassParts = (w, h, { front, back }) => parts(h, box => {
   for (const x of L.panes) box('glass', [L.gw, L.gh, GLASS_T], [x, h / 2, mid]);
 });
 
-const meshes = (geos, tint, casts) => [...geos].map(([mat, geo]) => {
+const meshes = (geos, tint, casts) => [...geos].flatMap(([mat, geo]) => {
   const m = new THREE.Mesh(geo, mat === 'sheet' && tint ? tintedSteel(tint, 'sheet') : shapeMaterial(MAT[mat]));
   m.name = `transom-${mat}`; m.userData.shared = true; m.castShadow = casts; m.receiveShadow = true;
-  return m;
+  if (mat !== 'glass') return [m];
+  const r = new THREE.Mesh(geo, shapeMaterial('transomGlassRefl'));   // 반사 층: 같은 판 · 유리 다음에 그린다(더하기라 순서가 색을 바꾸지는 않는다)
+  r.name = 'transom-glass-refl'; r.userData.shared = true; r.castShadow = false; r.renderOrder = 1;
+  return [m, r];
 });
 
 export function buildTransom(item, { faces } = {}) {

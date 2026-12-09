@@ -42,13 +42,17 @@ function make() {
     // 스텐 느낌" → 후보 A~D 렌더 비교에서 C안: 색 질감 없는 금속 + 가는 결 · 아주 약한 물결(sheetNormal.js — 처음 쓸 때 만든다) +
     // 스테인리스 전용 환경(envMap.steelScene — 밝은 세로 띠가 비친다. 방 환경은 세로 판에 고른 회색만 비쳐 칠한 판 같았다).
     sheet: std({ color: SHEET_COLOR, metalness: 1, roughness: 0.16, envMapIntensity: 1, side: THREE.DoubleSide }),
+    // 퇴식구 상부 유리창(2026-12-09 · transom3d.js): 자동문 유리(거의 투명)는 틀만 보여 사용자 "그냥 비어 있는 느낌" → 후보 A~D 렌더 비교에서 C안:
+    // 푸른 기 도는 반투명 유리 + 같은 판에 얹은 반사 층(검은 유전체를 더하기로 — 바탕 없이 비친 빛만 남아 유리가 투명해도 보인다 · 스테인리스 전용 환경의 밝은 띠).
+    transomGlass: std({ color: '#8fbcc4', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.38, envMapIntensity: 1.2, depthWrite: false, side: THREE.DoubleSide }),
+    transomGlassRefl: std({ color: '#000000', metalness: 0, roughness: 0.02, envMapIntensity: 6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     netFabric: std({ color: '#6c706e', metalness: 0, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
-function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } applySteelEnv(steelEnvNow()); }
+function applyEnv(tex) { if (!mats) return; for (const k of ['steel', 'dark', 'glass', 'accent', 'doorSteel', 'doorGlass', 'doorInk', 'doorPaint', 'framePaint', 'netAlu', 'transomGlass']) { mats[k].envMap = tex ?? null; mats[k].needsUpdate = true; } applySteelEnv(steelEnvNow()); }
 onEnvMap(applyEnv);
-// 판 스테인리스는 스테인리스 전용 환경(없으면 방 환경)
-function applySteelEnv(tex) { if (!mats) return; mats.sheet.envMap = tex ?? envMapNow() ?? null; mats.sheet.needsUpdate = true; }
+// 판 스테인리스 · 상부 유리창 반사 층은 스테인리스 전용 환경(없으면 방 환경)
+function applySteelEnv(tex) { if (!mats) return; for (const k of ['sheet', 'transomGlassRefl']) { mats[k].envMap = tex ?? envMapNow() ?? null; mats[k].needsUpdate = true; } }
 onSteelEnv(applySteelEnv);
 
 function loadTextures() {
